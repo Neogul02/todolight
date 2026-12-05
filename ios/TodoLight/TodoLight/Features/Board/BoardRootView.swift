@@ -39,7 +39,7 @@ struct BoardRootView: View {
                                 .appTopBar(tr("조직", "Org", "チーム"))
                         }
                     case .newOrg:
-                        NewOrgView { id in
+                        NewOrgView(userId: userId) { id in
                             // 목록을 먼저 받는다 — id를 먼저 정하면 아직 목록에 없어 첫 조직의 보드가 잠깐 섰다가 버려진다
                             await loadOrgs()
                             storedOrgId = id

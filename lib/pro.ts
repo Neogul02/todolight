@@ -5,6 +5,12 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin';
 /** 무료 조직이 가질 수 있는 사람 수(멤버 + 대기 중 초대). 방장이 Pro면 제한이 없다 */
 export const FREE_ORG_SEATS = 5;
 
+/**
+ * 무료로 속할 수 있는 조직 수 — 만든 것과 초대받아 들어간 것을 합쳐 센다. 본인이 Pro면 제한이 없다.
+ * 인원 제한(방장의 Pro를 본다)과 달리 **그 사람 자신의** Pro를 본다: 조직에 들어가는 건 그 사람이다.
+ */
+export const FREE_ORG_LIMIT = 3;
+
 export const APP_BUNDLE_ID = 'com.neogul02.todolight';
 
 /** App Store Connect의 구독 그룹 「todolight Pro」 — iOS `Pro.productIDs`와 같아야 한다 */
@@ -21,6 +27,22 @@ export async function isPro(userId: string): Promise<boolean> {
     .eq('user_id', userId)
     .maybeSingle();
   return !!data && new Date(data.expires_at).getTime() > Date.now();
+}
+
+/** 이 사람이 속한 조직 수(방장·관리자·팀원 모두) */
+export async function orgsJoined(userId: string): Promise<number> {
+  const { count, error } = await getSupabaseAdmin()
+    .from('org_members')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+/** 새 조직에 들어갈 수 있나 — 만들기와 초대 수락이 같이 쓴다. 꽉 찼으면 false */
+export async function canJoinAnotherOrg(userId: string): Promise<boolean> {
+  const [pro, joined] = await Promise.all([isPro(userId), orgsJoined(userId)]);
+  return pro || joined < FREE_ORG_LIMIT;
 }
 
 /** 조직이 지금 쓰고 있는 자리 수 — 멤버와 대기 중 초대를 함께 센다(초대를 쌓아 두고 나중에 받게 하는 우회를 막는다) */

@@ -9,7 +9,8 @@ import { Button, Card, Input } from '@/components/ui';
 import { showMsg } from '@/lib/toast';
 import { useApp } from '../../OrgContext';
 
-export default function NewOrgForm() {
+/** `fullAt`: 무료 조직 수가 꽉 찼을 때 그 한도(폼 대신 안내를 띄운다). 아니면 null */
+export default function NewOrgForm({ fullAt }: { fullAt: number | null }) {
   const router = useRouter();
   const t = useTranslations('newOrg');
   const tToast = useTranslations('toast');
@@ -40,6 +41,15 @@ export default function NewOrgForm() {
     showMsg(tToast('orgCreated'), 'success');
     router.push('/team');
     router.refresh();
+  }
+
+  if (fullAt !== null) {
+    return (
+      <Card className="p-6">
+        <h1 className="text-heading-2 text-ink">{t('title')}</h1>
+        <p className="mt-3 text-body-sm text-ink-secondary">{t('limitReached', { limit: fullAt })}</p>
+      </Card>
+    );
   }
 
   return (

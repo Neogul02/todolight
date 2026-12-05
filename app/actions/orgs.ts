@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
-import { FREE_ORG_SEATS, isPro, orgSeatsUsed } from '@/lib/pro';
+import { FREE_ORG_LIMIT, FREE_ORG_SEATS, canJoinAnotherOrg, isPro, orgSeatsUsed } from '@/lib/pro';
 import { notify, orgMemberIds } from '@/lib/push';
 import { requireAuth, wrap } from './_base';
 import { assertMembers, requireManager, requireMembership } from '@/lib/guards';
@@ -60,6 +60,7 @@ export async function createOrg(name: string): Promise<ApiResponse<Organization>
     const user = await requireAuth();
     const t = await getActionT();
     const parsed = orgNameSchema(t).parse(name);
+    if (!(await canJoinAnotherOrg(user.id))) throw new Error(t('orgLimit', { limit: FREE_ORG_LIMIT }));
 
     /*
       조직 행과 방장 멤버 행이 **같이 생기거나 같이 안 생긴다.**
@@ -215,7 +216,11 @@ export async function inviteMember(
       .select('owner_id')
       .eq('id', orgId)
       .single();
-    if (org && !(await isPro(org.owner_id)) && (await orgSeatsUsed(orgId)) >= FREE_ORG_SEATS) {
+    // Pro 확인과 자리 세기는 서로 기다릴 이유가 없다 — 한 왕복으로
+    const [ownerPro, seatsUsed] = org
+      ? await Promise.all([isPro(org.owner_id), orgSeatsUsed(orgId)])
+      : [true, 0];
+    if (org && !ownerPro && seatsUsed >= FREE_ORG_SEATS) {
       throw new Error(
         t(org.owner_id === user.id ? 'seatLimitOwner' : 'seatLimit', { limit: FREE_ORG_SEATS })
       );
@@ -342,6 +347,9 @@ export async function respondToInvite(
         .eq('id', inviteId);
       return { orgId: null };
     }
+
+    // 무료는 조직 FREE_ORG_LIMIT개까지 — 초대는 거절하지 않고 남겨 둔다(Pro로 올리거나 다른 데서 나오면 받을 수 있게)
+    if (!(await canJoinAnotherOrg(user.id))) throw new Error(t('orgLimit', { limit: FREE_ORG_LIMIT }));
 
     const { error: joinError } = await getSupabaseAdmin()
       .from('org_members')

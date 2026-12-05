@@ -5,8 +5,12 @@ import TodoLightKit
 struct NewOrgView: View {
     @Environment(\.tokens) private var tk
     @Environment(\.dismiss) private var dismiss
+    let userId: String
     /// 만든 조직 id — 루트가 목록을 다시 읽고 그 조직으로 옮긴다
     let onCreated: (String) async -> Void
+
+    private let pro = ProStore.shared
+    @State private var proOpen = false
 
     @State private var name = ""
     @State private var busy = false
@@ -14,8 +18,36 @@ struct NewOrgView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        Group {
+            // 무료로 속할 수 있는 조직이 꽉 찼다 — 서버도 같은 규칙으로 막는다(이름을 다 적고 나서 거절당하지 않게 먼저 알린다)
+            if let status = pro.status, status.orgsFull, let limit = status.orgLimit {
+                full(limit)
+            } else {
+                form
+            }
+        }
+        .padding(20)
+        .background(CanvasBackground())
+        .task { await pro.refresh() }
+        .sheet(isPresented: $proOpen) { ProSheet(userId: userId) }
+    }
+
+    private func full(_ limit: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text(tr("무료로는 조직을 \(limit)개까지 쓸 수 있어요. Pro로 올리거나 쓰지 않는 조직에서 나가면 새로 만들 수 있어요.",
+                    "On the free plan you can be in up to \(limit) orgs. Upgrade to Pro, or leave an org you no longer use, to create a new one.",
+                    "無料プランで参加できるチームは\(limit)つまでです。Proにするか、使っていないチームを抜けると新しく作れます。"))
+                .font(.tlBodySm).foregroundStyle(tk.inkSecondary)
+            Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る")) { proOpen = true }
+                .buttonStyle(TLButtonStyle(variant: .primary, fill: true))
+                .padding(.top, 8)
+            Spacer()
+        }
+    }
+
+    private var form: some View {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(tr("조직 이름", "Org name", "チーム名")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
                 TextField("", text: $name, prompt: placeholder(tr("예) 마케팅팀", "e.g. Marketing", "例）マーケティングチーム"), tk))
@@ -31,8 +63,6 @@ struct NewOrgView: View {
                 .padding(.top, 8)
             Spacer()
         }
-        .padding(20)
-        .background(CanvasBackground())
         .onAppear { focused = true }
     }
 

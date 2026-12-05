@@ -104,7 +104,8 @@
     "title": "新しいチームを作る",
     "nameLabel": "チーム名",
     "namePlaceholder": "例）マーケティングチーム",
-    "submitButton": "作成"
+    "submitButton": "作成",
+    "limitReached": "無料プランで参加できるチームは{limit}つまでです。todolightアプリでProにするか、使っていないチームを抜けると新しく作れます。"
   },
   "handoff": {
     "title": "代わりに対応",
@@ -334,6 +335,7 @@
     "inviteAlreadySent": "すでに招待を送っています。",
     "seatLimitOwner": "無料のチームは{limit}人までです。Proにするとさらに招待できます。",
     "seatLimit": "無料のチームは{limit}人までです。オーナーがProを使うと、さらに招待できます。",
+    "orgLimit": "無料プランで参加できるチームは{limit}つまでです。Proにするか、使っていないチームを抜けてください。",
     "purchaseNotVerified": "購入を確認できませんでした。しばらくしてからもう一度お試しください。",
     "noEmailForInvite": "メールアドレスの情報がないため、招待を処理できません。",
     "inviteNotFound": "招待が見つかりません。",

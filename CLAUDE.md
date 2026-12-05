@@ -498,6 +498,12 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
 제한이 없다. 대기 중 초대까지 세는 이유: 초대를 쌓아 두고 나중에 받게 하는 우회를 막는다.
 구독이 끝나도 이미 있는 멤버는 그대로다 — 새 초대만 막힌다.
 
+**무료로 속할 수 있는 조직은 3개**(`FREE_ORG_LIMIT`) — 만든 것과 초대받아 들어간 것을 합쳐 센다.
+인원 제한과 달리 **그 사람 자신의** Pro를 본다(조직에 들어가는 건 그 사람이다). `createOrg`와
+`respondToInvite`(수락)가 `canJoinAnotherOrg()`로 막고, 꽉 차도 초대는 거절하지 않고 남겨 둔다 —
+Pro로 올리거나 다른 조직에서 나오면 그대로 받을 수 있게. 새 조직 화면(웹·iOS)은 `billing/me`의
+`orgLimit`·`orgsUsed`로 폼 대신 안내를 먼저 띄운다. 이미 3개를 넘게 가진 사람도 그대로 둔다.
+
 - **Pro인지는 서버의 `pro_subscriptions` 한 표가 답한다**(쓰기는 service_role만). 앱이 StoreKit만
   보고 판정하면 웹에서 결제한 사람이 앱에서 무료로 보인다. `source`는 `apple`·`web`·`grant`(운영자가 준 것)이고 웹 결제는
   아직 없다 — 붙일 때 결제대행사 웹훅이 같은 표에 쓰면 된다.

@@ -178,7 +178,7 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
 
 | 경로 | 본문 | `data` |
 |---|---|---|
-| `billing/me` | `{}` | `{ active, source: "apple"\|"web"\|null, productId, expiresAt }` |
+| `billing/me` | `{}` | `{ active, source: "apple"\|"web"\|"grant"\|null, productId, expiresAt, orgLimit: number\|null, orgsUsed }` — `orgLimit` `null`이면 조직 수 제한 없음 |
 | `billing/orgPlan` | `{ orgId }` | `{ seatLimit: number\|null, seatsUsed }` — `null`이면 제한 없음 |
 | `billing/appleSync` | `{ signedTransaction }` (StoreKit 2 JWS) | `billing/me`와 같은 모양 |
 

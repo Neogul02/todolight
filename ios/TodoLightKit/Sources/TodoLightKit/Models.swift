@@ -247,6 +247,16 @@ public struct MyPro: Decodable, Sendable, Equatable {
     public let source: String?
     public let productId: String?
     public let expiresAt: Date?
+    /// 속할 수 있는 조직 수 — nil이면 제한 없음(Pro). 옛 서버는 안 보내므로 둘 다 옵셔널
+    public let orgLimit: Int?
+    /// 지금 속한 조직 수
+    public let orgsUsed: Int?
+
+    /// 조직을 더 만들거나 초대를 받을 수 없다
+    public var orgsFull: Bool {
+        guard let orgLimit, let orgsUsed else { return false }
+        return orgsUsed >= orgLimit
+    }
 }
 
 public struct OrgPlan: Decodable, Sendable, Equatable {

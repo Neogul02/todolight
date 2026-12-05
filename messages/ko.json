@@ -104,7 +104,8 @@
     "title": "새 조직 만들기",
     "nameLabel": "조직 이름",
     "namePlaceholder": "예) 마케팅팀",
-    "submitButton": "만들기"
+    "submitButton": "만들기",
+    "limitReached": "무료로는 조직을 {limit}개까지 쓸 수 있어요. todolight 앱에서 Pro로 올리거나, 쓰지 않는 조직에서 나가면 새로 만들 수 있어요."
   },
   "handoff": {
     "title": "대신 처리",
@@ -334,6 +335,7 @@
     "inviteAlreadySent": "이미 초대장을 보냈어요.",
     "seatLimitOwner": "무료 조직은 {limit}명까지예요. Pro로 올리면 더 초대할 수 있어요.",
     "seatLimit": "무료 조직은 {limit}명까지예요. 방장이 Pro를 쓰면 더 초대할 수 있어요.",
+    "orgLimit": "무료로는 조직을 {limit}개까지 쓸 수 있어요. Pro로 올리거나 쓰지 않는 조직에서 나가 주세요.",
     "purchaseNotVerified": "결제를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     "noEmailForInvite": "이메일 정보가 없어서 초대를 처리할 수 없어요.",
     "inviteNotFound": "초대장을 찾을 수 없어요.",

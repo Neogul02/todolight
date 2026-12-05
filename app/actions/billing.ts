@@ -4,10 +4,12 @@ import { requireAuth, wrap } from './_base';
 import { requireMembership } from '@/lib/guards';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import {
+  FREE_ORG_LIMIT,
   FREE_ORG_SEATS,
   applyAppleTransaction,
   isPro,
   orgSeatsUsed,
+  orgsJoined,
   verifyAppleJws,
   type AppleTransaction,
 } from '@/lib/pro';
@@ -20,20 +22,30 @@ export interface MyPro {
   source: 'apple' | 'web' | 'grant' | null;
   productId: string | null;
   expiresAt: string | null;
+  /** 속할 수 있는 조직 수 — null이면 제한 없음(Pro) */
+  orgLimit: number | null;
+  /** 지금 속한 조직 수 */
+  orgsUsed: number;
 }
 
-/** 내 Pro 상태 */
+/** 내 Pro 상태 — 새 조직 화면이 「만들기」 대신 안내를 띄울지도 이걸로 정한다 */
 export async function fetchMyPro(): Promise<ApiResponse<MyPro>> {
   return wrap(async () => {
     const user = await requireAuth();
-    const { data, error } = await getSupabaseAdmin()
-      .from('pro_subscriptions')
-      .select('source, product_id, expires_at')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const [{ data, error }, orgsUsed] = await Promise.all([
+      getSupabaseAdmin()
+        .from('pro_subscriptions')
+        .select('source, product_id, expires_at')
+        .eq('user_id', user.id)
+        .maybeSingle(),
+      orgsJoined(user.id),
+    ]);
     if (error) throw new Error(error.message);
+    const active = !!data && new Date(data.expires_at).getTime() > Date.now();
     return {
-      active: !!data && new Date(data.expires_at).getTime() > Date.now(),
+      active,
+      orgLimit: active ? null : FREE_ORG_LIMIT,
+      orgsUsed,
       source: (data?.source as MyPro['source']) ?? null,
       productId: data?.product_id ?? null,
       expiresAt: data?.expires_at ?? null,

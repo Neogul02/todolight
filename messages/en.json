@@ -104,7 +104,8 @@
     "title": "Create an org",
     "nameLabel": "Org name",
     "namePlaceholder": "e.g. Marketing",
-    "submitButton": "Create"
+    "submitButton": "Create",
+    "limitReached": "On the free plan you can be in up to {limit} orgs. Upgrade to Pro in the todolight app, or leave an org you no longer use, to create a new one."
   },
   "handoff": {
     "title": "Handle for them",
@@ -334,6 +335,7 @@
     "inviteAlreadySent": "An invite was already sent.",
     "seatLimitOwner": "Free orgs can have up to {limit} people. Upgrade to Pro to invite more.",
     "seatLimit": "Free orgs can have up to {limit} people. The owner can upgrade to Pro to invite more.",
+    "orgLimit": "On the free plan you can be in up to {limit} orgs. Upgrade to Pro or leave an org you no longer use.",
     "purchaseNotVerified": "Couldn’t verify the purchase. Please try again shortly.",
     "noEmailForInvite": "No email on file, so this invite can't be processed.",
     "inviteNotFound": "Couldn't find that invite.",
