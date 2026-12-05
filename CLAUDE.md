@@ -483,7 +483,10 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
   `notify_team_todos`, 마지막은 기본 끔)로 켜고 끈다. 초대·방장 이양은 끌 수 없다.
 - 같은 할 일을 연달아 고치면 `push_log`로 5분에 한 번만 보낸다(서버리스라 메모리로는 못 센다).
 - 기기 토큰은 `push_devices`(토큰이 기본 키 — 다른 계정이 같은 폰에 로그인하면 주인이
-  바뀐다). 로그아웃할 때 앱이 먼저 지운다. APNs가 410을 주면 서버가 지운다.
+  바뀐다). 로그아웃할 때 앱이 먼저 지운다. 서버가 지우는 건 410과 400 `BadDeviceToken`뿐이다 —
+  **400을 통째로 지우면** `BadTopic`처럼 설정 탓인 거절에 모든 토큰이 한꺼번에 사라진다.
+  `BadDeviceToken`은 반대쪽 환경(sandbox↔운영)으로 한 번 더 보내 보고 거기서도 거절될 때만 지운다 —
+  Xcode 빌드 토큰과 App Store 빌드 토큰이 섞여 있어도 둘 다 받고, `APNS_PRODUCTION`을 빠뜨려도 토큰이 안 날아간다.
 - 아침 9시 오늘 마감은 pg_cron `push-morning-digest` → `/api/cron/digest`(Vault
   `cron_secret` = 환경 변수 `CRON_SECRET`). **도메인을 바꾸면 그 잡의 URL도 고칠 것.**
 - iOS는 로그인한 뒤에 권한을 묻는다(`Push.start()`). 알림을 누르면 그 조직으로 가고,
@@ -506,6 +509,8 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
   개발 서버에서만 받는다.
 - 구매할 때 `appAccountToken`에 **사용자 id**를 심고, 서버는 토큰과 요청자가 같을 때만 반영한다 —
   같은 Apple ID로 다른 계정에 로그인해도 구독은 산 계정에만 붙는다.
+- **만료일은 늘기만 한다**(`applyAppleTransaction`). 서버 알림은 순서가 보장되지 않아 늦게 온 옛 갱신분이
+  새 만료일을 덮을 수 있고, 운영자가 준 더 긴 `grant`도 구매 하나로 줄면 안 된다. 앞당기는 건 같은 구독의 환불·취소뿐.
 - 앱은 서버가 받아 줬을 때만 `Transaction.finish()`한다. 실패하면 다음 실행 때 다시 온다.
   App Store 서버 알림 V2(`/api/billing/apple-notifications`)가 갱신·환불을 따로 알려 준다.
 - **iOS 앱에는 웹 결제 링크·가격을 띄우지 않는다**(Guideline 3.1.1). 웹은 Apple 규정 밖이다.

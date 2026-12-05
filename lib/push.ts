@@ -266,8 +266,14 @@ function apnsJwt(): string | null {
   return cachedJwt.value;
 }
 
+interface ApnsResult {
+  status: number;
+  /** 4xx일 때 APNs가 본문 `{"reason": ...}`에 적는 이유 */
+  reason?: string;
+}
+
 function post(session: ClientHttp2Session, token: string, jwt: string, payload: string) {
-  return new Promise<number>(resolve => {
+  return new Promise<ApnsResult>(resolve => {
     const req = session.request({
       ':method': 'POST',
       ':path': `/3/device/${token}`,
@@ -276,31 +282,73 @@ function post(session: ClientHttp2Session, token: string, jwt: string, payload: 
       'apns-push-type': 'alert',
       'content-type': 'application/json',
     });
+    let status = 0;
+    let body = '';
+    req.setEncoding('utf8');
     req.setTimeout(10_000, () => req.close());
-    req.on('response', h => resolve(Number(h[':status'])));
-    req.on('error', () => resolve(0));
-    req.on('close', () => resolve(0));
+    req.on('response', h => (status = Number(h[':status'])));
+    req.on('data', chunk => (body += chunk));
+    req.on('error', () => resolve({ status: 0 }));
+    req.on('close', () => {
+      let reason: string | undefined;
+      try {
+        reason = body ? (JSON.parse(body) as { reason?: string }).reason : undefined;
+      } catch {}
+      resolve({ status, reason });
+    });
     req.end(payload);
   });
 }
 
-/** 토큰들에 한 번에 보낸다. 410(앱 삭제됨)·400 BadDeviceToken은 지운다 */
-async function deliver(tokens: string[], build: (token: string) => string): Promise<void> {
-  const jwt = apnsJwt();
-  if (!jwt || tokens.length === 0) return;
-  const host =
-    process.env.APNS_PRODUCTION === 'true'
-      ? 'https://api.push.apple.com'
-      : 'https://api.sandbox.push.apple.com';
+/**
+ * 토큰 자체가 죽었다는 답 — 410(앱 삭제됨)과 400 BadDeviceToken.
+ * **400을 통째로 지우면 안 된다.** BadTopic·DeviceTokenNotForTopic 같은 건 서버 설정 탓이라,
+ * 환경 변수 하나 틀린 채로 알림 한 번 나가면 모든 사람의 기기 토큰이 한꺼번에 사라진다.
+ */
+export function isDeadToken(r: ApnsResult): boolean {
+  return r.status === 410 || (r.status === 400 && r.reason === 'BadDeviceToken');
+}
+
+const APNS_HOSTS = {
+  production: 'https://api.push.apple.com',
+  sandbox: 'https://api.sandbox.push.apple.com',
+} as const;
+
+async function sendAll(host: string, tokens: string[], jwt: string, build: (token: string) => string) {
   const session = connect(host);
   session.on('error', () => {});
   try {
-    const statuses = await Promise.all(tokens.map(t => post(session, t, jwt, build(t))));
-    const dead = tokens.filter((_, i) => statuses[i] === 410 || statuses[i] === 400);
-    if (dead.length) await getSupabaseAdmin().from('push_devices').delete().in('token', dead);
+    return await Promise.all(tokens.map(t => post(session, t, jwt, build(t))));
   } finally {
     session.close();
   }
+}
+
+/**
+ * 토큰들에 한 번에 보낸다. 죽은 토큰(`isDeadToken`)은 지운다.
+ *
+ * **BadDeviceToken이면 반대쪽 환경으로 한 번 더 보낸다.** Xcode로 깐 빌드의 토큰은 sandbox에서만,
+ * TestFlight·App Store 빌드의 토큰은 운영에서만 통하고, 어느 쪽이 틀려도 APNs는 똑같이
+ * BadDeviceToken이라 답한다. `APNS_PRODUCTION`을 빠뜨린 채 배포하면 그대로 모든 토큰을 지웠다 —
+ * 양쪽 다 거절한 토큰만 정말 죽은 것이다. 섞여 있어도(개발 폰 + 실사용자) 둘 다 받는다.
+ */
+async function deliver(tokens: string[], build: (token: string) => string): Promise<void> {
+  const jwt = apnsJwt();
+  if (!jwt || tokens.length === 0) return;
+  const primary = process.env.APNS_PRODUCTION === 'true' ? APNS_HOSTS.production : APNS_HOSTS.sandbox;
+  const other = primary === APNS_HOSTS.production ? APNS_HOSTS.sandbox : APNS_HOSTS.production;
+
+  const results = await sendAll(primary, tokens, jwt, build);
+  const retry = tokens.filter((_, i) => isDeadToken(results[i]) && results[i].status === 400);
+  const retried = retry.length ? await sendAll(other, retry, jwt, build) : [];
+
+  const dead = tokens.filter((_, i) => results[i].status === 410);
+  retry.forEach((t, i) => {
+    if (isDeadToken(retried[i])) dead.push(t);
+  });
+  const failed = [...results, ...retried].filter(r => r.status !== 200 && !isDeadToken(r));
+  if (failed.length) console.error('[push] APNs 거절', failed.slice(0, 3));
+  if (dead.length) await getSupabaseAdmin().from('push_devices').delete().in('token', dead);
 }
 
 // ─── 보내기 ────────────────────────────────────────────

@@ -48,6 +48,24 @@ appstoreconnect.apple.com → 앱 → + → 새로운 앱. 플랫폼 iOS, Bundle
 - **App Store 소규모 비즈니스 프로그램**을 신청하면 수수료가 30% → 15%다.
 - 심사 제출 때 구독 상품도 함께 제출한다(첫 구독은 앱 버전과 같이 심사된다).
 
+### 푸시 알림(APNs) 키
+
+developer.apple.com → Certificates, IDs & Profiles → Keys → + → **Apple Push Notifications service**.
+받은 `.p8`는 한 번만 내려받을 수 있다 — 잃어버리면 새로 만든다.
+
+Vercel 환경 변수(Production):
+
+| 이름 | 값 |
+|---|---|
+| `APNS_KEY_ID` | 키 화면의 Key ID |
+| `APNS_TEAM_ID` | 팀 ID(멤버십 화면) |
+| `APNS_KEY` | `.p8` 파일 내용 그대로 |
+| `APNS_PRODUCTION` | `true` — **TestFlight·App Store 빌드는 운영 APNs를 쓴다** |
+
+- 키가 없으면 서버는 조용히 아무것도 안 보낸다(에러가 안 난다). TestFlight에서 알림이 안 오면 여기부터 본다.
+- 값을 넣은 뒤에는 **다시 배포**해야 반영된다.
+- `APNS_PRODUCTION`을 빠뜨려도 서버가 반대쪽 환경으로 한 번 더 보내 보므로 알림은 가지만, 매번 왕복이 하나 는다.
+
 ## 4. Archive와 업로드
 
 1. Xcode 상단 기기를 **Any iOS Device (arm64)** 로 바꾼다.
@@ -92,6 +110,7 @@ appstoreconnect.apple.com → 앱 → + → 새로운 앱. 플랫폼 iOS, Bundle
 
 - [ ] 빌드 번호를 올렸다
 - [ ] 두 타깃 모두 Team이 잡혀 있다
+- [ ] Vercel에 `APNS_*` 네 개가 들어 있고 TestFlight에서 알림이 왔다
 - [ ] 개인정보 처리방침 URL이 로그인 없이 열린다
 - [ ] App Privacy 설문이 `PrivacyInfo.xcprivacy`와 같다
 - [ ] **데모 계정이 조직 · 팀원 · 할 일을 갖고 있고 지금 로그인된다**

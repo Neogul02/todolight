@@ -275,6 +275,12 @@ struct Words {
     var allDone: String { w("다 끝냈어요", "All done", "すべて完了") }
     var today: String { w("오늘", "Today", "今日") }
     var tomorrow: String { w("내일", "Tomorrow", "明日") }
+    /// 위젯 갤러리의 예시 줄 — 영어·일본어 기기에서 한국어 예시가 뜨지 않게
+    var sampleTitles: [String] {
+        [w("보고서 마무리", "Finish the report", "レポートを仕上げる"),
+         w("장보기", "Groceries", "買い出し"),
+         w("택배 반품", "Return the package", "荷物を返品する")]
+    }
     var openApp: String { w("앱을 열어 로그인해 주세요", "Open the app to sign in", "アプリを開いてログインしてください") }
     func markDone(_ title: String) -> String { w("\(title) 끝내기", "Mark \(title) done", "\(title)を完了にする") }
     func remaining(_ n: Int) -> String { w("남은 할 일 \(n)", "\(n) to-do\(n == 1 ? "" : "s") left", "残りのタスク \(n)") }
@@ -287,9 +293,9 @@ extension WidgetSnapshot {
     static let sample = WidgetSnapshot(
         orgName: "todolight", openCount: 3,
         items: [
-            .init(id: "1", title: "보고서 마무리", dueDate: DueLabel.day(.now), mine: true),
-            .init(id: "2", title: "장보기", dueDate: nil, mine: true),
-            .init(id: "3", title: "택배 반품", dueDate: nil, mine: true),
+            .init(id: "1", title: Words.device.sampleTitles[0], dueDate: DueLabel.day(.now), mine: true),
+            .init(id: "2", title: Words.device.sampleTitles[1], dueDate: nil, mine: true),
+            .init(id: "3", title: Words.device.sampleTitles[2], dueDate: nil, mine: true),
         ],
         lang: Words.deviceLang
     )

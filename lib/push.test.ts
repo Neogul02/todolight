@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase-admin', () => ({ getSupabaseAdmin: () => ({}) }));
-const { pushText, rangeText } = await import('./push');
+const { pushText, rangeText, isDeadToken } = await import('./push');
 
 // 사용자와 확정한 문구 표(15종) 그대로인지
 describe('pushText', () => {
@@ -36,5 +36,19 @@ describe('pushText', () => {
       body: '見積書 ほか2件',
     });
     expect(pushText('invited', { org: 'Hiyori Sando' }, 'ja').body).toBe('誰かさんからの招待です。タップして参加できます');
+  });
+});
+
+describe('isDeadToken', () => {
+  it('지우는 건 앱 삭제(410)와 토큰 자체가 틀린 400뿐', () => {
+    expect(isDeadToken({ status: 410 })).toBe(true);
+    expect(isDeadToken({ status: 400, reason: 'BadDeviceToken' })).toBe(true);
+  });
+  it('서버 설정 탓인 400은 토큰을 지우지 않는다', () => {
+    expect(isDeadToken({ status: 400, reason: 'BadTopic' })).toBe(false);
+    expect(isDeadToken({ status: 400, reason: 'DeviceTokenNotForTopic' })).toBe(false);
+    expect(isDeadToken({ status: 400 })).toBe(false);
+    expect(isDeadToken({ status: 403, reason: 'InvalidProviderToken' })).toBe(false);
+    expect(isDeadToken({ status: 0 })).toBe(false);
   });
 });

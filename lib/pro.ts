@@ -148,6 +148,19 @@ export async function applyAppleTransaction(
   if (!end) throw new Error('만료일이 없는 거래예요');
   const expiresAt = new Date(end).toISOString();
 
+  // **만료일을 앞당기지 않는다.** App Store 서버 알림은 순서를 보장하지 않아서, 늦게 도착한 옛 갱신분이
+  // 방금 반영한 새 만료일을 덮으면 돈을 낸 사람이 다음 동기화 때까지 무료로 보인다. 운영자가 준
+  // 더 긴 Pro(`grant`)도 이 구매 하나로 줄어들면 안 된다. 앞당기는 건 **같은 구독의 환불·취소**뿐이다.
+  const { data: current } = await admin
+    .from('pro_subscriptions')
+    .select('original_transaction_id, expires_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (current && new Date(current.expires_at).getTime() >= end) {
+    const revokesThis = !!tx.revocationDate && current.original_transaction_id === tx.originalTransactionId;
+    if (!revokesThis) return { userId, expiresAt: current.expires_at };
+  }
+
   // 같은 구독이 다른 계정에 붙어 있었다면 떼어 낸다(original_transaction_id는 유일하다)
   await admin
     .from('pro_subscriptions')
