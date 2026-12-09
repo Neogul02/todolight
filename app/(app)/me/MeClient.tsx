@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -11,6 +13,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { applyTheme } from '@/app/providers';
 import { applyLocale } from '@/lib/locale-client';
 import { THEMES } from '@/lib/themes';
+import { CONTACT_EMAIL } from '@/lib/legal';
 import { LOCALES, type Locale } from '@/lib/locales';
 import { removeAvatar, uploadAvatar, uploadErrorMessage } from '@/lib/image-upload';
 import { Avatar } from '@/components/Avatar';
@@ -19,6 +22,7 @@ import { Button, Card, Input } from '@/components/ui';
 import { showMsg } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { useApp } from '../OrgContext';
+import { useIsClient } from '@/hooks/useIsClient';
 
 /** 이름을 한 글자 칠 때마다 서버를 부르지 않도록 기다리는 시간 */
 const NAME_SAVE_DELAY_MS = 700;
@@ -59,6 +63,23 @@ export default function MeClient() {
   */
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  /*
+    언어·테마를 바꾸는 순간 화면 전체가 한꺼번에 다시 칠해진다 — 글자가 한 줄씩 바뀌어 가는
+    중간 상태가 보이면 깨진 것처럼 읽힌다. 그 순간을 흐린 판으로 짧게 덮는다.
+    최소 시간(flash)과 서버 새로 그리기(refreshing) 중 늦게 끝나는 쪽까지 덮는다.
+  */
+  const [flash, setFlash] = useState(false);
+  const flashTimer = useRef<number | undefined>(undefined);
+  const [refreshing, startRefresh] = useTransition();
+  const pulse = useCallback(() => {
+    setFlash(true);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(false), SWITCH_BLUR_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+  const refresh = useCallback(() => startRefresh(() => router.refresh()), [router]);
+  const isClient = useIsClient();
 
   /**
    * 한 항목만 서버로 보낸다.
@@ -103,6 +124,8 @@ export default function MeClient() {
 
   function pickTheme(key: string) {
     const before = theme;
+    if (key === before) return;
+    pulse();
     setTheme(key);
     applyTheme(key);
     save({ theme: key }, () => {
@@ -113,13 +136,15 @@ export default function MeClient() {
 
   function pickLocale(next: Locale) {
     const before = locale;
+    if (next === before) return;
+    pulse();
     setLocale(next);
     applyLocale(next);
-    router.refresh();
+    refresh();
     save({ locale: next }, () => {
       setLocale(before);
       applyLocale(before);
-      router.refresh();
+      refresh();
     });
   }
 
@@ -365,6 +390,28 @@ export default function MeClient() {
       </Card>
 
       {/*
+        문의 — 메일 앱을 바로 연다. 폼을 따로 두면 서버에 메일 발송 수단을 붙여야 하고,
+        답장을 받을 주소도 다시 물어야 한다. 메일 앱이면 보낸 사람 주소가 곧 답장 주소다.
+        본문 끝에 계정 ID를 미리 적어 둔다 — "제 계정이 이상해요"에 바로 찾아볼 수 있게.
+      */}
+      <Card className="p-5">
+        <h2 className="text-title text-ink">{t('contactTitle')}</h2>
+        <div className="mt-3 flex flex-col">
+          <MailLink
+            href={mailto(t('feedbackSubject'), t('mailFooter', { id: userId }))}
+            label={t('sendFeedback')}
+          />
+          <MailLink
+            href={mailto(t('privacySubject'), t('mailFooter', { id: userId }))}
+            label={t('privacyInquiry')}
+          />
+        </div>
+        <p className="mt-2 text-caption text-ink-faint">
+          {t('contactHint', { email: CONTACT_EMAIL })}
+        </p>
+      </Card>
+
+      {/*
         계정 삭제 — App Store Review Guideline 5.1.1(v)는 **앱 안에서** 지울 수 있기를
         요구한다(웹으로 링크를 보내는 것도 안 된다).
 
@@ -414,7 +461,48 @@ export default function MeClient() {
           </div>
         </div>
       </BottomSheet>
+
+      {isClient &&
+        createPortal(
+          <AnimatePresence>
+            {(flash || refreshing) && (
+              <motion.div
+                key="switch-blur"
+                aria-hidden
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                // 덮는 동안 누르는 것도 막는다 — 바뀌는 중인 버튼을 또 누르면 값이 엇갈린다
+                className="fixed inset-0 z-[100] bg-canvas/40 backdrop-blur-md"
+              />
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </main>
+  );
+}
+
+/** 언어·테마를 바꿀 때 화면을 흐리게 덮는 최소 시간 */
+const SWITCH_BLUR_MS = 350;
+
+function mailto(subject: string, footer: string) {
+  const body = `\n\n\n—\n${footer}`;
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function MailLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      className="-mx-2 flex h-11 items-center justify-between rounded-xl px-2 text-[15px] text-ink transition-colors active:bg-canvas-soft"
+    >
+      {label}
+      <span aria-hidden className="text-ink-faint">
+        ›
+      </span>
+    </a>
   );
 }
 

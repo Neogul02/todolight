@@ -16,4 +16,6 @@ enum AppConfig {
         #endif
         return URL(string: "https://todolight.vercel.app")!
     }()
+    /// 설정의 「의견 보내기 · 개인정보 문의」가 가는 곳 — 웹 `lib/legal.ts`의 `CONTACT_EMAIL` 기본값과 같아야 한다
+    static let contactEmail = "neogul02@icloud.com"
 }

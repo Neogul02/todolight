@@ -53,6 +53,33 @@ struct ThemedRoot<Content: View>: View {
             .foregroundStyle(tokens.ink)
             // 시트·키보드·상태 바가 테마의 명암을 따라가게 — 다크 팔레트인데 키보드만 흰색이면 튄다
             .preferredColorScheme(theme.preference == "system" ? nil : (tokens.isDark ? .dark : .light))
+            // 언어·테마를 바꾸는 순간 화면 전체가 한꺼번에 다시 그려진다 — 그 순간을 흐린 판으로 짧게 덮는다.
+            // `.id(lang.lang)` 바깥이라 트리를 새로 만들어도 덮개는 끊기지 않는다
+            .overlay {
+                if switching {
+                    Rectangle().fill(.ultraThinMaterial)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: switching)
+            .onChange(of: lang.lang) { pulse() }
+            .onChange(of: theme.preference) { pulse() }
+    }
+
+    @State private var switching = false
+    @State private var generation = 0
+
+    /// 연달아 바꾸면 마지막 전환부터 다시 센다 — 앞 전환의 타이머가 덮개를 일찍 걷지 않게
+    private func pulse() {
+        generation += 1
+        let mine = generation
+        switching = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            if mine == generation { switching = false }
+        }
     }
 }
 

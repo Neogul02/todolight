@@ -1,6 +1,7 @@
 import PhotosUI
 import Supabase
 import SwiftUI
+import UIKit
 import TodoLightKit
 
 /// 내 설정 — 웹 `app/(app)/me/MeClient.tsx`.
@@ -13,6 +14,7 @@ struct MeView: View {
     @Environment(ThemeStore.self) private var theme
     @Environment(LangStore.self) private var lang
     @Environment(SessionStore.self) private var session
+    @Environment(\.openURL) private var openURL
     let userId: String
     private var email: String? { profile?.email }
 
@@ -49,6 +51,7 @@ struct MeView: View {
                 notifyCard
                 proCard
                 legalCard
+                contactCard
                 deleteCard
             }
             .padding(.horizontal, 16)
@@ -233,6 +236,24 @@ struct MeView: View {
         }
     }
 
+    /// 문의 — 메일 앱을 바로 연다(웹과 같다). 폼을 따로 두면 서버에 메일 발송 수단을 붙여야 하고
+    /// 답장 주소를 또 물어야 한다. 메일 앱이면 보낸 사람 주소가 곧 답장 주소다.
+    private var contactCard: some View {
+        PageCard {
+            Text(tr("문의", "Contact", "お問い合わせ")).font(.tlTitle).foregroundStyle(tk.ink)
+            VStack(spacing: 0) {
+                mailRow(tr("의견 보내기", "Send feedback", "ご意見を送る"),
+                        subject: tr("[todolight] 의견", "[todolight] Feedback", "[todolight] ご意見"))
+                mailRow(tr("개인정보 문의", "Privacy inquiry", "個人情報のお問い合わせ"),
+                        subject: tr("[todolight] 개인정보 문의", "[todolight] Privacy inquiry", "[todolight] 個人情報のお問い合わせ"))
+            }
+            .padding(.top, 8)
+            Text(tr("메일 앱이 열려요 · \(AppConfig.contactEmail)", "Opens your mail app · \(AppConfig.contactEmail)", "メールアプリが開きます · \(AppConfig.contactEmail)"))
+                .font(.tlCaption).foregroundStyle(tk.inkFaint)
+                .padding(.top, 4)
+        }
+    }
+
     /// 맨 아래 — 매일 만지는 설정과 평생 한 번 누를 버튼을 떨어뜨려 둔다.
     private var deleteCard: some View {
         // 버튼 하나만(웹과 같다) — 제목을 달면 버튼과 같은 말이 두 번 보인다. 설명은 확인 시트가 한다
@@ -268,7 +289,41 @@ struct MeView: View {
     }
 
 
+    private func mailRow(_ label: String, subject: String) -> some View {
+        Button { sendMail(subject: subject) } label: {
+            HStack {
+                Text(label).font(.tlBodySm).foregroundStyle(tk.ink)
+                Spacer()
+                Image(systemName: "envelope").font(.system(size: 12)).foregroundStyle(tk.inkFaint)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+    }
+
     // MARK: 동작
+
+    /// 본문 끝에 계정 ID와 앱 버전을 미리 적어 둔다 — "제 계정이 이상해요"에 바로 찾아볼 수 있게.
+    /// 메일 앱을 지운 기기면 열리지 않는다 — 그때는 주소를 복사해 두고 알린다(조용히 아무 일도 안 일어나면 고장처럼 보인다).
+    private func sendMail(subject: String) {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let footer = tr("계정 ID: \(userId)", "Account ID: \(userId)", "アカウントID: \(userId)")
+        var c = URLComponents()
+        c.scheme = "mailto"
+        c.path = AppConfig.contactEmail
+        c.queryItems = [
+            URLQueryItem(name: "subject", value: subject),
+            URLQueryItem(name: "body", value: "\n\n\n—\n\(footer)\niOS \(version)"),
+        ]
+        guard let url = c.url else { return }
+        openURL(url) { accepted in
+            if !accepted {
+                UIPasteboard.general.string = AppConfig.contactEmail
+                toast = tr("메일 앱이 없어서 주소를 복사했어요", "No mail app found, so we copied the address", "メールアプリがないため、アドレスをコピーしました")
+            }
+        }
+    }
 
     /// 앱이 이 화면에서 바로 열리면 로그인 세션이 아직 준비되기 전이라 첫 조회가 실패할 수 있다.
     /// 한 번 실패로 끝내면 이름 칸이 빈 채로 남는다 — 잠깐씩 기다리며 몇 번 더 묻는다.
