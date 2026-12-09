@@ -22,6 +22,12 @@ struct CalendarView: View {
     private static let snaps: [CGFloat] = [0.24, 0.5]
     private static let maxLanes = 3
     private static let gap: CGFloat = 4
+    /// 주 줄 사이 간격
+    private static let rowGap: CGFloat = 6
+    /// 띠가 시작하는 높이 — 숫자(6 + 20) + 점 줄(4 + 5) 아래. 점이 없는 날도 같은 높이라 띠 줄이 주 안에서 들쭉날쭉하지 않다
+    private static let barTop: CGFloat = 37
+    private static let barH: CGFloat = 14
+    private static let laneStep: CGFloat = 16
     private static let tabBarInset: CGFloat = 84
     private static var weekdaySymbols: [String] {
         var c = Calendar(identifier: .gregorian)
@@ -29,8 +35,15 @@ struct CalendarView: View {
         return c.shortWeekdaySymbols
     }
 
-    /// 칸이 납작해지면 띠 3줄이 안 들어간다 — 그때는 점으로 바꾼다
-    private var compact: Bool { ratio > Self.snaps[0] + 0.05 }
+    /// 목록을 크게 펴면 칸이 납작해진다 — 그때는 띠 대신 점으로 바꾼다
+    private var expanded: Bool { ratio > Self.snaps[0] + 0.05 }
+
+    /// 줄 높이에 실제로 들어가는 띠 줄 수. 예전엔 띠를 고정 3줄로 그려서, 칸이 그보다 낮은 기기·달
+    /// (6주짜리 달, 작은 화면)에서 셋째 띠가 다음 주 줄 위로 흘러넘쳐 다음 주 날짜를 덮었다.
+    private static func lanesThatFit(rowH: CGFloat) -> Int {
+        let fit = Int(((rowH - barTop - 2) + (laneStep - barH)) / laneStep)
+        return max(0, min(maxLanes, fit))
+    }
     private var today: String { Due.today() }
 
     var body: some View {
@@ -111,24 +124,29 @@ struct CalendarView: View {
 
         return GeometryReader { geo in
             let cellW = (geo.size.width - Self.gap * 6) / 7
-            VStack(spacing: 6) {
+            // 줄 높이를 직접 나눠 준다 — 띠는 offset으로 얹혀 레이아웃 크기에 안 잡히므로,
+            // 줄 높이를 알아야 몇 줄까지 그려도 다음 주를 안 덮는지 셀 수 있다
+            let rowH = max(0, (geo.size.height - Self.rowGap * CGFloat(weeks.count - 1)) / CGFloat(max(weeks.count, 1)))
+            let laneCount = expanded ? 0 : Self.lanesThatFit(rowH: rowH)
+            VStack(spacing: Self.rowGap) {
                 ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
                     ZStack(alignment: .topLeading) {
                         HStack(spacing: Self.gap) {
                             ForEach(Array(week.enumerated()), id: \.offset) { _, day in
-                                cell(day, todos: day.flatMap { todosByDate[$0] } ?? [])
+                                cell(day, todos: day.flatMap { todosByDate[$0] } ?? [],
+                                     lanes: lanes, laneCount: laneCount)
                                     .frame(width: cellW)
                             }
                         }
                         // 띠는 칸 위에 따로 얹는다 — 칸의 자식으로 두면 다음 칸 배경에 가려지고,
                         // 클릭을 받으면 28일을 눌러도 띠가 시작한 23일이 선택된다(웹 pointer-events-none)
-                        if !compact {
-                            bars(week: week, lanes: lanes, cellW: cellW)
+                        if laneCount > 0 {
+                            bars(week: week, lanes: lanes, laneCount: laneCount, cellW: cellW)
                                 .allowsHitTesting(false)
-                                .padding(.top, 40)
+                                .padding(.top, Self.barTop)
                         }
                     }
-                    .frame(maxHeight: .infinity, alignment: .top)
+                    .frame(height: rowH, alignment: .top)
                 }
             }
             .id(month)
@@ -139,14 +157,15 @@ struct CalendarView: View {
         }
     }
 
-    private func cell(_ day: String?, todos: [Todo]) -> some View {
+    private func cell(_ day: String?, todos: [Todo], lanes: [String: Int], laneCount: Int) -> some View {
         Group {
             if let day {
                 let isSel = day == selected
                 let isToday = day == today
                 let remaining = todos.filter { $0.status != .done }
-                // 일정 점은 칸이 납작할 때만 그린다 — 그때만 훑는다(평소엔 띠가 따로 그린다)
-                let dayEvents = compact ? store.events.filter { $0.startDate <= day && day <= $0.endDate } : []
+                let dayEvents = store.events.filter { $0.startDate <= day && day <= $0.endDate }
+                // 띠로 못 그린 일정(줄이 모자라거나 넷째 줄 이후)은 점으로 남긴다 — 조용히 사라지면 그 날이 비어 보인다
+                let hidden = dayEvents.filter { (lanes[$0.id] ?? Self.maxLanes) >= laneCount }
                 Button { selected = day } label: {
                     VStack(spacing: 4) {
                         // 고른 날만 채운 원 — 오늘은 색과 굵기로만(채운 원은 언제나 하나뿐이어야 헷갈리지 않는다)
@@ -159,7 +178,9 @@ struct CalendarView: View {
                             .frame(minWidth: 20, minHeight: 20)
                             .background(isSel ? tk.accent : .clear, in: Capsule())
                         // 남은 할 일을 담당자 색 점으로 — 점 개수가 곧 개수, 색이 곧 사람
-                        if !remaining.isEmpty {
+                        // 띠가 그려지는 동안 못 그린 일정은 이 줄 끝에 붙인다 — 아래는 띠 자리라 새 줄을 열 수 없다
+                        let inlineEvents = laneCount > 0 ? Array(hidden.prefix(2)) : []
+                        if !remaining.isEmpty || !inlineEvents.isEmpty {
                             HStack(spacing: 3) {
                                 ForEach(remaining.prefix(3)) { t in
                                     Circle().fill(AvatarView.color(key: board.member(t.ownerId)?.avatarColor, seed: t.ownerId).bg)
@@ -168,11 +189,15 @@ struct CalendarView: View {
                                 if remaining.count > 3 {
                                     Text("+\(remaining.count - 3)").font(.tl(8, .semibold)).foregroundStyle(tk.inkFaint)
                                 }
+                                ForEach(inlineEvents) { e in
+                                    Circle().fill(Color(hex: EventColors.of(e.color).bar)).frame(width: 5, height: 5)
+                                }
                             }
+                            .frame(height: 5)
                         }
-                        if compact && !dayEvents.isEmpty {
+                        if laneCount == 0 && !hidden.isEmpty {
                             HStack(spacing: 3) {
-                                ForEach(dayEvents.prefix(4)) { e in
+                                ForEach(hidden.prefix(4)) { e in
                                     Circle().fill(Color(hex: EventColors.of(e.color).bar)).frame(width: 5, height: 5)
                                 }
                             }
@@ -184,7 +209,8 @@ struct CalendarView: View {
                     .background(isSel ? tk.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 12))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(PressScale(scale: 0.94))
+                // 칸을 줄이지 않고 배경만 깐다 — 칸이 줄면 위에 얹힌 띠(따로 그린다)와 어긋나 보인다
+                .buttonStyle(RowPressStyle())
                 .accessibilityLabel(describe(day, remaining: remaining.count, events: dayEvents))
                 .accessibilityAddTraits(isSel ? .isSelected : [])
             } else {
@@ -193,22 +219,22 @@ struct CalendarView: View {
         }
     }
 
-    private func bars(week: [String?], lanes: [String: Int], cellW: CGFloat) -> some View {
+    private func bars(week: [String?], lanes: [String: Int], laneCount: Int, cellW: CGFloat) -> some View {
         let segs = CalendarMath.segments(week: week, month: month, events: store.events, lanes: lanes)
         return ZStack(alignment: .topLeading) {
-            ForEach(segs.filter { $0.lane < Self.maxLanes }) { s in
+            ForEach(segs.filter { $0.lane < laneCount }) { s in
                 let c = EventColors.of(s.event.color)
                 let width = cellW * CGFloat(s.span) + Self.gap * CGFloat(s.span - 1)
                 Text(s.event.title)
                     .font(.tl(9, .medium)).lineLimit(1)
                     .foregroundStyle(Color(hex: c.ink))
                     .padding(.horizontal, 6)
-                    .frame(width: width, height: 16, alignment: .leading)
+                    .frame(width: width, height: Self.barH, alignment: .leading)
                     .background(Color(hex: c.bar), in: UnevenRoundedRectangle(
-                        topLeadingRadius: s.roundStart ? 8 : 0, bottomLeadingRadius: s.roundStart ? 8 : 0,
-                        bottomTrailingRadius: s.roundEnd ? 8 : 0, topTrailingRadius: s.roundEnd ? 8 : 0
+                        topLeadingRadius: s.roundStart ? Self.barH / 2 : 0, bottomLeadingRadius: s.roundStart ? Self.barH / 2 : 0,
+                        bottomTrailingRadius: s.roundEnd ? Self.barH / 2 : 0, topTrailingRadius: s.roundEnd ? Self.barH / 2 : 0
                     ))
-                    .offset(x: CGFloat(s.column) * (cellW + Self.gap), y: CGFloat(s.lane) * 18)
+                    .offset(x: CGFloat(s.column) * (cellW + Self.gap), y: CGFloat(s.lane) * Self.laneStep)
             }
         }
     }
