@@ -81,8 +81,6 @@ struct BoardView: View {
                                 }
                             }
                             .paneSlot(.calendar, current: pane, width: paneWidth, reduce: reduce)
-                            // 처음 열릴 때 마운트된다 — 제자리에 툭 나타나지 않고 오른쪽에서 들어오게
-                            .transition(reduce ? .opacity : .move(edge: .trailing))
                         }
                         if mounted.contains(.ledger), let ledger {
                             Group {
@@ -93,8 +91,6 @@ struct BoardView: View {
                                 }
                             }
                             .paneSlot(.ledger, current: pane, width: paneWidth, reduce: reduce)
-                            // 처음 열릴 때 마운트된다 — 제자리에 툭 나타나지 않고 오른쪽에서 들어오게
-                            .transition(reduce ? .opacity : .move(edge: .trailing))
                         }
                     }
                     // 웹 ViewPager와 같은 가로 트랙 — 세 패널이 나란히 서 있고 미는 건 위치뿐이다.
@@ -108,7 +104,7 @@ struct BoardView: View {
             VStack(spacing: 8) {
                 banner
                 // 가계부를 끄면 칸이 사라진다 — 다만 보고 있는 동안에는 남긴다(다른 기기에서 끄면 나갈 길이 없어진다)
-                TabBar(pane: $pane, me: store.me, showCalendar: store.showCalendar || pane == .calendar,
+                TabBar(pane: pane, onSelect: show, me: store.me, showCalendar: store.showCalendar || pane == .calendar,
                        showLedger: store.showLedger || pane == .ledger,
                        hasInvites: !invites.isEmpty,
                        onProfile: { menuOpen = true })
@@ -145,15 +141,8 @@ struct BoardView: View {
         .onChange(of: store.localePreference) { _, pref in
             if let pref, let next = AppLang(rawValue: pref), next != lang.lang { lang.lang = next }
         }
-        .onChange(of: pane) { _, next in
-            if next == .calendar && calendar == nil {
-                calendar = CalendarStore(orgId: org.id) { [store] b in store.banner = b }
-            }
-            if next == .ledger && ledger == nil {
-                ledger = LedgerStore(orgId: org.id) { [store] b in store.banner = b }
-            }
-            mounted.insert(next)
-        }
+        // 탭바가 아닌 길(알림·잠금화면)로 바뀐 경우의 안전망 — 탭바는 `show`가 미리 마운트한다
+        .onChange(of: pane) { _, next in prepare(next) }
         .sheet(item: $handoffTodo) { todo in
             HandoffSheet(todo: todo, ownerName: store.member(todo.ownerId)?.displayName ?? tr("팀원", "Teammate", "メンバー", "成员")) {
                 store.handOff(todo, note: $0)
@@ -333,7 +322,8 @@ private struct TabBar: View {
     @Environment(\.tokens) private var tk
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Namespace private var ns
-    @Binding var pane: AppPane
+    let pane: AppPane
+    let onSelect: (AppPane) -> Void
     let me: MemberSummary?
     let showCalendar: Bool
     let showLedger: Bool
@@ -377,7 +367,7 @@ private struct TabBar: View {
     private func item(_ key: AppPane, _ label: String, icon: String) -> some View {
         let on = pane == key
         return Button {
-            Motion.run(Motion.tabSpring, reduce: reduce) { pane = key }
+            onSelect(key)
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.system(size: 19)).frame(height: 22)
@@ -451,6 +441,41 @@ extension View {
 
 
 extension BoardView {
+    /// 패널을 처음 열 때 쓸 저장소를 만들고 트랙에 올린다(애니메이션 없이 — 화면 밖 제자리에 선다)
+    func prepare(_ next: AppPane) {
+        guard !mounted.contains(next) else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            if next == .calendar && calendar == nil {
+                calendar = CalendarStore(orgId: org.id) { [store] b in store.banner = b }
+            }
+            if next == .ledger && ledger == nil {
+                ledger = LedgerStore(orgId: org.id) { [store] b in store.banner = b }
+            }
+            mounted.insert(next)
+        }
+    }
+
+    /// 탭바에서 패널 고르기.
+    ///
+    /// 예전엔 `pane`을 먼저 바꾸고 `onChange`에서 패널을 마운트했다 — 미는 도중에 달력·가계부 전체를
+    /// 새로 만들고(+ `.move` 전환까지 겹쳐) 첫 프레임들이 끊겼다. 지금은 처음 여는 패널이면 **먼저 화면 밖에
+    /// 세워 두고 한 프레임 뒤에** 민다. 이미 있는 패널은 위치만 바뀌므로 바로 민다.
+    func show(_ next: AppPane) {
+        guard next != pane else { return }
+        let fresh = !mounted.contains(next)
+        prepare(next)
+        guard fresh else {
+            Motion.run(Motion.tabSpring, reduce: reduce) { pane = next }
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(32))
+            Motion.run(Motion.tabSpring, reduce: reduce) { pane = next }
+        }
+    }
+
     /// 알림을 눌러 열렸을 때 — 일정이면 달력, 초대면 메뉴, 나머지는 보드
     func openFromPush(_ route: Push.Route?) {
         guard let route, route.orgId == nil || route.orgId == org.id || route.kind == "invited" else { return }

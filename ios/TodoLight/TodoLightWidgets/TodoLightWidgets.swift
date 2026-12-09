@@ -70,9 +70,10 @@ struct MyTodosView: View {
             case .accessoryCircular: circular(s, t)
             case .accessoryRectangular: rectangular(s, t)
             case .accessoryInline: inline(s, t)
-            case .systemLarge: list(s, t, rows: 7)
-            case .systemMedium: list(s, t, rows: 3)
-            default: list(s, t, rows: 3)
+            case .systemLarge: list(s, t, rows: 9, showDue: true)
+            case .systemMedium: list(s, t, rows: 4, showDue: true)
+            // 작은 위젯은 폭이 좁아 마감 글자를 붙이면 제목이 반토막 난다 — 제목만
+            default: list(s, t, rows: 4, showDue: false)
             }
         } else {
             signedOut
@@ -81,31 +82,28 @@ struct MyTodosView: View {
 
     // 잠금화면 위젯은 색을 잃는다(vibrant) — 구분은 굵기와 기호로만 한다
 
+    /// 동그라미는 제목이 안 들어간다 — 숫자 하나만(설명 글자 없이)
     private func circular(_ s: WidgetSnapshot, _ t: Words) -> some View {
         ZStack {
             AccessoryWidgetBackground()
             if s.openCount == 0 {
                 Image(systemName: "checkmark").font(.title2.weight(.semibold))
             } else {
-                VStack(spacing: 0) {
-                    Text("\(s.openCount)").font(.title2.weight(.bold)).monospacedDigit()
+                Text("\(s.openCount)").font(.title.weight(.bold)).monospacedDigit()
                     .contentTransition(.numericText(value: Double(s.openCount)))
-                    Text(t.todo).font(.caption2)
-                }
             }
         }
         .accessibilityLabel(t.remaining(s.openCount))
     }
 
-    /// 잠금화면 — 개수 한 줄 + 급한 것 두 줄. 줄을 누르면 끝난다
+    /// 잠금화면 — 급한 것 세 줄. 「N개 남음」 같은 머리줄은 두지 않는다: 칸이 작아 그 한 줄이 할 일 하나를 밀어냈다.
+    /// 줄을 누르면 끝난다
     private func rectangular(_ s: WidgetSnapshot, _ t: Words) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(t.remaining(s.openCount)).font(.headline).widgetAccentable()
-                .contentTransition(.numericText(value: Double(s.openCount)))
             if s.items.isEmpty {
-                Text(t.allDone).font(.caption)
+                Label(t.allDone, systemImage: "checkmark").font(.headline)
             } else {
-                ForEach(s.items.prefix(2), id: \.id) { item in
+                ForEach(s.items.prefix(3), id: \.id) { item in
                     row(item, t, compact: true)
                         .transition(.asymmetric(insertion: .push(from: .bottom), removal: .opacity))
                 }
@@ -115,24 +113,18 @@ struct MyTodosView: View {
     }
 
     private func inline(_ s: WidgetSnapshot, _ t: Words) -> some View {
-        // 한 줄뿐이라 개수 + 가장 급한 하나
+        // 한 줄뿐이라 가장 급한 하나만
         if let first = s.items.first {
-            Text("\(Image(systemName: "checklist")) \(s.openCount) · \(first.title)")
+            Text("\(Image(systemName: "circle")) \(first.title)")
         } else {
             Text("\(Image(systemName: "checkmark")) \(t.allDone)")
         }
     }
 
-    /// 홈 화면 — 위에 개수 하나, 아래로 내 할 일. 조직 이름은 작게(여러 조직을 오가는 사람용)
-    private func list(_ s: WidgetSnapshot, _ t: Words, rows: Int) -> some View {
+    /// 홈 화면 — 내 할 일만, 급한 것부터. 개수·조직 이름 머리줄은 없앴다: 작은 위젯에서 그 줄이
+    /// 할 일 한두 개 자리를 먹었다. 몇 개 남았는지는 앱이 말한다 — 위젯은 "다음에 뭘 하지"만 답한다
+    private func list(_ s: WidgetSnapshot, _ t: Words, rows: Int, showDue: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(s.openCount)").font(.title2.weight(.bold)).monospacedDigit()
-                    .contentTransition(.numericText(value: Double(s.openCount)))
-                Text(s.orgName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.bottom, 6)
             if s.items.isEmpty {
                 Spacer(minLength: 0)
                 Label(t.allDone, systemImage: "checkmark.circle.fill").font(.subheadline.weight(.medium))
@@ -143,7 +135,7 @@ struct MyTodosView: View {
                     // 끝낸 줄은 왼쪽으로 밀려 사라지고, 아래 줄이 올라와 그 자리를 채운다 —
                     // 위젯은 항목 id가 같은 줄끼리 이어 그리므로 다음 그림과의 차이만 움직인다
                     ForEach(s.items.prefix(rows), id: \.id) { item in
-                        row(item, t, compact: false)
+                        row(item, t, compact: false, showDue: showDue)
                             .transition(.asymmetric(
                                 insertion: .push(from: .bottom),
                                 removal: .move(edge: .leading).combined(with: .opacity)
@@ -166,15 +158,15 @@ struct MyTodosView: View {
     /// 내 것이 아닌 줄(같이하기로 참여한 남의 할 일)은 끝내려면 메모가 필요한 "대신 처리"라 버튼이 아니다 —
     /// 누르면 위젯 기본 동작대로 앱이 열린다.
     @ViewBuilder
-    private func row(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool) -> some View {
+    private func row(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool, showDue: Bool = true) -> some View {
         let mine = item.mine == true
         let line = HStack(spacing: compact ? 4 : 8) {
             Image(systemName: mine ? "circle" : "person.2")
                 .font(compact ? .caption : .body)
                 .foregroundStyle(.secondary)
-            rowLabel(item, t, compact: compact)
+            rowLabel(item, t, compact: compact, showDue: showDue)
         }
-        .frame(maxWidth: .infinity, minHeight: compact ? 0 : 30, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: compact ? 0 : 28, alignment: .leading)
         .contentShape(Rectangle())
 
         if mine {
@@ -187,14 +179,16 @@ struct MyTodosView: View {
         }
     }
 
-    private func rowLabel(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool) -> some View {
+    private func rowLabel(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool, showDue: Bool) -> some View {
         let due = item.dueDate.map { DueLabel.state($0, today: entry.date) }
         return HStack(spacing: 4) {
-            // 잠금화면은 색이 빠진다 — 지난 마감을 기호로. 홈 화면은 오른쪽 빨간 글씨가 이미 말한다
-            if due == .overdue && compact { Image(systemName: "exclamationmark.circle.fill").font(.caption2) }
+            // 잠금화면은 색이 빠진다 — 지난 마감을 기호로. 마감 글자를 안 붙이는 작은 위젯도 기호로(빨갛게)
+            if due == .overdue && (compact || !showDue) {
+                Image(systemName: "exclamationmark.circle.fill").font(.caption2).foregroundStyle(compact ? Color.primary : Color.red)
+            }
             Text(item.title).font(compact ? .caption : .subheadline).lineLimit(1)
             Spacer(minLength: 4)
-            if let d = item.dueDate, !compact {
+            if let d = item.dueDate, !compact, showDue {
                 Text(DueLabel.text(d, today: entry.date, t: t))
                     .font(.caption2)
                     .foregroundStyle(due == .overdue ? .red : .secondary)

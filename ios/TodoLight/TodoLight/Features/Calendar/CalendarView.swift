@@ -59,7 +59,12 @@ struct CalendarView: View {
             }
             .padding(.horizontal, 12)
         }
-        .task { await store.load() }
+        // 처음 열릴 때는 패널이 미는 중이다 — 응답이 그 사이에 와서 격자를 다시 그리면 미는 게 끊긴다.
+        // 미는 시간(0.24초)만큼 기다렸다 부른다
+        .task {
+            try? await Task.sleep(for: .milliseconds(260))
+            await store.load()
+        }
         .sheet(isPresented: $sheetOpen) {
             EventSheet(
                 event: editing,

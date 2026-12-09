@@ -497,6 +497,8 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
   Xcode 빌드 토큰과 App Store 빌드 토큰이 섞여 있어도 둘 다 받고, `APNS_PRODUCTION`을 빠뜨려도 토큰이 안 날아간다.
 - 아침 9시 오늘 마감은 pg_cron `push-morning-digest` → `/api/cron/digest`(Vault
   `cron_secret` = 환경 변수 `CRON_SECRET`). **도메인을 바꾸면 그 잡의 URL도 고칠 것.**
+- 위젯은 **할 일 줄만** 그린다 — 「N개 남음」·조직 이름 머리줄은 작은 칸에서 할 일 자리를 먹어 없앴다.
+  작은 위젯은 마감 글자 대신 지난 마감만 기호로, 동그라미 잠금화면은 숫자 하나.
 - iOS는 로그인한 뒤에 권한을 묻는다(`Push.start()`). 알림을 누르면 그 조직으로 가고,
   일정 알림은 달력, 초대는 메뉴를 연다(`BoardView.openFromPush`).
 
@@ -598,7 +600,8 @@ realtime-js가 하트비트마다 토큰을 다시 물어본다. 로그인·갱�
   예전엔 보드와 달력이 각자 불렀지만 라우트가 달라 동시에 떠 있을 일이 없었다.
 - 조직이 하나도 없을 때의 안내도 ViewPager 한 곳이다(예전엔 세 화면에 거의 같은 코드로 세 벌).
 - **iOS도 같은 트랙이다**(`BoardView`의 `paneSlot`) — 같은 240ms·같은 곡선(`Motion.paneSlide`)으로 민다.
-  처음 열리는 패널은 오른쪽에서 들어온다. 모션 줄이기면 밀지 않고 투명도만.
+  처음 여는 패널은 `show()`가 **먼저 화면 밖에 마운트하고 한 프레임 뒤에** 민다(미는 도중 패널을 통째로
+  만들면 첫 프레임들이 끊긴다). 달력·가계부의 첫 조회도 미는 시간만큼 늦춰 부른다. 모션 줄이기면 투명도만.
 - iOS는 앱이 비켜 있으면(`scenePhase != .active`) 흐린 판 + 로고로 덮는다(`PrivacyCover`) —
   앱 전환기 스냅샷에 팀의 할 일·가계부 금액이 남지 않게.
 - iOS는 조직 목록도 캐시로 먼저 그린다 — 서버가 잠들어 있으면 앱을 열 때마다 몇 초씩 회색 상자였다.
@@ -688,6 +691,8 @@ Vercel Hobby cron은 하루 한 번이라 못 쓴다. **도메인을 바꾸면 �
 **스피너를 쓰지 않는다 — 불러오는 자리는 전부 스켈레톤이다.** 곧 뜰 화면과 같은 자리·모양에
 은은하게 깜빡이는 상자를 둔다(웹 `animate-pulse`, iOS `.skeletonPulse()`). 빈칸이나 멈춘 회색
 상자는 "고장 났나"로 읽힌다. 버튼 안의 처리 중 표시만 예외다.
+iOS `SkeletonPulse`는 `TimelineView`로 투명도를 직접 계산한다 — `withAnimation(.repeatForever)`로 만들면
+그 트랜잭션이 빠지는 순간까지 따라가 데이터가 왔는데도 스켈레톤이 남아 있었다.
 
 보드는 `BoardSkeleton`을 쓴다. 실제 컬럼과 **같은 폭·높이**(`w-full` /
 `sm:w-[330px]`, `h-full`)를 써야 데이터가 도착해도 레이아웃이 튀지 않는다.

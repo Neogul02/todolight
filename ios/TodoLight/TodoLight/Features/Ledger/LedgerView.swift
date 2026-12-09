@@ -169,7 +169,9 @@ struct LedgerView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.load() }
+        // 처음 열릴 때는 패널이 미는 중이다 — 미는 시간만큼 기다렸다 부른다(달력과 같다)
         .task {
+            try? await Task.sleep(for: .milliseconds(260))
             await store.load()
             await store.startRealtime()
         }

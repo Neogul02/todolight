@@ -518,18 +518,29 @@ struct RowPressStyle: ButtonStyle {
 
 /// 불러오는 중인 자리 — 은은하게 깜빡여 "멈춘 게 아니라 오는 중"임을 알린다.
 /// 앱 전체가 같은 박자를 쓴다(웹 `animate-pulse`와 같은 역할). 모션 줄이기를 켜면 깜빡이지 않는다.
+///
+/// **`withAnimation(.repeatForever)`로 만들지 말 것.** 그 트랜잭션이 스켈레톤이 빠지는 순간까지 따라가서,
+/// 데이터가 왔는데도 스켈레톤이 바로 안 사라지고 깜빡이며 남아 있었다(실기기). 시계로 투명도를 직접 계산하면
+/// 걸려 있는 애니메이션이 없으니 빠지는 순간 그대로 사라진다.
 struct SkeletonPulse: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dim = false
+    /// 한 번 밝아졌다 어두워지는 시간
+    private static let period = 1.8
 
     func body(content: Content) -> some View {
-        content
-            .opacity(dim ? 0.55 : 1)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.9).repeatForever()) { dim = true }
+        Group {
+            if reduceMotion {
+                content
+            } else {
+                TimelineView(.animation) { ctx in
+                    let t = ctx.date.timeIntervalSinceReferenceDate
+                    // 0.55 ↔ 1 사이를 부드럽게 오간다
+                    content.opacity(0.775 + 0.225 * cos(2 * .pi * t / Self.period))
+                }
             }
-            .accessibilityLabel(tr("불러오는 중", "Loading", "読み込み中", "正在加载"))
+        }
+        .transition(.identity)
+        .accessibilityLabel(tr("불러오는 중", "Loading", "読み込み中", "正在加载"))
     }
 }
 
