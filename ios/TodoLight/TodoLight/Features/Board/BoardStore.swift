@@ -244,9 +244,9 @@ final class BoardStore {
         presenceStart = Task { await presence.start() }
         let supabase = Backend.shared.supabase
         let channel = supabase.channel("board-\(orgId)")
-        let todoChanges = channel.postgresChange(AnyAction.self, table: "todos", filter: "org_id=eq.\(orgId)")
+        let todoChanges = channel.postgresChange(AnyAction.self, table: "todos", filter: .eq("org_id", value: orgId))
         let noteChanges = channel.postgresChange(AnyAction.self, table: "todo_notes")
-        let joinChanges = channel.postgresChange(AnyAction.self, table: "todo_participants", filter: "org_id=eq.\(orgId)")
+        let joinChanges = channel.postgresChange(AnyAction.self, table: "todo_participants", filter: .eq("org_id", value: orgId))
         self.channel = channel
 
         listeners = [

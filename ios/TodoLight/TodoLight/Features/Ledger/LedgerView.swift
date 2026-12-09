@@ -72,7 +72,7 @@ final class LedgerStore {
     func startRealtime() async {
         guard channel == nil else { return }
         let channel = Backend.shared.supabase.channel("ledger-\(orgId)")
-        let changes = channel.postgresChange(AnyAction.self, table: "ledger_entries", filter: "org_id=eq.\(orgId)")
+        let changes = channel.postgresChange(AnyAction.self, table: "ledger_entries", filter: .eq("org_id", value: orgId))
         self.channel = channel
         listener = Task { [weak self] in
             for await _ in changes { self?.reloadSoon() }
