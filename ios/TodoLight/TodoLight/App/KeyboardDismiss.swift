@@ -13,6 +13,22 @@ struct KeyboardDismissOnTap: UIViewRepresentable {
 
     final class InstallerView: UIView, UIGestureRecognizerDelegate {
         private weak var installedOn: UIWindow?
+        /// 키보드가 떠 있을 때만 일한다. 안 떠 있으면 내릴 것도 없으니 터치마다 뷰 트리를 훑지 않고
+        /// 곧바로 빠진다 — 입력칸을 처음 누르는 탭(키보드가 아직 없을 때)이 여기서 지체되지 않는다.
+        private var keyboardShown = false
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            // 셀렉터 방식은 뷰가 사라지면 저절로 풀린다(iOS 9+) — deinit에서 따로 지울 게 없다
+            let nc = NotificationCenter.default
+            nc.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
+            nc.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
+        }
+        required init?(coder: NSCoder) { fatalError() }
+
+        @objc private func keyboardWillShow() { keyboardShown = true }
+        @objc private func keyboardWillHide() { keyboardShown = false }
+
         private lazy var tap: UITapGestureRecognizer = {
             let g = UITapGestureRecognizer(target: self, action: #selector(dismiss))
             g.cancelsTouchesInView = false
@@ -33,6 +49,7 @@ struct KeyboardDismissOnTap: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard keyboardShown else { return false }
             var v = touch.view
             while let cur = v {
                 if cur is UITextField || cur is UITextView { return false }
