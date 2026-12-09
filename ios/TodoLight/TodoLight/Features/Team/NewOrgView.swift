@@ -36,9 +36,10 @@ struct NewOrgView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(tr("무료로는 조직을 \(limit)개까지 쓸 수 있어요. Pro로 올리거나 쓰지 않는 조직에서 나가면 새로 만들 수 있어요.",
                     "On the free plan you can be in up to \(limit) orgs. Upgrade to Pro, or leave an org you no longer use, to create a new one.",
-                    "無料プランで参加できるチームは\(limit)つまでです。Proにするか、使っていないチームを抜けると新しく作れます。"))
+                    "無料プランで参加できるチームは\(limit)つまでです。Proにするか、使っていないチームを抜けると新しく作れます。",
+                    "免费最多可使用 \(limit) 个团队。升级到 Pro，或退出不用的团队后即可新建。"))
                 .font(.tlBodySm).foregroundStyle(tk.inkSecondary)
-            Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る")) { proOpen = true }
+            Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る", "了解 Pro")) { proOpen = true }
                 .buttonStyle(TLButtonStyle(variant: .primary, fill: true))
                 .padding(.top, 8)
             Spacer()
@@ -49,15 +50,15 @@ struct NewOrgView: View {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(tr("조직 이름", "Org name", "チーム名")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
-                TextField("", text: $name, prompt: placeholder(tr("예) 마케팅팀", "e.g. Marketing", "例）マーケティングチーム"), tk))
+                Text(tr("조직 이름", "Org name", "チーム名", "团队名称")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
+                TextField("", text: $name, prompt: placeholder(tr("예) 마케팅팀", "e.g. Marketing", "例）マーケティングチーム", "例）市场部"), tk))
                     .focused($focused)
                     .submitLabel(.done)
                     .onSubmit { Task { await create() } }
                     .tlField()
             }
             if let error { Text(error).font(.tlCaption).foregroundStyle(tk.danger) }
-            Button(tr("만들기", "Create", "作成")) { Task { await create() } }
+            Button(tr("만들기", "Create", "作成", "创建")) { Task { await create() } }
                 .buttonStyle(TLButtonStyle(fill: true))
                 .disabled(busy || trimmed.isEmpty)
                 .padding(.top, 8)
@@ -94,20 +95,20 @@ struct ReceivedInvites: View {
     var body: some View {
         if !invites.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("받은 초대 \(invites.count)", "Invites (\(invites.count))", "届いた招待（\(invites.count)）"))
+                Text(tr("받은 초대 \(invites.count)", "Invites (\(invites.count))", "届いた招待（\(invites.count)）", "收到的邀请 \(invites.count)"))
                     .font(.tl(13, .semibold)).foregroundStyle(tk.inkSecondary).padding(.horizontal, 4)
                 ForEach(invites) { inv in
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(inv.orgName ?? tr("이름 없는 조직", "Unnamed org", "名前のないチーム")).font(.tl(15, .semibold)).foregroundStyle(tk.ink)
+                            Text(inv.orgName ?? tr("이름 없는 조직", "Unnamed org", "名前のないチーム", "未命名团队")).font(.tl(15, .semibold)).foregroundStyle(tk.ink)
                             Text(tr("\(inv.inviterName ?? "누군가")님이 초대 · \(Due.relative(Due.format(inv.createdAt)))",
-                                    "Invited by \(inv.inviterName ?? "someone") · \(Due.relative(Due.format(inv.createdAt)))", "\(inv.inviterName ?? "誰か")さんからの招待 · \(Due.relative(Due.format(inv.createdAt)))"))
+                                    "Invited by \(inv.inviterName ?? "someone") · \(Due.relative(Due.format(inv.createdAt)))", "\(inv.inviterName ?? "誰か")さんからの招待 · \(Due.relative(Due.format(inv.createdAt)))", "\(inv.inviterName ?? "某人") 邀请 · \(Due.relative(Due.format(inv.createdAt)))"))
                                 .font(.tl(12)).foregroundStyle(tk.inkFaint)
                         }
                         HStack(spacing: 8) {
-                            Button(tr("거절", "Decline", "断る")) { respond(inv, false) }
+                            Button(tr("거절", "Decline", "断る", "拒绝")) { respond(inv, false) }
                                 .buttonStyle(TLButtonStyle(variant: .outline, size: .sm, fill: true))
-                            Button(tr("수락", "Accept", "参加する")) { respond(inv, true) }
+                            Button(tr("수락", "Accept", "参加する", "接受")) { respond(inv, true) }
                                 .buttonStyle(TLButtonStyle(size: .sm, fill: true))
                         }
                         .disabled(busyId != nil)

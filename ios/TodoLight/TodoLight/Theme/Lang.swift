@@ -2,16 +2,16 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// 앱 언어 — 웹 `/me`의 「언어」와 같은 세 가지. `profiles.locale`에 저장해 기기를 옮겨도 같다.
+/// 앱 언어 — 웹 `/me`의 「언어」와 같은 네 가지(중국어는 간체). `profiles.locale`에 저장해 기기를 옮겨도 같다.
 ///
 /// **기기 언어가 아니라 앱 안에서 고른다.** 웹과 같은 계정 설정이라, iOS 설정의 앱별 언어(String Catalog)에
 /// 맡기면 웹에서 바꾼 값과 앱의 언어가 따로 논다.
 ///
-/// 문구는 `tr("한국어", "English", "日本語")`로 **호출하는 자리에 세 언어를 나란히** 둔다. 웹이 messages/*.json에
-/// 두는 것과 달리 키를 따로 두지 않는 이유: 언어가 셋뿐이고, 키를 거치면 화면 코드에서 실제 문구가
+/// 문구는 `tr("한국어", "English", "日本語", "中文")`로 **호출하는 자리에 네 언어를 나란히** 둔다. 웹이 messages/*.json에
+/// 두는 것과 달리 키를 따로 두지 않는 이유: 언어가 넷뿐이고, 키를 거치면 화면 코드에서 실제 문구가
 /// 안 보여 해요체·중복 문구를 눈으로 검토하기 어려워진다.
 enum AppLang: String, CaseIterable, Sendable {
-    case ko, en, ja
+    case ko, en, ja, zh
 
     private static let key = "todolight_locale"
 
@@ -27,6 +27,8 @@ enum AppLang: String, CaseIterable, Sendable {
         let first = Locale.preferredLanguages.first ?? "ko"
         if first.hasPrefix("ko") { return .ko }
         if first.hasPrefix("ja") { return .ja }
+        // 번체(zh-Hant) 기기도 간체로 — 영어보다는 읽힌다
+        if first.hasPrefix("zh") { return .zh }
         return .en
     }
 
@@ -40,6 +42,7 @@ enum AppLang: String, CaseIterable, Sendable {
         case .ko: Locale(identifier: "ko_KR")
         case .en: Locale(identifier: "en_US")
         case .ja: Locale(identifier: "ja_JP")
+        case .zh: Locale(identifier: "zh_Hans_CN")
         }
     }
 
@@ -49,16 +52,18 @@ enum AppLang: String, CaseIterable, Sendable {
         case .ko: "한국어"
         case .en: "English"
         case .ja: "日本語"
+        case .zh: "中文"
         }
     }
 }
 
-/// 지금 고른 언어의 문구 — 세 언어를 모두 받아야 컴파일된다(하나를 빠뜨릴 수 없다)
-func tr(_ ko: String, _ en: String, _ ja: String) -> String {
+/// 지금 고른 언어의 문구 — 네 언어를 모두 받아야 컴파일된다(하나를 빠뜨릴 수 없다)
+func tr(_ ko: String, _ en: String, _ ja: String, _ zh: String) -> String {
     switch AppLang.current {
     case .ko: ko
     case .en: en
     case .ja: ja
+    case .zh: zh
     }
 }
 

@@ -5,7 +5,7 @@ import Supabase
 struct LoginView: View {
     enum Mode: CaseIterable {
         case signIn, signUp
-        var label: String { self == .signIn ? tr("로그인", "Sign in", "ログイン") : tr("회원가입", "Sign up", "新規登録") }
+        var label: String { self == .signIn ? tr("로그인", "Sign in", "ログイン", "登录") : tr("회원가입", "Sign up", "新規登録", "注册") }
     }
     enum Field { case name, email, password }
 
@@ -45,8 +45,8 @@ struct LoginView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     if mode == .signUp {
-                        labeled(tr("이름", "Name", "名前")) {
-                            TextField("", text: $name, prompt: placeholder(tr("팀원에게 보일 이름", "Name your teammates will see", "メンバーに表示される名前"), tk))
+                        labeled(tr("이름", "Name", "名前", "名称")) {
+                            TextField("", text: $name, prompt: placeholder(tr("팀원에게 보일 이름", "Name your teammates will see", "メンバーに表示される名前", "成员看到的名字"), tk))
                                 .textContentType(.name)
                                 .focused($focus, equals: .name)
                                 .submitLabel(.next)
@@ -55,7 +55,7 @@ struct LoginView: View {
                         }
                     }
                     // iOS가 첫 글자를 대문자로 바꿔 로그인이 실패한다 — 웹과 같은 규칙(CLAUDE.md 「그 밖의 iOS 대응」)
-                    labeled(tr("이메일", "Email", "メールアドレス")) {
+                    labeled(tr("이메일", "Email", "メールアドレス", "邮箱")) {
                         TextField("", text: $email, prompt: placeholder("you@company.com", tk))
                             .keyboardType(.emailAddress)
                             .textContentType(.username)
@@ -66,8 +66,8 @@ struct LoginView: View {
                             .onSubmit { focus = .password }
                             .tlField()
                     }
-                    labeled(tr("비밀번호", "Password", "パスワード")) {
-                        SecureField("", text: $password, prompt: placeholder(tr("6자 이상", "6+ characters", "6文字以上"), tk))
+                    labeled(tr("비밀번호", "Password", "パスワード", "密码")) {
+                        SecureField("", text: $password, prompt: placeholder(tr("6자 이상", "6+ characters", "6文字以上", "至少 6 位"), tk))
                             .textContentType(mode == .signUp ? .newPassword : .password)
                             .focused($focus, equals: .password)
                             .submitLabel(.go)
@@ -96,7 +96,7 @@ struct LoginView: View {
 
                     // 재설정은 웹 흐름 그대로 쓴다 — 메일 링크가 어차피 브라우저에서 열리고, 거기서 새 비밀번호를 정한다
                     if mode == .signIn {
-                        Link(tr("비밀번호를 잊으셨나요?", "Forgot your password?", "パスワードをお忘れですか？"),
+                        Link(tr("비밀번호를 잊으셨나요?", "Forgot your password?", "パスワードをお忘れですか？", "忘记密码？"),
                              destination: AppConfig.apiBaseURL.appending(path: "reset"))
                             .font(.tlCaption).foregroundStyle(tk.inkMuted)
                             .frame(maxWidth: .infinity)
@@ -129,14 +129,13 @@ struct LoginView: View {
 
     /// 「가입하면 이용약관과 개인정보 처리방침에 동의하게 돼요」 — 두 이름만 웹 문서로 가는 링크
     private var consent: AttributedString {
-        let terms = tr("이용약관", "Terms of Service", "利用規約")
-        let privacy = tr("개인정보 처리방침", "Privacy Policy", "プライバシーポリシー")
-        let base = AppConfig.apiBaseURL
+        let terms = tr("이용약관", "Terms of Service", "利用規約", "服务条款")
+        let privacy = tr("개인정보 처리방침", "Privacy Policy", "プライバシーポリシー", "隐私政策")
         var text = AttributedString(tr("가입하면 \(terms)과 \(privacy)에 동의하게 돼요.",
-                                       "By signing up, you agree to the \(terms) and \(privacy).", "登録すると\(terms)と\(privacy)に同意したことになります。"))
+                                       "By signing up, you agree to the \(terms) and \(privacy).", "登録すると\(terms)と\(privacy)に同意したことになります。", "注册即表示你同意\(terms)和\(privacy)。"))
         for (word, path) in [(terms, "legal/terms"), (privacy, "legal/privacy")] {
             if let range = text.range(of: word) {
-                text[range].link = base.appending(path: path)
+                text[range].link = AppConfig.legalURL(path)
                 text[range].underlineStyle = .single
             }
         }
@@ -175,7 +174,7 @@ struct LoginView: View {
                 )
                 // 이메일 확인이 켜져 있으면 세션 없이 돌아온다 — 아무 말 없이 화면이 그대로면 고장처럼 보인다
                 if res.session == nil {
-                    notice = tr("\(trimmed) 주소로 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.", "We sent a confirmation email to \(trimmed). Tap the link in it, then sign in.", "\(trimmed) に確認メールを送りました。メールのリンクを開いてから、ログインしてください。")
+                    notice = tr("\(trimmed) 주소로 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.", "We sent a confirmation email to \(trimmed). Tap the link in it, then sign in.", "\(trimmed) に確認メールを送りました。メールのリンクを開いてから、ログインしてください。", "确认邮件已发送到 \(trimmed)。请点击邮件中的链接后再登录。")
                     mode = .signIn
                 }
             } else {
@@ -190,16 +189,16 @@ struct LoginView: View {
     private static func message(for error: Error, signingUp: Bool) -> String {
         let m = String(describing: error).lowercased()
         if m.contains("already registered") {
-            return tr("이미 가입한 이메일이에요. 로그인해 주세요.", "That email already has an account. Please sign in.", "すでに登録済みのメールアドレスです。ログインしてください。")
+            return tr("이미 가입한 이메일이에요. 로그인해 주세요.", "That email already has an account. Please sign in.", "すでに登録済みのメールアドレスです。ログインしてください。", "该邮箱已注册，请登录。")
         }
         if m.contains("email address") && m.contains("invalid") {
-            return tr("이메일 주소를 다시 확인해 주세요. 받을 수 있는 주소여야 해요.", "Please check the email address. It needs to be one that can receive mail.", "メールアドレスをもう一度確認してください。受信できるアドレスである必要があります。")
+            return tr("이메일 주소를 다시 확인해 주세요. 받을 수 있는 주소여야 해요.", "Please check the email address. It needs to be one that can receive mail.", "メールアドレスをもう一度確認してください。受信できるアドレスである必要があります。", "请检查邮箱地址，需要是能收到邮件的地址。")
         }
         if m.contains("rate limit") {
-            return tr("요청이 너무 많았어요. 잠시 뒤에 다시 시도해 주세요.", "Too many attempts. Please try again in a little while.", "リクエストが多すぎます。しばらくしてからもう一度お試しください。")
+            return tr("요청이 너무 많았어요. 잠시 뒤에 다시 시도해 주세요.", "Too many attempts. Please try again in a little while.", "リクエストが多すぎます。しばらくしてからもう一度お試しください。", "请求过多，请稍后再试。")
         }
         return signingUp
-            ? tr("가입하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", "Couldn't sign up. Please try again in a moment.", "登録できませんでした。しばらくしてからもう一度お試しください。")
-            : tr("이메일이나 비밀번호가 맞지 않아요.", "That email or password isn't right.", "メールアドレスかパスワードが正しくありません。")
+            ? tr("가입하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", "Couldn't sign up. Please try again in a moment.", "登録できませんでした。しばらくしてからもう一度お試しください。", "注册失败，请稍后再试。")
+            : tr("이메일이나 비밀번호가 맞지 않아요.", "That email or password isn't right.", "メールアドレスかパスワードが正しくありません。", "邮箱或密码不正确。")
     }
 }

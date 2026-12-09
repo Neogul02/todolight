@@ -18,4 +18,9 @@ enum AppConfig {
     }()
     /// 설정의 「의견 보내기 · 개인정보 문의」가 가는 곳 — 웹 `lib/legal.ts`의 `CONTACT_EMAIL` 기본값과 같아야 한다
     static let contactEmail = "neogul02@icloud.com"
+
+    /// 약관 문서(`legal/terms` · `legal/privacy`) — 앱 언어를 실어 보낸다. 안 실으면 Safari의 언어로 열린다
+    static func legalURL(_ path: String) -> URL {
+        apiBaseURL.appending(path: path).appending(queryItems: [URLQueryItem(name: "lang", value: AppLang.current.rawValue)])
+    }
 }

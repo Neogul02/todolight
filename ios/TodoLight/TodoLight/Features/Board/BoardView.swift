@@ -61,7 +61,7 @@ struct BoardView: View {
                 case .failed(let message):
                     VStack(spacing: 12) {
                         Text(message).font(.tlBodySm).foregroundStyle(tk.inkMuted)
-                        Button(tr("다시 시도", "Try again", "再試行")) { Task { await start() } }.buttonStyle(TLButtonStyle(variant: .outline))
+                        Button(tr("다시 시도", "Try again", "再試行", "重试")) { Task { await start() } }.buttonStyle(TLButtonStyle(variant: .outline))
                     }
                     .frame(maxHeight: .infinity)
                 case .ready:
@@ -77,7 +77,7 @@ struct BoardView: View {
                                 if store.showCalendar {
                                     CalendarView(board: store, store: calendar, onHandoff: { handoffTodo = $0 })
                                 } else {
-                                    PanelOffNotice(title: tr("달력을 꺼 두셨어요", "The calendar is turned off", "カレンダーをオフにしています")) { onOpen(.me) }
+                                    PanelOffNotice(title: tr("달력을 꺼 두셨어요", "The calendar is turned off", "カレンダーをオフにしています", "你已关闭日历")) { onOpen(.me) }
                                 }
                             }
                             .paneSlot(.calendar, current: pane, width: paneWidth, reduce: reduce)
@@ -89,7 +89,7 @@ struct BoardView: View {
                                 if store.showLedger {
                                     LedgerView(board: store, store: ledger)
                                 } else {
-                                    PanelOffNotice(title: tr("가계부를 꺼 두셨어요", "The ledger is turned off", "支出をオフにしています")) { onOpen(.me) }
+                                    PanelOffNotice(title: tr("가계부를 꺼 두셨어요", "The ledger is turned off", "支出をオフにしています", "你已关闭支出")) { onOpen(.me) }
                                 }
                             }
                             .paneSlot(.ledger, current: pane, width: paneWidth, reduce: reduce)
@@ -155,7 +155,7 @@ struct BoardView: View {
             mounted.insert(next)
         }
         .sheet(item: $handoffTodo) { todo in
-            HandoffSheet(todo: todo, ownerName: store.member(todo.ownerId)?.displayName ?? tr("팀원", "Teammate", "メンバー")) {
+            HandoffSheet(todo: todo, ownerName: store.member(todo.ownerId)?.displayName ?? tr("팀원", "Teammate", "メンバー", "成员")) {
                 store.handOff(todo, note: $0)
             }
         }
@@ -185,8 +185,8 @@ struct BoardView: View {
         HStack(spacing: 6) {
             Image(systemName: "wifi.slash").font(.system(size: 11, weight: .semibold))
             Text(store.queuedCount > 0
-                 ? tr("오프라인 · 연결되면 \(store.queuedCount)개를 보낼게요", "Offline · \(store.queuedCount) to send when you're back", "オフライン · つながったら\(store.queuedCount)件を送ります")
-                 : tr("오프라인 · 마지막으로 받은 화면이에요", "Offline · showing the last synced board", "オフライン · 最後に受け取った画面です"))
+                 ? tr("오프라인 · 연결되면 \(store.queuedCount)개를 보낼게요", "Offline · \(store.queuedCount) to send when you're back", "オフライン · つながったら\(store.queuedCount)件を送ります", "离线 · 连接后将发送 \(store.queuedCount) 项")
+                 : tr("오프라인 · 마지막으로 받은 화면이에요", "Offline · showing the last synced board", "オフライン · 最後に受け取った画面です", "离线 · 显示的是最后同步的看板"))
                 .font(.tl(12, .medium))
         }
         .foregroundStyle(tk.warning)
@@ -274,7 +274,7 @@ struct BoardView: View {
                 Text(b.message).font(.tl(14, .medium)).foregroundStyle(tk.ink)
                 Spacer()
                 if let undo = b.undo {
-                    Button(tr("실행취소", "Undo", "元に戻す")) { undo() }.font(.tl(14, .semibold)).foregroundStyle(tk.accent)
+                    Button(tr("실행취소", "Undo", "元に戻す", "撤销")) { undo() }.font(.tl(14, .semibold)).foregroundStyle(tk.accent)
                 }
             }
             .padding(.horizontal, 16)
@@ -304,7 +304,7 @@ private struct MemberChip: View {
         Button(action: onTap) {
             HStack(spacing: 6) {
                 AvatarView(member: member, size: 24)
-                Text(isMe ? tr("나", "Me", "自分") : member.displayName).font(.tl(13, .medium)).lineLimit(1).frame(maxWidth: 80)
+                Text(isMe ? tr("나", "Me", "自分", "我") : member.displayName).font(.tl(13, .medium)).lineLimit(1).frame(maxWidth: 80)
                 if remaining > 0 {
                     // 글자를 키우면 두 자리 수가 "1/3"처럼 두 줄로 쪼개진다 — 한 줄로 고정하고 판이 늘어나게 둔다
                     Text("\(remaining)").font(.tl(11, .bold)).monospacedDigit()
@@ -342,9 +342,9 @@ private struct TabBar: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            item(.board, tr("보드", "Board", "ボード"), icon: "rectangle.split.2x1")
-            if showCalendar { item(.calendar, tr("달력", "Calendar", "カレンダー"), icon: "calendar") }
-            if showLedger { item(.ledger, tr("가계부", "Ledger", "支出"), icon: "wonsign.circle") }
+            item(.board, tr("보드", "Board", "ボード", "看板"), icon: "rectangle.split.2x1")
+            if showCalendar { item(.calendar, tr("달력", "Calendar", "カレンダー", "日历"), icon: "calendar") }
+            if showLedger { item(.ledger, tr("가계부", "Ledger", "支出", "支出"), icon: "wonsign.circle") }
             Rectangle().fill(tk.hairlineStrong).frame(width: 1, height: 28).padding(.horizontal, 2)
             Button(action: onProfile) {
                 VStack(spacing: 2) {
@@ -357,14 +357,14 @@ private struct TabBar: View {
                                     .offset(x: 2, y: -1)
                             }
                         }
-                    Text(tr("메뉴", "Menu", "メニュー")).font(.tl(10, .medium))
+                    Text(tr("메뉴", "Menu", "メニュー", "菜单")).font(.tl(10, .medium))
                 }
                 .foregroundStyle(tk.inkMuted)
                 .frame(width: 64)
                 .padding(.vertical, 6)
             }
             .buttonStyle(PressScale(scale: 0.95))
-            .accessibilityLabel(hasInvites ? tr("메뉴 · 받은 초대 있음", "Menu · pending invites", "メニュー · 届いた招待あり") : tr("메뉴", "Menu", "メニュー"))
+            .accessibilityLabel(hasInvites ? tr("메뉴 · 받은 초대 있음", "Menu · pending invites", "メニュー · 届いた招待あり", "菜单 · 有待处理的邀请") : tr("메뉴", "Menu", "メニュー", "菜单"))
         }
         .padding(6)
         .background(.ultraThinMaterial, in: Capsule())

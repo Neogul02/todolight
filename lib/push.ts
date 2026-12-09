@@ -81,9 +81,12 @@ function quote(s?: string | null) {
 function due(d: string | null | undefined, lang: Lang) {
   if (!d) return '';
   const [, m, day] = d.split('-').map(Number);
-  return { ko: ` · ${m}월 ${day}일 마감`, en: ` · due ${m}/${day}`, ja: ` · ${m}月${day}日まで` }[
-    lang
-  ];
+  return {
+    ko: ` · ${m}월 ${day}일 마감`,
+    en: ` · due ${m}/${day}`,
+    ja: ` · ${m}月${day}日まで`,
+    zh: ` · ${m}月${day}日截止`,
+  }[lang];
 }
 
 /** 받는 사람의 언어로 쓴다(`profiles.locale`) — 보내는 사람의 언어가 아니다 */
@@ -92,17 +95,19 @@ export function pushText(
   p: PushParams,
   lang: Lang
 ): { title: string; body: string } {
-  const a = p.actor ?? { ko: '누군가', en: 'Someone', ja: '誰か' }[lang];
+  const a = p.actor ?? { ko: '누군가', en: 'Someone', ja: '誰か', zh: '某人' }[lang];
   const t = p.title ?? '';
-  // 세 언어를 한 자리에 나란히 둔다 — 한 언어만 고치는 사고를 막는다
-  const L = (ko: string, en: string, ja: string) => ({ ko, en, ja })[lang];
+  // 네 언어를 한 자리에 나란히 둔다 — 한 언어만 고치는 사고를 막는다
+  const L = (ko: string, en: string, ja: string, zh: string) =>
+    ({ ko, en, ja, zh })[lang];
   switch (kind) {
     case 'requested':
       return {
         title: L(
           `${a}님이 할 일을 부탁했어요`,
           `${a} asked you to do something`,
-          `${a}さんからタスクの依頼が届きました`
+          `${a}さんからタスクの依頼が届きました`,
+          `${a} 委托了你一项待办`
         ),
         body: t + due(p.due, lang),
       };
@@ -111,7 +116,8 @@ export function pushText(
         title: L(
           `${a}님이 할 일을 넘겼어요`,
           `${a} handed you a to-do`,
-          `${a}さんからタスクが渡されました`
+          `${a}さんからタスクが渡されました`,
+          `${a} 把一项待办转交给了你`
         ),
         body: t + quote(p.note),
       };
@@ -120,13 +126,14 @@ export function pushText(
         title: L(
           `${a}님이 내 할 일을 끝냈어요`,
           `${a} finished your to-do`,
-          `${a}さんがあなたのタスクを完了しました`
+          `${a}さんがあなたのタスクを完了しました`,
+          `${a} 完成了你的待办`
         ),
         body: t + quote(p.note),
       };
     case 'noted':
       return {
-        title: L(`${a}님이 메모를 남겼어요`, `${a} left a note`, `${a}さんがメモを残しました`),
+        title: L(`${a}님이 메모를 남겼어요`, `${a} left a note`, `${a}さんがメモを残しました`, `${a} 留了备注`),
         body: `${t}: ${p.note ?? ''}`,
       };
     case 'edited':
@@ -134,7 +141,8 @@ export function pushText(
         title: L(
           `${a}님이 내 할 일을 고쳤어요`,
           `${a} edited your to-do`,
-          `${a}さんがあなたのタスクを編集しました`
+          `${a}さんがあなたのタスクを編集しました`,
+          `${a} 修改了你的待办`
         ),
         body: t + due(p.due, lang),
       };
@@ -143,7 +151,8 @@ export function pushText(
         title: L(
           `${a}님이 내 할 일을 지웠어요`,
           `${a} deleted your to-do`,
-          `${a}さんがあなたのタスクを削除しました`
+          `${a}さんがあなたのタスクを削除しました`,
+          `${a} 删除了你的待办`
         ),
         body: t,
       };
@@ -152,7 +161,8 @@ export function pushText(
         title: L(
           `${a}님이 같이하기로 했어요`,
           `${a} joined your to-do`,
-          `${a}さんが一緒にやることになりました`
+          `${a}さんが一緒にやることになりました`,
+          `${a} 加入了你的待办`
         ),
         body: t,
       };
@@ -161,18 +171,19 @@ export function pushText(
         title: L(
           `${a}님이 부탁한 일을 끝냈어요`,
           `${a} finished what you asked`,
-          `${a}さんが依頼したタスクを完了しました`
+          `${a}さんが依頼したタスクを完了しました`,
+          `${a} 完成了你委托的待办`
         ),
         body: t,
       };
     case 'eventNew':
       return {
-        title: L('새 일정이 생겼어요', 'New event', '新しい予定ができました'),
+        title: L('새 일정이 생겼어요', 'New event', '新しい予定ができました', '有新日程'),
         body: `${t} · ${p.range ?? ''}`,
       };
     case 'eventChanged':
       return {
-        title: L('일정이 바뀌었어요', 'Event changed', '予定が変更されました'),
+        title: L('일정이 바뀌었어요', 'Event changed', '予定が変更されました', '日程有变动'),
         body: `${t} · ${p.range ?? ''}`,
       };
     case 'memberJoined':
@@ -180,7 +191,8 @@ export function pushText(
         title: L(
           `${a}님이 ${p.org}에 들어왔어요`,
           `${a} joined ${p.org}`,
-          `${a}さんが${p.org}に参加しました`
+          `${a}さんが${p.org}に参加しました`,
+          `${a} 加入了 ${p.org}`
         ),
         body: '',
       };
@@ -189,7 +201,8 @@ export function pushText(
         title: L(
           `${a}님이 할 일을 올렸어요`,
           `${a} added a to-do`,
-          `${a}さんがタスクを追加しました`
+          `${a}さんがタスクを追加しました`,
+          `${a} 添加了一项待办`
         ),
         body: t + due(p.due, lang),
       };
@@ -198,7 +211,8 @@ export function pushText(
         title: L(
           `${a}님이 할 일을 고쳤어요`,
           `${a} edited a to-do`,
-          `${a}さんがタスクを編集しました`
+          `${a}さんがタスクを編集しました`,
+          `${a} 修改了一项待办`
         ),
         body: t,
       };
@@ -207,19 +221,21 @@ export function pushText(
         title: L(
           `${p.org}에 초대받았어요`,
           `You're invited to ${p.org}`,
-          `${p.org}に招待されました`
+          `${p.org}に招待されました`,
+          `你收到了 ${p.org} 的邀请`
         ),
         body: L(
           `${a}님이 초대했어요. 눌러서 수락해요`,
           `${a} invited you. Tap to accept`,
-          `${a}さんからの招待です。タップして参加できます`
+          `${a}さんからの招待です。タップして参加できます`,
+          `${a} 邀请了你，点击即可加入`
         ),
       };
     case 'digest': {
       const n = p.count ?? 0;
       return {
-        title: L(`오늘 마감 ${n}개`, `${n} due today`, `今日が期限のタスク ${n}件`),
-        body: n > 1 ? L(`${t} 외 ${n - 1}개`, `${t} and ${n - 1} more`, `${t} ほか${n - 1}件`) : t,
+        title: L(`오늘 마감 ${n}개`, `${n} due today`, `今日が期限のタスク ${n}件`, `今天截止 ${n} 项`),
+        body: n > 1 ? L(`${t} 외 ${n - 1}개`, `${t} and ${n - 1} more`, `${t} ほか${n - 1}件`, `${t} 等 ${n} 项`) : t,
       };
     }
     case 'owner':
@@ -227,7 +243,8 @@ export function pushText(
         title: L(
           `${p.org}의 방장이 됐어요`,
           `You're now the owner of ${p.org}`,
-          `${p.org}のオーナーになりました`
+          `${p.org}のオーナーになりました`,
+          `你已成为 ${p.org} 的所有者`
         ),
         body: '',
       };

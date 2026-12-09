@@ -26,7 +26,7 @@ struct TodoCardView: View {
                         .padding(.trailing, 10)
                 }
                 .buttonStyle(PressScale())
-                .accessibilityLabel(done ? tr("완료 취소", "Mark not done", "完了を取り消す") : tr("완료", "Mark done", "完了にする"))
+                .accessibilityLabel(done ? tr("완료 취소", "Mark not done", "完了を取り消す", "取消完成") : tr("완료", "Mark done", "完了にする", "完成"))
                 .sensoryFeedback(.impact(weight: .light), trigger: done) { _, now in now }
 
                 Button(action: onToggleOpen) {
@@ -57,7 +57,7 @@ struct TodoCardView: View {
                             .padding(.leading, 10)
                     }
                     .buttonStyle(PressScale())
-                    .accessibilityLabel(tr("지우기", "Delete", "削除"))
+                    .accessibilityLabel(tr("지우기", "Delete", "削除", "删除"))
                 }
             }
 
@@ -89,7 +89,7 @@ struct TodoCardView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(tr("\(viewers.map(\.displayName).joined(separator: ", "))님이 보는 중",
-                                   "\(viewers.map(\.displayName).joined(separator: ", ")) viewing", "\(viewers.map(\.displayName).joined(separator: "、"))さんが閲覧中"))
+                                   "\(viewers.map(\.displayName).joined(separator: ", ")) viewing", "\(viewers.map(\.displayName).joined(separator: "、"))さんが閲覧中", "\(viewers.map(\.displayName).joined(separator: ", ")) 正在查看"))
         }
     }
 
@@ -114,14 +114,14 @@ struct TodoCardView: View {
                 }
                 // "이거 왜 내 목록에 있지"를 카드에서 바로 — 넘김이 부탁보다 우선(넘긴 사람에게 물어야 한다)
                 if todo.isGivenByOther {
-                    personBadge(todo.givenBy, suffix: "넘김", en: "Handed off by", ja: "さんから")
+                    personBadge(todo.givenBy, suffix: "넘김", en: "Handed off by", ja: "さんから", zh: "转交")
                 } else if todo.isRequestedByOther {
-                    personBadge(todo.createdBy, suffix: "부탁", en: "Requested by", ja: "さんの依頼")
+                    personBadge(todo.createdBy, suffix: "부탁", en: "Requested by", ja: "さんの依頼", zh: "委托")
                 }
                 if done, todo.isHandledByOther {
-                    personBadge(todo.handledBy, suffix: "대신 처리", en: "Handled by", ja: "さんが代わりに対応", tone: .success)
+                    personBadge(todo.handledBy, suffix: "대신 처리", en: "Handled by", ja: "さんが代わりに対応", zh: "代为处理", tone: .success)
                 }
-                if !todo.noteList.isEmpty { BadgeView(tr("메모 \(todo.noteList.count)", "\(plural(todo.noteList.count, "note"))", "メモ \(todo.noteList.count)")) }
+                if !todo.noteList.isEmpty { BadgeView(tr("메모 \(todo.noteList.count)", "\(plural(todo.noteList.count, "note"))", "メモ \(todo.noteList.count)", "备注 \(todo.noteList.count)")) }
                 if !todo.participants.isEmpty {
                     HStack(spacing: -6) {
                         ForEach(todo.participants, id: \.self) { id in
@@ -135,14 +135,15 @@ struct TodoCardView: View {
     }
 
     /// 한국어는 받침에 따라 조사가 갈려 "최진형이 부탁"/"최진우가 부탁" — 영어는 어순부터 다르고,
-    /// 일본어는 이름 뒤에 붙는다("田中さんの依頼") — 웹 `card.requestedBy` 등과 같은 문구
-    private func personBadge(_ id: String?, suffix: String, en: String, ja: String, tone: BadgeView<AvatarView>.Tone = .neutral) -> some View {
+    /// 일본어는 이름 뒤에 붙는다("田中さんの依頼"), 중국어는 이름 + 띄우고 동사("张三 委托") — 웹 `card.requestedBy` 등과 같은 문구
+    private func personBadge(_ id: String?, suffix: String, en: String, ja: String, zh: String, tone: BadgeView<AvatarView>.Tone = .neutral) -> some View {
         let m = store.member(id)
-        let name = m?.displayName ?? tr("누군가", "Someone", "誰か")
+        let name = m?.displayName ?? tr("누군가", "Someone", "誰か", "某人")
         let text = switch AppLang.current {
         case .ko: "\(name)\(BoardRules.subjectParticle(name)) \(suffix)"
         case .en: "\(en) \(name)"
         case .ja: "\(name)\(ja)"
+        case .zh: "\(name) \(zh)"
         }
         return BadgeView(text: text, tone: tone) {
             AvatarView(member: m, size: 14)
@@ -208,9 +209,9 @@ private struct TodoCardOpenContent: View {
                     .tlField(height: 36)
                 HStack(spacing: 6) {
                     // 저장이 주 동작이다 — 남은 폭을 저장이 갖고, 취소는 글자만큼만(웹과 같다)
-                    Button(tr("취소", "Cancel", "キャンセル")) { editingNoteId = nil }
+                    Button(tr("취소", "Cancel", "キャンセル", "取消")) { editingNoteId = nil }
                         .buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
-                    Button(tr("저장", "Save", "保存")) { submitNoteEdit(n) }
+                    Button(tr("저장", "Save", "保存", "保存")) { submitNoteEdit(n) }
                         .buttonStyle(TLButtonStyle(size: .sm, fill: true))
                         .disabled(noteDraft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -236,19 +237,19 @@ private struct TodoCardOpenContent: View {
                         noteFocused = true
                     }
                     .accessibilityAddTraits(mine ? .isButton : [])
-                    .accessibilityHint(mine ? tr("눌러서 고치기", "Tap to edit", "タップして編集") : "")
+                    .accessibilityHint(mine ? tr("눌러서 고치기", "Tap to edit", "タップして編集", "点击编辑") : "")
                 if mine {
                     Button { store.deleteNote(todo, noteId: n.id) } label: {
                         Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(tk.inkFaint)
                             .frame(width: 24, height: 24)
                     }
                     .buttonStyle(PressScale())
-                    .accessibilityLabel(tr("메모 지우기", "Delete note", "メモを削除"))
+                    .accessibilityLabel(tr("메모 지우기", "Delete note", "メモを削除", "删除备注"))
                 }
             }
             HStack(spacing: 6) {
                 AvatarView(member: store.member(n.authorId), size: 16)
-                Text("\(n.authorName ?? tr("알 수 없음", "Unknown", "不明")) · \(Due.relative(Due.format(n.createdAt))) \(n.createdAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(AppLang.locale)))")
+                Text("\(n.authorName ?? tr("알 수 없음", "Unknown", "不明", "未知")) · \(Due.relative(Due.format(n.createdAt))) \(n.createdAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(AppLang.locale)))")
                     .font(.tl(11)).foregroundStyle(tk.inkFaint)
             }
         }
@@ -260,7 +261,7 @@ private struct TodoCardOpenContent: View {
     private var noteInput: some View {
         let empty = note.trimmingCharacters(in: .whitespaces).isEmpty
         return HStack(spacing: 6) {
-            TextField("", text: $note, prompt: placeholder(tr("메모 남기기", "Leave a note", "メモを残す"), tk))
+            TextField("", text: $note, prompt: placeholder(tr("메모 남기기", "Leave a note", "メモを残す", "留下备注"), tk))
                 .onChange(of: note) { _, text in if !text.isEmpty { typed(.note) } }
                 .submitLabel(.send)
                 .onSubmit(sendNote)
@@ -275,7 +276,7 @@ private struct TodoCardOpenContent: View {
             }
             .buttonStyle(PressScale())
             .disabled(empty)
-            .accessibilityLabel(tr("메모 보내기", "Send note", "メモを送る"))
+            .accessibilityLabel(tr("메모 보내기", "Send note", "メモを送る", "发送备注"))
         }
     }
 
@@ -290,14 +291,14 @@ private struct TodoCardOpenContent: View {
                         DuePillView(value: todo.dueDate, onChange: { store.setDue(todo, $0) }, open: $dueOpen, height: 40)
                     }
                     if canManage {
-                        Button(tr("편집", "Edit", "編集"), action: startEditing).buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
+                        Button(tr("편집", "Edit", "編集", "编辑"), action: startEditing).buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
                     }
                     if canGive {
-                        Button(tr("넘기기", "Hand off", "渡す"), action: onGive).buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
+                        Button(tr("넘기기", "Hand off", "渡す", "转交"), action: onGive).buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
                     }
                     if canJoin {
                         let joined = todo.participants.contains(store.userId)
-                        Button(joined ? tr("그만하기", "Leave", "抜ける") : tr("같이하기", "Join in", "一緒にやる")) { store.setJoined(todo, !joined) }
+                        Button(joined ? tr("그만하기", "Leave", "抜ける", "不做了") : tr("같이하기", "Join in", "一緒にやる", "一起做")) { store.setJoined(todo, !joined) }
                             .buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
                     }
                 }
@@ -315,8 +316,8 @@ private struct TodoCardOpenContent: View {
                 .onSubmit(submitEdit)
                 .tlField(height: 40)
             HStack(spacing: 6) {
-                Button(tr("취소", "Cancel", "キャンセル")) { editing = false }.buttonStyle(TLButtonStyle(variant: .outline))
-                Button(tr("저장", "Save", "保存"), action: submitEdit).buttonStyle(TLButtonStyle(fill: true))
+                Button(tr("취소", "Cancel", "キャンセル", "取消")) { editing = false }.buttonStyle(TLButtonStyle(variant: .outline))
+                Button(tr("저장", "Save", "保存", "保存"), action: submitEdit).buttonStyle(TLButtonStyle(fill: true))
                     .disabled(draftTitle.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -392,7 +393,7 @@ struct FlowLayout: Layout {
 /// "○○님이 입력 중..." — 웹 card.typingIndicator
 func typingText(_ typers: [PresenceStore.Typer]) -> String {
     let names = typers.map(\.displayName).joined(separator: ", ")
-    return tr("\(names)님이 입력 중…", "\(names) is typing…", "\(names)さんが入力中…")
+    return tr("\(names)님이 입력 중…", "\(names) is typing…", "\(names)さんが入力中…", "\(names) 正在输入…")
 }
 
 /// 남이 보고 있는 카드의 테두리 — 먼저 들어온 한 사람의 색만 쓴다(여럿이면 색이 바뀌며 깜빡이는 것보다

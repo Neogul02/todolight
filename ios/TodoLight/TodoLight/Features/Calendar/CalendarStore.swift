@@ -31,10 +31,10 @@ final class CalendarStore {
         do {
             if let editing {
                 _ = try await api.updateEvent(eventId: editing.id, title: title, color: color, startDate: start, endDate: end)
-                banner(.init(message: tr("일정을 고쳤어요", "Event updated", "予定を変更しました")))
+                banner(.init(message: tr("일정을 고쳤어요", "Event updated", "予定を変更しました", "已修改日程")))
             } else {
                 _ = try await api.createEvent(orgId: orgId, title: title, color: color, startDate: start, endDate: end)
-                banner(.init(message: tr("일정을 추가했어요", "Event added", "予定を追加しました")))
+                banner(.init(message: tr("일정을 추가했어요", "Event added", "予定を追加しました", "已添加日程")))
             }
             await load()
             return true
@@ -49,7 +49,7 @@ final class CalendarStore {
         do {
             try await api.deleteEvent(eventId: event.id)
             events.removeAll { $0.id == event.id }
-            banner(.init(message: tr("일정을 지웠어요", "Event deleted", "予定を削除しました")) { [weak self] in
+            banner(.init(message: tr("일정을 지웠어요", "Event deleted", "予定を削除しました", "已删除日程")) { [weak self] in
                 Task { await self?.restore(event) }
             })
             return true
@@ -71,14 +71,14 @@ final class CalendarStore {
 enum EventColors {
     /// 이름이 언어를 따라가야 해서 매번 만든다(8칸이라 비용이 없다)
     static var all: [(key: String, name: String, bar: String, ink: String)] { [
-        ("slate", tr("슬레이트", "Slate", "スレート"), "#6b7280", "#ffffff"),
-        ("red", tr("레드", "Red", "レッド"), "#d1544c", "#ffffff"),
-        ("orange", tr("오렌지", "Orange", "オレンジ"), "#d97b2e", "#ffffff"),
-        ("amber", tr("앰버", "Amber", "アンバー"), "#c99a1e", "#241a00"),
-        ("green", tr("그린", "Green", "グリーン"), "#3f8f5f", "#ffffff"),
-        ("teal", tr("틸", "Teal", "ティール"), "#2f8b86", "#ffffff"),
-        ("blue", tr("블루", "Blue", "ブルー"), "#4372b8", "#ffffff"),
-        ("violet", tr("바이올렛", "Violet", "バイオレット"), "#7a5cc0", "#ffffff"),
+        ("slate", tr("슬레이트", "Slate", "スレート", "石板灰"), "#6b7280", "#ffffff"),
+        ("red", tr("레드", "Red", "レッド", "红色"), "#d1544c", "#ffffff"),
+        ("orange", tr("오렌지", "Orange", "オレンジ", "橙色"), "#d97b2e", "#ffffff"),
+        ("amber", tr("앰버", "Amber", "アンバー", "琥珀色"), "#c99a1e", "#241a00"),
+        ("green", tr("그린", "Green", "グリーン", "绿色"), "#3f8f5f", "#ffffff"),
+        ("teal", tr("틸", "Teal", "ティール", "青色"), "#2f8b86", "#ffffff"),
+        ("blue", tr("블루", "Blue", "ブルー", "蓝色"), "#4372b8", "#ffffff"),
+        ("violet", tr("바이올렛", "Violet", "バイオレット", "紫色"), "#7a5cc0", "#ffffff"),
     ] }
 
     static func of(_ key: String) -> (bar: String, ink: String) {

@@ -288,7 +288,7 @@ enum Due {
     static func label(_ day: String) -> String {
         if let target = date(day), let now = date(today()),
            let late = kst.dateComponents([.day], from: target, to: now).day, late >= 2 {
-            return tr("\(late)일 지남", late == 1 ? "1 day overdue" : "\(late) days overdue", "\(late)日超過")
+            return tr("\(late)일 지남", late == 1 ? "1 day overdue" : "\(late) days overdue", "\(late)日超過", "已逾期 \(late) 天")
         }
         return relative(day)
     }
@@ -336,6 +336,7 @@ enum Due {
                 case .ko: "yyyy. M. d."
                 case .en: "MMM d, yyyy"
                 case .ja: "yyyy/M/d"
+                case .zh: "yyyy年M月d日"
                 }
                 shared.absolutes[lang] = f
                 return f
@@ -357,7 +358,7 @@ struct DuePillView: View {
 
     var body: some View {
         let state = Due.state(value)
-        let label = value.map(Due.label) ?? tr("마감 없음", "No due date", "期限なし")
+        let label = value.map(Due.label) ?? tr("마감 없음", "No due date", "期限なし", "无截止日期")
         // 지난 마감만 색으로 알린다. 오늘·나중은 기본값에 가까워서 색을 주면 경고처럼 읽힌다
         let (bg, fg, border): (Color, Color, Color) = switch state {
         case .overdue: (tk.dangerSoft, tk.danger, tk.danger.opacity(0.4))
@@ -380,7 +381,7 @@ struct DuePillView: View {
             .overlay(Capsule().strokeBorder(border, style: StrokeStyle(lineWidth: 1, dash: state == .none ? [3, 2] : [])))
         }
         .buttonStyle(PressScale(scale: 0.97))
-        .accessibilityLabel(tr("마감 \(label) · 눌러서 바꾸기", "Due \(label) — tap to change", "期限 \(label) · タップして変更"))
+        .accessibilityLabel(tr("마감 \(label) · 눌러서 바꾸기", "Due \(label) — tap to change", "期限 \(label) · タップして変更", "截止 \(label) · 点击修改"))
     }
 
     /// 펼쳐진 레일 — 알약과 따로 둬서 부모가 다음 줄 전체 폭에 놓을 수 있게 한다.
@@ -417,7 +418,7 @@ struct DuePicker: View {
                 HStack(spacing: 6) {
                     if allowNone {
                         Button { onChange(nil) } label: {
-                            Text(tr("마감 없음", "No due date", "期限なし")).font(.tl(13, .medium))
+                            Text(tr("마감 없음", "No due date", "期限なし", "无截止日期")).font(.tl(13, .medium))
                                 .padding(.horizontal, 12)
                                 .frame(height: 44)
                                 .foregroundStyle(value == nil ? tk.accentInk : tk.inkFaint)
@@ -442,9 +443,9 @@ struct DuePicker: View {
         let parts = date.split(separator: "-").compactMap { Int($0) }
         let top = parts.count == 3 ? "\(parts[1])/\(parts[2])" : date
         let bottom: String = switch diff {
-        case 0: tr("오늘", "Today", "今日")
-        case 1: tr("내일", "Tomorrow", "明日")
-        case -1: tr("어제", "Yesterday", "昨日")
+        case 0: tr("오늘", "Today", "今日", "今天")
+        case 1: tr("내일", "Tomorrow", "明日", "明天")
+        case -1: tr("어제", "Yesterday", "昨日", "昨天")
         default: Due.date(date).map { $0.formatted(.dateTime.weekday(.abbreviated).locale(AppLang.locale)) } ?? ""
         }
         return Button { onChange(date) } label: {
@@ -528,7 +529,7 @@ struct SkeletonPulse: ViewModifier {
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 0.9).repeatForever()) { dim = true }
             }
-            .accessibilityLabel(tr("불러오는 중", "Loading", "読み込み中"))
+            .accessibilityLabel(tr("불러오는 중", "Loading", "読み込み中", "正在加载"))
     }
 }
 
@@ -600,11 +601,11 @@ struct EditablePhoto<Photo: View>: View {
         }
         .buttonStyle(PressScale(scale: 0.94))
         .disabled(uploading)
-        .accessibilityLabel(hasPhoto ? tr("사진 바꾸기", "Change photo", "写真を変更") : tr("사진 올리기", "Upload photo", "写真をアップロード"))
-        .confirmationDialog(tr("사진", "Photo", "写真"), isPresented: $menuOpen, titleVisibility: .hidden) {
-            Button(tr("다른 사진 고르기", "Choose another photo", "別の写真を選ぶ")) { pickerOpen = true }
-            Button(tr("사진 지우기", "Remove photo", "写真を削除"), role: .destructive, action: onRemove)
-            Button(tr("취소", "Cancel", "キャンセル"), role: .cancel) {}
+        .accessibilityLabel(hasPhoto ? tr("사진 바꾸기", "Change photo", "写真を変更", "更换照片") : tr("사진 올리기", "Upload photo", "写真をアップロード", "上传照片"))
+        .confirmationDialog(tr("사진", "Photo", "写真", "照片"), isPresented: $menuOpen, titleVisibility: .hidden) {
+            Button(tr("다른 사진 고르기", "Choose another photo", "別の写真を選ぶ", "选择其他照片")) { pickerOpen = true }
+            Button(tr("사진 지우기", "Remove photo", "写真を削除", "删除照片"), role: .destructive, action: onRemove)
+            Button(tr("취소", "Cancel", "キャンセル", "取消"), role: .cancel) {}
         }
         .photosPicker(isPresented: $pickerOpen, selection: $item, matching: .images)
     }

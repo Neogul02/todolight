@@ -81,7 +81,7 @@ struct TeamView: View {
             OrgIconView(name: org.name, imageUrl: org.imageUrl, seed: org.id, size: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(org.name).font(.tl(22, .bold)).foregroundStyle(tk.ink).lineLimit(1)
-                Text(tr("멤버 \(org.memberCount)명", plural(org.memberCount, "member"), "メンバー \(org.memberCount)人"))
+                Text(tr("멤버 \(org.memberCount)명", plural(org.memberCount, "member"), "メンバー \(org.memberCount)人", "\(org.memberCount) 名成员"))
                     .font(.tlCaption).foregroundStyle(tk.inkMuted)
             }
         }
@@ -91,17 +91,17 @@ struct TeamView: View {
 
     private var inviteCard: some View {
         PageCard {
-            Text(tr("팀원 초대", "Invite teammates", "メンバーを招待")).font(.tlTitle).foregroundStyle(tk.ink)
+            Text(tr("팀원 초대", "Invite teammates", "メンバーを招待", "邀请成员")).font(.tlTitle).foregroundStyle(tk.ink)
             if let plan, plan.isFull, let limit = plan.seatLimit {
                 // 무료 조직의 인원이 다 찼다 — 서버도 같은 규칙으로 막는다(문구만 미리 보여 준다)
                 Text(isOwner
                      ? tr("무료 조직은 \(limit)명까지예요. Pro로 올리면 더 초대할 수 있어요.",
-                          "Free orgs can have up to \(limit) people. Upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。Proにするとさらに招待できます。")
+                          "Free orgs can have up to \(limit) people. Upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。Proにするとさらに招待できます。", "免费团队最多 \(limit) 人。升级到 Pro 后可以邀请更多人。")
                      : tr("무료 조직은 \(limit)명까지예요. 방장이 Pro를 쓰면 더 초대할 수 있어요.",
-                          "Free orgs can have up to \(limit) people. The owner can upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。オーナーがProを使うと、さらに招待できます。"))
+                          "Free orgs can have up to \(limit) people. The owner can upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。オーナーがProを使うと、さらに招待できます。", "免费团队最多 \(limit) 人。所有者开通 Pro 后可以邀请更多人。"))
                     .font(.tlBodySm).foregroundStyle(tk.inkSecondary).padding(.top, 4)
                 if isOwner {
-                    Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る")) { proOpen = true }
+                    Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る", "了解 Pro")) { proOpen = true }
                         .buttonStyle(TLButtonStyle(variant: .primary, fill: true))
                         .padding(.top, 12)
                 }
@@ -122,7 +122,7 @@ struct TeamView: View {
     private var inviteForm: some View {
             // 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다
             Text(tr("초대 메일은 가지 않아요. 아직 가입 안 한 사람에게는 직접 알려 주세요.",
-                    "No invite email is sent. Let people who haven't signed up know yourself.", "招待メールは送られません。まだ登録していない人には、直接知らせてください。"))
+                    "No invite email is sent. Let people who haven't signed up know yourself.", "招待メールは送られません。まだ登録していない人には、直接知らせてください。", "不会发送邀请邮件。对尚未注册的人，请直接告诉对方。"))
                 .font(.tlCaption).foregroundStyle(tk.inkMuted).padding(.top, 4)
             HStack(spacing: 8) {
                 TextField("", text: $email, prompt: placeholder("teammate@company.com", tk))
@@ -132,7 +132,7 @@ struct TeamView: View {
                     .submitLabel(.send)
                     .onSubmit { Task { await sendInvite() } }
                     .tlField()
-                Button(tr("초대", "Invite", "招待")) { Task { await sendInvite() } }
+                Button(tr("초대", "Invite", "招待", "邀请")) { Task { await sendInvite() } }
                     .buttonStyle(TLButtonStyle())
                     .disabled(busy || email.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -145,18 +145,18 @@ struct TeamView: View {
                 Text(inv.email).font(.tl(14)).foregroundStyle(tk.inkSecondary).lineLimit(1)
                 Spacer()
                 Text(Due.relative(Due.format(inv.createdAt))).font(.tl(11)).foregroundStyle(tk.inkFaint)
-                Button(tr("취소", "Cancel", "キャンセル")) { Task { await revoke(inv) } }
+                Button(tr("취소", "Cancel", "キャンセル", "取消")) { Task { await revoke(inv) } }
                     .buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
             }
             // 아직 가입하지 않은 사람에게만 — 이미 쓰는 사람은 앱을 열면 초대장을 본다
             if inv.registered == false {
                 Rectangle().fill(tk.hairline).frame(height: 1)
                 HStack {
-                    Text(tr("아직 가입하지 않았어요", "Has not signed up yet", "まだ登録していません")).font(.tl(12)).foregroundStyle(tk.inkMuted)
+                    Text(tr("아직 가입하지 않았어요", "Has not signed up yet", "まだ登録していません", "尚未注册")).font(.tl(12)).foregroundStyle(tk.inkMuted)
                     Spacer()
                     // 공유 문구에 이메일을 싣되 링크에는 싣지 않는다 — 주소창·기록에 남을 이유가 없다
                     ShareLink(item: shareMessage(inv.email)) {
-                        Text(tr("알려 주기", "Send it yourself", "知らせる")).font(.tl(13, .medium)).foregroundStyle(tk.ink)
+                        Text(tr("알려 주기", "Send it yourself", "知らせる", "告诉对方")).font(.tl(13, .medium)).foregroundStyle(tk.ink)
                             .padding(.horizontal, 12).frame(height: 32)
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tk.hairlineStrong))
                     }
@@ -171,7 +171,7 @@ struct TeamView: View {
 
     private var membersCard: some View {
         PageCard {
-            Text(tr("멤버", "Members", "メンバー")).font(.tlTitle).foregroundStyle(tk.ink)
+            Text(tr("멤버", "Members", "メンバー", "成员")).font(.tlTitle).foregroundStyle(tk.ink)
             VStack(spacing: 2) {
                 if loading {
                     VStack(spacing: 2) {
@@ -186,10 +186,10 @@ struct TeamView: View {
                             AvatarView(member: m, size: 32)
                             HStack(spacing: 4) {
                                 Text(m.displayName).font(.tl(15, .medium)).foregroundStyle(tk.ink).lineLimit(1)
-                                if m.userId == userId { Text(tr("(나)", "(You)", "（自分）")).font(.tl(12)).foregroundStyle(tk.inkFaint) }
+                                if m.userId == userId { Text(tr("(나)", "(You)", "（自分）", "（我）")).font(.tl(12)).foregroundStyle(tk.inkFaint) }
                             }
                             Spacer()
-                            if m.role != .member { BadgeView(m.role == .owner ? tr("방장", "Owner", "オーナー") : tr("관리자", "Admin", "管理者")) }
+                            if m.role != .member { BadgeView(m.role == .owner ? tr("방장", "Owner", "オーナー", "所有者") : tr("관리자", "Admin", "管理者", "管理员")) }
                             if rights.any {
                                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(tk.inkFaint)
                             }
@@ -209,7 +209,7 @@ struct TeamView: View {
 
     private var settingsCard: some View {
         return PageCard {
-            Text(tr("조직 설정", "Org settings", "チーム設定")).font(.tlTitle).foregroundStyle(tk.ink)
+            Text(tr("조직 설정", "Org settings", "チーム設定", "团队设置")).font(.tlTitle).foregroundStyle(tk.ink)
             // 아이콘을 누르면 고르기·지우기가 뜬다(EditablePhoto) — 이름 칸과 한 줄에 선다
             HStack(alignment: .bottom, spacing: 14) {
                 EditablePhoto(hasPhoto: org.imageUrl != nil, uploading: uploading, item: $imageItem,
@@ -217,7 +217,7 @@ struct TeamView: View {
                     OrgIconView(name: org.name, imageUrl: org.imageUrl, seed: org.id, size: 56)
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(tr("이름", "Name", "名前")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
+                    Text(tr("이름", "Name", "名前", "名称")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
                     TextField("", text: $orgName).submitLabel(.done).tlField()
                 }
             }
@@ -227,7 +227,7 @@ struct TeamView: View {
 
     /// 맨 아래 — 버튼 하나만(웹과 같다). 무엇이 사라지는지는 확인 시트가 말한다
     private var deleteCard: some View {
-        Button(tr("조직 삭제", "Delete org", "チームを削除")) { deleteOpen = true }
+        Button(tr("조직 삭제", "Delete org", "チームを削除", "删除团队")) { deleteOpen = true }
             .buttonStyle(TLButtonStyle(variant: .danger, fill: true))
     }
 
@@ -263,8 +263,8 @@ struct TeamView: View {
             let inv = try await api.invite(orgId: org.id, email: value)
             email = ""
             toast = inv.registered == false
-                ? tr("초대했어요. 아직 가입하지 않은 분이라 직접 알려 주셔야 해요.", "Invited. They have not signed up yet, so you will need to tell them.", "招待しました。まだ登録していない方なので、直接知らせる必要があります。")
-                : tr("초대장을 보냈어요.", "Invite sent.", "招待を送りました。")
+                ? tr("초대했어요. 아직 가입하지 않은 분이라 직접 알려 주셔야 해요.", "Invited. They have not signed up yet, so you will need to tell them.", "招待しました。まだ登録していない方なので、直接知らせる必要があります。", "已邀请。对方尚未注册，请直接告诉对方。")
+                : tr("초대장을 보냈어요.", "Invite sent.", "招待を送りました。", "邀请已发送。")
             await load()
         } catch {
             toast = BoardStore.message(error)
@@ -283,7 +283,7 @@ struct TeamView: View {
 
     private func shareMessage(_ email: String) -> String {
         tr("\(org.name)에 초대했어요.\n\(email) 주소로 가입하면 초대장이 떠요.\n\(AppConfig.apiBaseURL.absoluteString)",
-           "You are invited to \(org.name).\nSign up with \(email) and the invitation will be waiting.\n\(AppConfig.apiBaseURL.absoluteString)", "\(org.name)に招待しました。\n\(email) で登録すると招待が表示されます。\n\(AppConfig.apiBaseURL.absoluteString)")
+           "You are invited to \(org.name).\nSign up with \(email) and the invitation will be waiting.\n\(AppConfig.apiBaseURL.absoluteString)", "\(org.name)に招待しました。\n\(email) で登録すると招待が表示されます。\n\(AppConfig.apiBaseURL.absoluteString)", "我邀请你加入 \(org.name)。\n用 \(email) 注册后就能看到邀请。\n\(AppConfig.apiBaseURL.absoluteString)")
     }
 
     /// 비우면 보내지 않는다(조직 이름은 비울 수 없다). 실패하면 이유를 알리고 서버 이름으로 되돌린다.
@@ -317,10 +317,10 @@ struct TeamView: View {
             try await storage.upload(path, data: jpeg, options: .init(contentType: "image/jpeg", upsert: true))
             let url = try storage.getPublicURL(path: path).absoluteString + "?v=\(Int(Date().timeIntervalSince1970 * 1000))"
             try await api.updateOrgImage(orgId: org.id, imageUrl: url)
-            toast = tr("조직 이미지를 바꿨어요.", "Org image updated.", "チームの画像を変更しました。")
+            toast = tr("조직 이미지를 바꿨어요.", "Org image updated.", "チームの画像を変更しました。", "已更换团队图片。")
             await onOrgsChanged()
         } catch {
-            toast = error is CancellationError ? tr("사진을 읽지 못했어요", "Couldn't read that photo", "写真を読み込めませんでした") : BoardStore.message(error)
+            toast = error is CancellationError ? tr("사진을 읽지 못했어요", "Couldn't read that photo", "写真を読み込めませんでした", "无法读取这张照片") : BoardStore.message(error)
         }
     }
 
@@ -330,7 +330,7 @@ struct TeamView: View {
         do {
             _ = try await Backend.shared.supabase.storage.from("org-images").remove(paths: ["\(org.id)/icon.webp"])
             try await api.updateOrgImage(orgId: org.id, imageUrl: nil)
-            toast = tr("조직 이미지를 지웠어요.", "Org image removed.", "チームの画像を削除しました。")
+            toast = tr("조직 이미지를 지웠어요.", "Org image removed.", "チームの画像を削除しました。", "已删除团队图片。")
             await onOrgsChanged()
         } catch {
             toast = BoardStore.message(error)
@@ -386,40 +386,40 @@ private struct MemberManageSheet: View {
             switch confirm {
             case .transfer:
                 confirmBox(
-                    tr("\(member.displayName)님에게 방장을 넘겨요.", "Make \(member.displayName) the owner of this org.", "\(member.displayName)さんにオーナーを引き継ぎます。"),
-                    tr("넘기면 나는 관리자가 돼요. 되돌리려면 새 방장이 다시 넘겨 줘야 해요.", "You become an admin. To undo it, the new owner has to transfer it back.", "引き継ぐと、自分は管理者になります。元に戻すには、新しいオーナーにもう一度引き継いでもらう必要があります。"),
-                    action: tr("넘길래요", "Transfer", "引き継ぐ")
+                    tr("\(member.displayName)님에게 방장을 넘겨요.", "Make \(member.displayName) the owner of this org.", "\(member.displayName)さんにオーナーを引き継ぎます。", "将所有者转交给 \(member.displayName)。"),
+                    tr("넘기면 나는 관리자가 돼요. 되돌리려면 새 방장이 다시 넘겨 줘야 해요.", "You become an admin. To undo it, the new owner has to transfer it back.", "引き継ぐと、自分は管理者になります。元に戻すには、新しいオーナーにもう一度引き継いでもらう必要があります。", "转交后你将成为管理员。如需撤回，需要新所有者再转交回来。"),
+                    action: tr("넘길래요", "Transfer", "引き継ぐ", "确认转交")
                 ) {
                     try await api.transferOwnership(orgId: org.id, newOwnerId: member.userId)
-                    await onChanged(tr("방장을 넘겼어요.", "Ownership transferred.", "オーナーを引き継ぎました。"))
+                    await onChanged(tr("방장을 넘겼어요.", "Ownership transferred.", "オーナーを引き継ぎました。", "已转交所有者。"))
                 }
             case .kick:
                 confirmBox(
-                    tr("\(member.displayName)님을 이 조직에서 내보내요.", "This removes \(member.displayName) from the org.", "\(member.displayName)さんをこのチームから外します。"),
+                    tr("\(member.displayName)님을 이 조직에서 내보내요.", "This removes \(member.displayName) from the org.", "\(member.displayName)さんをこのチームから外します。", "将 \(member.displayName) 移出此团队。"),
                     tr("내보내면 이 조직의 보드를 더 이상 볼 수 없어요. 그동안 쌓인 할 일과 메모는 그대로 남아요. 다시 부르려면 초대를 새로 보내야 해요.",
-                       "They'll lose access to this org's board. Their to-dos and notes stay as they are. You'd need to send a new invite to bring them back.", "外すと、このチームのボードは見られなくなります。これまでのタスクとメモはそのまま残ります。また加えるには、招待を新しく送る必要があります。"),
-                    action: tr("내보내기", "Remove", "外す")
+                       "They'll lose access to this org's board. Their to-dos and notes stay as they are. You'd need to send a new invite to bring them back.", "外すと、このチームのボードは見られなくなります。これまでのタスクとメモはそのまま残ります。また加えるには、招待を新しく送る必要があります。", "移出后对方将无法再查看此团队的看板。已有的待办和备注会保留。如需重新加入，需要再次发送邀请。"),
+                    action: tr("내보내기", "Remove", "外す", "移出")
                 ) {
                     try await api.removeMember(orgId: org.id, userId: member.userId)
-                    await onChanged(tr("멤버를 내보냈어요.", "Member removed.", "メンバーを外しました。"))
+                    await onChanged(tr("멤버를 내보냈어요.", "Member removed.", "メンバーを外しました。", "已移出成员。"))
                 }
             case nil:
                 if rights.canChangeRole {
-                    Button(member.role == .admin ? tr("관리자 해제", "Remove admin", "管理者を外す") : tr("관리자로", "Make admin", "管理者にする")) {
+                    Button(member.role == .admin ? tr("관리자 해제", "Remove admin", "管理者を外す", "取消管理员") : tr("관리자로", "Make admin", "管理者にする", "设为管理员")) {
                         run {
                             try await api.updateMemberRole(orgId: org.id, userId: member.userId, role: member.role == .admin ? .member : .admin)
-                            await onChanged(tr("역할을 바꿨어요.", "Role updated.", "役割を変更しました。"))
+                            await onChanged(tr("역할을 바꿨어요.", "Role updated.", "役割を変更しました。", "已更改角色。"))
                         }
                     }
                     .buttonStyle(TLButtonStyle(variant: .outline, fill: true))
                 }
                 if rights.canTransfer {
-                    Button(tr("방장 넘기기", "Transfer ownership", "オーナーを引き継ぐ")) { confirm = .transfer }
+                    Button(tr("방장 넘기기", "Transfer ownership", "オーナーを引き継ぐ", "转交所有者")) { confirm = .transfer }
                         .buttonStyle(TLButtonStyle(variant: .outline, fill: true))
                 }
                 if rights.canRemove {
                     // 나가기는 나 자신의 일이라 한 번 더 묻지 않는다(웹과 같다)
-                    Button(rights.isSelf ? tr("나가기", "Leave", "抜ける") : tr("내보내기", "Remove", "外す")) {
+                    Button(rights.isSelf ? tr("나가기", "Leave", "抜ける", "退出") : tr("내보내기", "Remove", "外す", "移出")) {
                         if rights.isSelf {
                             run {
                                 try await api.removeMember(orgId: org.id, userId: member.userId)
@@ -451,7 +451,7 @@ private struct MemberManageSheet: View {
             .padding(14)
             .background(tk.canvasSoft, in: RoundedRectangle(cornerRadius: 12))
             HStack(spacing: 8) {
-                Button(tr("취소", "Cancel", "キャンセル")) { confirm = nil }.buttonStyle(TLButtonStyle(variant: .outline, fill: true))
+                Button(tr("취소", "Cancel", "キャンセル", "取消")) { confirm = nil }.buttonStyle(TLButtonStyle(variant: .outline, fill: true))
                 Button(action) { run(work) }.buttonStyle(TLButtonStyle(variant: .danger, fill: true))
             }
         }
@@ -489,18 +489,18 @@ private struct DeleteOrgSheet: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(tr("이 조직의 할 일·메모·일정·가계부가 전부 사라져요. 할 일 지우기와 달리 되살릴 수 없어요.",
-                        "Every to-do, note, event, and ledger entry in this org is gone. Unlike deleting a to-do, this cannot be restored.", "このチームのタスク・メモ・予定・支出がすべて消えます。タスクの削除とは違い、元に戻せません。"))
+                        "Every to-do, note, event, and ledger entry in this org is gone. Unlike deleting a to-do, this cannot be restored.", "このチームのタスク・メモ・予定・支出がすべて消えます。タスクの削除とは違い、元に戻せません。", "此团队的待办·备注·日程·支出将全部删除。与删除待办不同，无法恢复。"))
                 Text(tr("멤버 \(org.memberCount)명이 이 조직에서 나가게 돼요. 다시 모으려면 조직을 새로 만들어 초대해야 해요.",
-                        "\(org.memberCount == 1 ? "The 1 member loses" : "All \(org.memberCount) members lose") access. Bringing them back means creating a new org and inviting them again.", "メンバー\(org.memberCount)人がこのチームから外れます。また集まるには、チームを新しく作って招待し直す必要があります。"))
+                        "\(org.memberCount == 1 ? "The 1 member loses" : "All \(org.memberCount) members lose") access. Bringing them back means creating a new org and inviting them again.", "メンバー\(org.memberCount)人がこのチームから外れます。また集まるには、チームを新しく作って招待し直す必要があります。", "\(org.memberCount) 名成员将离开此团队。如需重新聚集，需要新建团队并重新邀请。"))
             }
             .font(.tlBodySm).foregroundStyle(tk.ink)
             .padding(14)
             .background(tk.canvasSoft, in: RoundedRectangle(cornerRadius: 12))
-            Text(tr("이 동작은 되돌릴 수 없어요.", "This cannot be undone.", "この操作は元に戻せません。")).font(.tlCaption).foregroundStyle(tk.danger)
+            Text(tr("이 동작은 되돌릴 수 없어요.", "This cannot be undone.", "この操作は元に戻せません。", "此操作无法撤销。")).font(.tlCaption).foregroundStyle(tk.danger)
             if let error { Text(error).font(.tlCaption).foregroundStyle(tk.danger) }
             HStack(spacing: 8) {
-                Button(tr("취소", "Cancel", "キャンセル")) { dismiss() }.buttonStyle(TLButtonStyle(variant: .outline, fill: true))
-                Button(busy ? tr("지우는 중…", "Deleting…", "削除中…") : tr("삭제할래요", "Delete", "削除する")) {
+                Button(tr("취소", "Cancel", "キャンセル", "取消")) { dismiss() }.buttonStyle(TLButtonStyle(variant: .outline, fill: true))
+                Button(busy ? tr("지우는 중…", "Deleting…", "削除中…", "正在删除…") : tr("삭제할래요", "Delete", "削除する", "确认删除")) {
                     Task {
                         busy = true
                         do {

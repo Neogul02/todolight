@@ -133,11 +133,12 @@ public actor APIClient {
         }
     }
 
-    /// 기기 설정에서 뽑되 서버가 아는 세 값 중 하나로 떨어뜨린다(나머지는 영어 — 서버와 같은 규칙).
+    /// 기기 설정에서 뽑되 서버가 아는 네 값 중 하나로 떨어뜨린다(나머지는 영어 — 서버와 같은 규칙).
     public static var deviceLanguage: String {
         let preferred = Locale.preferredLanguages.first ?? "ko"
         if preferred.hasPrefix("ko") { return "ko" }
         if preferred.hasPrefix("ja") { return "ja" }
+        if preferred.hasPrefix("zh") { return "zh" }
         return "en"
     }
 }

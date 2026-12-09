@@ -37,6 +37,17 @@ describe('pushText', () => {
     });
     expect(pushText('invited', { org: 'Hiyori Sando' }, 'ja').body).toBe('誰かさんからの招待です。タップして参加できます');
   });
+  it('중국어(간체)', () => {
+    expect(pushText('requested', { ...p, due: '2026-11-25' }, 'zh')).toEqual({
+      title: '진우 委托了你一项待办',
+      body: '거래처 견적서 보내기 · 11月25日截止',
+    });
+    expect(pushText('digest', { title: '报价单', count: 3 }, 'zh')).toEqual({
+      title: '今天截止 3 项',
+      body: '报价单 等 3 项',
+    });
+    expect(pushText('invited', { org: 'Hiyori Sando' }, 'zh').body).toBe('某人 邀请了你，点击即可加入');
+  });
 });
 
 describe('isDeadToken', () => {
