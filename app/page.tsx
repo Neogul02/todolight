@@ -65,6 +65,9 @@ export default async function LandingPage() {
         <Link href="/legal/privacy" className="transition-colors pointer-fine:hover:text-ink-muted">
           {t('privacy')}
         </Link>
+        <Link href="/support" className="transition-colors pointer-fine:hover:text-ink-muted">
+          {t('support')}
+        </Link>
       </footer>
     </main>
   );

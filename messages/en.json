@@ -266,7 +266,8 @@
     "headingLine2": "fast.",
     "tagline": "The to-do list that shows your whole team on one page",
     "terms": "Terms",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "support": "Support"
   },
   "errorPage": {
     "title": "Something went wrong",
@@ -402,6 +403,9 @@
     },
     "privacy": {
       "title": "Privacy Policy"
+    },
+    "support": {
+      "title": "Support"
     }
   },
   "give": {

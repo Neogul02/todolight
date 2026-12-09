@@ -266,7 +266,8 @@
     "headingLine2": "すばやく。",
     "tagline": "チームのタスクを一つのページで見られるToDoリスト",
     "terms": "利用規約",
-    "privacy": "プライバシーポリシー"
+    "privacy": "プライバシーポリシー",
+    "support": "サポート"
   },
   "errorPage": {
     "title": "問題が発生しました",
@@ -402,6 +403,9 @@
     },
     "privacy": {
       "title": "プライバシーポリシー"
+    },
+    "support": {
+      "title": "サポート"
     }
   },
   "give": {

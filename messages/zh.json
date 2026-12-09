@@ -266,7 +266,8 @@
     "headingLine2": "快速。",
     "tagline": "在一个页面查看整个团队待办的 TodoList",
     "terms": "服务条款",
-    "privacy": "隐私政策"
+    "privacy": "隐私政策",
+    "support": "支持"
   },
   "errorPage": {
     "title": "出了点问题",
@@ -402,6 +403,9 @@
     },
     "privacy": {
       "title": "隐私政策"
+    },
+    "support": {
+      "title": "支持"
     }
   },
   "give": {

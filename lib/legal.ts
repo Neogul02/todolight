@@ -547,3 +547,110 @@ export const PRIVACY: LegalDoc = {
     },
   ],
 };
+
+/**
+ * 지원 페이지(`/support`) — App Store Connect의 **지원 URL**이 가리키는 곳.
+ * 지원 URL은 연락처가 보이는 웹 페이지여야 한다(mailto는 안 받는다). 약관과 같은 틀로 그린다.
+ */
+export const SUPPORT: LegalDoc = {
+  ko: [
+    {
+      heading: '문의하기',
+      body: [
+        `궁금한 점이나 고장 신고, 의견은 ${contact()}로 메일을 보내 주세요. 보통 2~3일 안에 답장해요.`,
+        '앱 안에서는 설정 → 문의 → 의견 보내기를 누르면 계정 ID가 적힌 메일이 바로 열려요.',
+      ],
+    },
+    {
+      heading: '초대를 보냈는데 상대가 못 받았어요',
+      body: [
+        '초대는 메일로 가지 않아요. 초대받은 사람이 초대한 그 이메일로 가입해서 앱을 열면, 오른쪽 아래 프로필 메뉴에서 초대장을 볼 수 있어요. 팀 화면의 대기 목록에서 「알려 주기」를 눌러 카카오톡이나 문자로 알려 주세요.',
+      ],
+    },
+    {
+      heading: '계정을 지우고 싶어요',
+      body: ['설정 맨 아래 「계정 삭제」에서 바로 지울 수 있어요. 이름·이메일·사진과 로그인 정보가 지워지고 되돌릴 수 없어요.'],
+    },
+    {
+      heading: '구독을 해지하고 싶어요',
+      body: [
+        'todolight Pro는 App Store 구독이에요. iPhone의 설정 → 내 이름 → 구독 → todolight에서 해지할 수 있어요. 해지해도 지금 기간이 끝날 때까지는 Pro로 쓸 수 있어요.',
+      ],
+    },
+  ],
+  en: [
+    {
+      heading: 'Contact us',
+      body: [
+        `For questions, bug reports, or feedback, email ${contact()}. We usually reply within 2–3 days.`,
+        'In the app, go to Settings → Contact → Send feedback to open an email with your account ID already filled in.',
+      ],
+    },
+    {
+      heading: 'I sent an invite but they never got it',
+      body: [
+        'Invites are not sent by email. Once the invited person signs up with the email you invited and opens the app, they will find the invite in the profile menu at the bottom right. Use "Send it yourself" in the pending list on the Team screen to tell them by message.',
+      ],
+    },
+    {
+      heading: 'I want to delete my account',
+      body: ['Go to Delete account at the bottom of Settings. Your name, email, photo, and sign-in details are removed, and this cannot be undone.'],
+    },
+    {
+      heading: 'I want to cancel my subscription',
+      body: [
+        'todolight Pro is an App Store subscription. Cancel it in iPhone Settings → your name → Subscriptions → todolight. You keep Pro until the end of the current period.',
+      ],
+    },
+  ],
+  ja: [
+    {
+      heading: 'お問い合わせ',
+      body: [
+        `ご質問・不具合の報告・ご意見は ${contact()} までメールでお送りください。通常2〜3日以内にお返事します。`,
+        'アプリでは、設定 → お問い合わせ → ご意見を送る を押すと、アカウントIDが入ったメールがすぐに開きます。',
+      ],
+    },
+    {
+      heading: '招待したのに相手に届きません',
+      body: [
+        '招待はメールでは送られません。招待されたメールアドレスで登録してアプリを開くと、右下のプロフィールメニューに招待が表示されます。チーム画面の保留中リストで「知らせる」を押して、メッセージで伝えてください。',
+      ],
+    },
+    {
+      heading: 'アカウントを削除したい',
+      body: ['設定の一番下にある「アカウント削除」からすぐに削除できます。名前・メールアドレス・写真とログイン情報が削除され、元に戻せません。'],
+    },
+    {
+      heading: 'サブスクリプションを解約したい',
+      body: [
+        'todolight Pro は App Store のサブスクリプションです。iPhone の設定 → ユーザー名 → サブスクリプション → todolight から解約できます。解約しても現在の期間が終わるまでは Pro を使えます。',
+      ],
+    },
+  ],
+  zh: [
+    {
+      heading: '联系我们',
+      body: [
+        `如有疑问、问题反馈或建议，请发送邮件至 ${contact()}。我们通常会在 2–3 天内回复。`,
+        '在应用中，点按 设置 → 联系我们 → 发送意见，会直接打开一封已填好账号 ID 的邮件。',
+      ],
+    },
+    {
+      heading: '我发送了邀请，但对方没有收到',
+      body: [
+        '邀请不会通过邮件发送。被邀请的人用被邀请的邮箱注册并打开应用后，就能在右下角的个人菜单中看到邀请。可以在团队页面的待处理列表中点按「告诉对方」，通过消息通知对方。',
+      ],
+    },
+    {
+      heading: '我想删除账号',
+      body: ['在设置最下方的「删除账号」中即可删除。姓名、邮箱、照片和登录信息都会被删除，且无法恢复。'],
+    },
+    {
+      heading: '我想取消订阅',
+      body: [
+        'todolight Pro 是 App Store 订阅。请在 iPhone 设置 → 你的姓名 → 订阅 → todolight 中取消。取消后，在当前周期结束前仍可使用 Pro。',
+      ],
+    },
+  ],
+};

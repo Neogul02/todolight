@@ -266,7 +266,8 @@
     "headingLine2": "빠르게.",
     "tagline": "팀의 할 일을 한 페이지에서 보는 TodoList",
     "terms": "이용약관",
-    "privacy": "개인정보 처리방침"
+    "privacy": "개인정보 처리방침",
+    "support": "지원"
   },
   "errorPage": {
     "title": "문제가 생겼어요",
@@ -402,6 +403,9 @@
     },
     "privacy": {
       "title": "개인정보 처리방침"
+    },
+    "support": {
+      "title": "지원"
     }
   },
   "give": {
