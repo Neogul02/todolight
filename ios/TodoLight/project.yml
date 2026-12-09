@@ -11,7 +11,7 @@ settings:
     SWIFT_VERSION: "6"            # TodoLightKit이 엄격 동시성이라 경계 경고를 피한다
     MARKETING_VERSION: "1.0.0"       # App Store에 보이는 버전. 빌드를 올릴 때마다 CURRENT_PROJECT_VERSION만 +1
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: ""          # Xcode에서 Apple ID를 넣으면 그 팀으로 채운다
+    DEVELOPMENT_TEAM: Q5A38FPQ98  # Apple Developer 팀 ID — 앱·위젯 두 타깃이 같이 쓴다
 packages:
   TodoLightKit:
     path: ../TodoLightKit

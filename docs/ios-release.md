@@ -58,7 +58,7 @@ Vercel 환경 변수(Production):
 | 이름 | 값 |
 |---|---|
 | `APNS_KEY_ID` | 키 화면의 Key ID |
-| `APNS_TEAM_ID` | 팀 ID(멤버십 화면) |
+| `APNS_TEAM_ID` | 팀 ID `Q5A38FPQ98` (project.yml의 DEVELOPMENT_TEAM과 같다) |
 | `APNS_KEY` | `.p8` 파일 내용 그대로 |
 | `APNS_PRODUCTION` | `true` — **TestFlight·App Store 빌드는 운영 APNs를 쓴다** |
 
