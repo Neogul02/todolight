@@ -23,7 +23,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "1.99",
+          "displayPrice": "0.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "6700000001",
@@ -50,7 +50,34 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "10.99",
+          "displayPrice": "1.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6700000004",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "방장인 조직에 인원 제한 없이 초대",
+              "displayName": "todolight Pro 3개월",
+              "locale": "ko"
+            },
+            {
+              "description": "Invite without limits to orgs you own",
+              "displayName": "todolight Pro 3 Months",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.neogul02.todolight.pro.quarterly",
+          "recurringSubscriptionPeriod": "P3M",
+          "referenceName": "todolight Pro 3 Months",
+          "subscriptionGroupID": "21600000",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "6700000002",
@@ -77,7 +104,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "19.99",
+          "displayPrice": "4.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "6700000003",

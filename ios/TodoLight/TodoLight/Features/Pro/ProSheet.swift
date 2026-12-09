@@ -107,6 +107,7 @@ struct ProSheet: View {
     private func periodName(_ p: Product) -> String {
         switch p.subscription?.subscriptionPeriod.months ?? 0 {
         case 1: tr("1개월", "Monthly", "1か月")
+        case 3: tr("3개월", "3 months", "3か月")
         case 6: tr("6개월", "6 months", "6か月")
         case 12: tr("1년", "Yearly", "1年")
         default: p.displayName

@@ -19,6 +19,7 @@ final class ProStore {
     /// App Store Connect 구독 그룹 「todolight Pro」 — 서버 `PRO_PRODUCT_IDS`와 같아야 한다
     static let productIDs = [
         "com.neogul02.todolight.pro.monthly",
+        "com.neogul02.todolight.pro.quarterly",
         "com.neogul02.todolight.pro.halfyear",
         "com.neogul02.todolight.pro.yearly",
     ]

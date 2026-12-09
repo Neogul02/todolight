@@ -33,13 +33,14 @@ appstoreconnect.apple.com → 앱 → + → 새로운 앱. 플랫폼 iOS, Bundle
 
 ### todolight Pro 구독 상품
 
-앱 → 수익화 → 구독 → 구독 그룹 **todolight Pro**를 만들고 상품 셋을 넣는다(ID는 코드와 같아야 한다):
+앱 → 수익화 → 구독 → 구독 그룹 **todolight Pro**를 만들고 상품 넷을 넣는다(ID는 코드와 같아야 한다):
 
 | 제품 ID | 기간 | 가격 |
 |---|---|---|
-| `com.neogul02.todolight.pro.monthly` | 1개월 | $1.99 |
-| `com.neogul02.todolight.pro.halfyear` | 6개월 | $10.99 (월 대비 8% 할인) |
-| `com.neogul02.todolight.pro.yearly` | 1년 | $19.99 (월 대비 16% 할인) |
+| `com.neogul02.todolight.pro.monthly` | 1개월 | $0.99 |
+| `com.neogul02.todolight.pro.quarterly` | 3개월 | $1.99 (월 대비 33% 할인) |
+| `com.neogul02.todolight.pro.halfyear` | 6개월 | $2.99 (월 대비 50% 할인) |
+| `com.neogul02.todolight.pro.yearly` | 1년 | $4.99 (월 대비 58% 할인) |
 
 - 한국 가격은 Apple이 달러 가격에 맞춰 자동으로 채운다 — 그대로 두거나 가까운 값으로 고친다.
 - 앱 → App 정보 → **App Store 서버 알림**: 운영·샌드박스 둘 다

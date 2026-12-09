@@ -507,7 +507,8 @@ Pro로 올리거나 다른 조직에서 나오면 그대로 받을 수 있게. �
 - **Pro인지는 서버의 `pro_subscriptions` 한 표가 답한다**(쓰기는 service_role만). 앱이 StoreKit만
   보고 판정하면 웹에서 결제한 사람이 앱에서 무료로 보인다. `source`는 `apple`·`web`·`grant`(운영자가 준 것)이고 웹 결제는
   아직 없다 — 붙일 때 결제대행사 웹훅이 같은 표에 쓰면 된다.
-- 상품은 `com.neogul02.todolight.pro.{monthly,halfyear,yearly}`($1.99 / $10.99 / $19.99).
+- 상품은 `com.neogul02.todolight.pro.{monthly,quarterly,halfyear,yearly}`($0.99 / $1.99 / $2.99 / $4.99 —
+  간단한 앱이라 싸게, 길게 살수록 크게 깎는다).
   `lib/pro.ts`의 `PRO_PRODUCT_IDS`와 iOS `ProStore.productIDs`가 같아야 한다. 할인율은 iOS가
   가격에서 계산한다 — App Store Connect에서 가격을 바꿔도 문구가 따라간다.
 - **Apple JWS는 루트를 Apple Root CA - G3 지문으로 고정해 검증한다**(`verifyAppleJws`). 실려 온

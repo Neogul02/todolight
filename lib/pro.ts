@@ -16,6 +16,7 @@ export const APP_BUNDLE_ID = 'com.neogul02.todolight';
 /** App Store Connect의 구독 그룹 「todolight Pro」 — iOS `Pro.productIDs`와 같아야 한다 */
 export const PRO_PRODUCT_IDS = [
   'com.neogul02.todolight.pro.monthly',
+  'com.neogul02.todolight.pro.quarterly',
   'com.neogul02.todolight.pro.halfyear',
   'com.neogul02.todolight.pro.yearly',
 ] as const;

@@ -27,7 +27,7 @@ import type { Locale } from '@/lib/locales';
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'neogul02@icloud.com';
 
 /** 본문을 마지막으로 고친 날. 문서를 고치면 **반드시 같이 올린다** */
-export const LEGAL_UPDATED = '2026-11-24';
+export const LEGAL_UPDATED = '2026-12-09';
 
 export type LegalSection = { heading: string; body: string[] };
 export type LegalDoc = Record<Locale, LegalSection[]>;
@@ -84,7 +84,7 @@ export const TERMS: LegalDoc = {
       heading: '7. todolight Pro(유료 구독)',
       body: [
         '조직은 멤버와 대기 중인 초대를 합쳐 5명까지 무료로 쓸 수 있습니다. 방장이 todolight Pro를 구독하면 그 사람이 방장인 조직에는 인원 제한이 없습니다.',
-        'iOS 앱에서는 App Store 인앱 결제로 1개월·6개월·1년 단위로 구독합니다. 결제는 Apple 계정으로 청구되며, 기간이 끝나기 24시간 전까지 해지하지 않으면 같은 기간으로 자동 갱신됩니다. 해지와 환불은 App Store 계정 설정과 Apple의 정책을 따릅니다.',
+        'iOS 앱에서는 App Store 인앱 결제로 1개월·3개월·6개월·1년 단위로 구독합니다. 결제는 Apple 계정으로 청구되며, 기간이 끝나기 24시간 전까지 해지하지 않으면 같은 기간으로 자동 갱신됩니다. 해지와 환불은 App Store 계정 설정과 Apple의 정책을 따릅니다.',
         '구독이 끝나도 이미 들어와 있는 멤버와 기록은 그대로 남습니다. 새로 초대하는 것만 다시 제한됩니다.',
       ],
     },
@@ -148,7 +148,7 @@ export const TERMS: LegalDoc = {
       heading: '7. todolight Pro (paid subscription)',
       body: [
         'An organization can have up to 5 people, counting members and pending invitations, for free. If the owner subscribes to todolight Pro, organizations they own have no member limit.',
-        "In the iOS app, you subscribe through App Store in-app purchase for 1 month, 6 months, or 1 year. Payment is charged to your Apple account, and the subscription renews automatically for the same period unless cancelled at least 24 hours before it ends. Cancellation and refunds follow your App Store account settings and Apple's policies.",
+        "In the iOS app, you subscribe through App Store in-app purchase for 1 month, 3 months, 6 months, or 1 year. Payment is charged to your Apple account, and the subscription renews automatically for the same period unless cancelled at least 24 hours before it ends. Cancellation and refunds follow your App Store account settings and Apple's policies.",
         'When a subscription ends, existing members and records stay as they are; only new invitations are limited again.',
       ],
     },
@@ -212,7 +212,7 @@ export const TERMS: LegalDoc = {
       heading: '7. todolight Pro（有料サブスクリプション）',
       body: [
         'チームは、メンバーと保留中の招待を合わせて5人まで無料で使えます。オーナーがtodolight Proに登録すると、その人がオーナーのチームには人数の制限がなくなります。',
-        'iOSアプリでは、App Storeのアプリ内課金で1か月・6か月・1年単位で登録します。料金はApple IDに請求され、期間終了の24時間前までに解約しない限り、同じ期間で自動更新されます。解約と返金は、App Storeのアカウント設定とAppleのポリシーに従います。',
+        'iOSアプリでは、App Storeのアプリ内課金で1か月・3か月・6か月・1年単位で登録します。料金はApple IDに請求され、期間終了の24時間前までに解約しない限り、同じ期間で自動更新されます。解約と返金は、App Storeのアカウント設定とAppleのポリシーに従います。',
         'サブスクリプションが終了しても、すでに参加しているメンバーと記録はそのまま残ります。新しい招待だけが再び制限されます。',
       ],
     },
