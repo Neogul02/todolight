@@ -21,6 +21,7 @@
 | 콘텐츠 권한 | 제3자 콘텐츠 없음 |
 | 수출 규정 | `ITSAppUsesNonExemptEncryption = false`라 묻지 않는다 |
 | 가격 | 무료 (앱 내 구입: todolight Pro 구독) |
+| 판매 국가 | 중국 본토(ICP 등록 필요) · EU 27개국(DSA 거래자 신고 시 주소 공개) · 러시아 · 벨라루스(결제 불가) 제외. 나머지는 연다 |
 
 ### App Privacy 설문
 
@@ -97,7 +98,7 @@ todolight 첫 버전이에요.
 ## English (U.S.)
 
 **Name** `todolight: Team To-Do Board`
-**Subtitle** `Shared to-do board for teams`
+**Subtitle** `Share tasks, finish together`
 
 **Promotional Text**
 ```
@@ -213,7 +214,7 @@ todolightの最初のバージョンです。
 ## 简体中文
 
 **名称** `todolight: 团队待办看板`
-**副标题** `团队共享的待办看板`
+**副标题** `共享待办，一起完成`
 
 **推广文本**
 ```
@@ -280,6 +281,9 @@ todolight 的第一个版本。
 | halfyear 이름 | Pro 6개월 | Pro 6 Months | Pro 6か月 | Pro 6 个月 |
 | yearly 이름 | Pro 12개월 | Pro Yearly | Pro 12か月 | Pro 12 个月 |
 | 설명(4개 공통) | 인원 제한 없는 조직, 조직 수 제한 없음 | No member limit, join unlimited teams | 人数制限なし・チーム数制限なし | 团队不限人数，可加入的团队不限数量 |
+
+**설정**: 4개 모두 레벨 1(기간만 다른 같은 기능) · 가족 공유 **끔** · 멀티시트(대량) 구입 **끔** — Pro가 구매한 계정에만 붙어서 남에게 나눠 줄 수 없다 ·
+1년 상품의 「12개월 약정 월간 요금」은 안 쓴다(코드에 없는 결제 방식) · 구독 판매 국가는 기본값(앱이 막힌 곳에선 어차피 못 산다).
 
 **심사용 스크린샷**(상품마다 1장 필요): 시뮬레이터에서 내 설정 → todolight Pro 시트를 ⌘S로 찍어 넷 다 같은 그림을 올린다.
 **심사 메모**(상품마다): `Shown from Settings → todolight Pro. Purchasable with a sandbox account.`
