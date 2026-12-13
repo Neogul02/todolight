@@ -6,6 +6,8 @@
 
 ## 공통
 
+> 앱 이름: 한국어·일본어는 `todolight`. 영어·중국어는 `todolight`가 다른 앱에 이미 쓰여서 `todolight: …` 형식으로 저장했다.
+
 | 칸 | 값 |
 |---|---|
 | 기본 언어 | 한국어 (현지화 추가: English (U.S.) · 日本語 · 简体中文) |
@@ -94,7 +96,7 @@ todolight 첫 버전이에요.
 
 ## English (U.S.)
 
-**Name** `todolight`
+**Name** `todolight: Team To-Do Board`
 **Subtitle** `Shared to-do board for teams`
 
 **Promotional Text**
@@ -210,7 +212,7 @@ todolightの最初のバージョンです。
 
 ## 简体中文
 
-**名称** `todolight`
+**名称** `todolight: 团队待办看板`
 **副标题** `团队共享的待办看板`
 
 **推广文本**
