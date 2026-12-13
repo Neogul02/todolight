@@ -10,8 +10,8 @@
     "_applicationInternalID": "",
     "_developerTeamID": "",
     "_failTransactionsEnabled": false,
-    "_locale": "ko",
-    "_storefront": "KOR",
+    "_locale": "en_US",
+    "_storefront": "USA",
     "_storeKitErrors": []
   },
   "subscriptionGroups": [
