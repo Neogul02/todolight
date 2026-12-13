@@ -80,3 +80,11 @@ final class LangStore {
 func plural(_ n: Int, _ word: String) -> String {
     "\(n) \(word)\(n == 1 ? "" : "s")"
 }
+
+extension AppConfig {
+    /// 약관 문서(`legal/terms` · `legal/privacy`) — 앱 언어를 실어 보낸다. 안 실으면 Safari의 언어로 열린다.
+    /// AppConfig.swift가 아니라 여기 두는 이유: 그 파일은 위젯도 같이 컴파일하는데 위젯에는 AppLang이 없다.
+    static func legalURL(_ path: String) -> URL {
+        apiBaseURL.appending(path: path).appending(queryItems: [URLQueryItem(name: "lang", value: AppLang.current.rawValue)])
+    }
+}

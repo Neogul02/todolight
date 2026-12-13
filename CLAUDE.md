@@ -497,8 +497,11 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
   Xcode 빌드 토큰과 App Store 빌드 토큰이 섞여 있어도 둘 다 받고, `APNS_PRODUCTION`을 빠뜨려도 토큰이 안 날아간다.
 - 아침 9시 오늘 마감은 pg_cron `push-morning-digest` → `/api/cron/digest`(Vault
   `cron_secret` = 환경 변수 `CRON_SECRET`). **도메인을 바꾸면 그 잡의 URL도 고칠 것.**
-- 위젯은 **할 일 줄만** 그린다 — 「N개 남음」·조직 이름 머리줄은 작은 칸에서 할 일 자리를 먹어 없앴다.
-  작은 위젯은 마감 글자 대신 지난 마감만 기호로, 동그라미 잠금화면은 숫자 하나.
+- 위젯은 **할 일 체크 줄만** 위에서부터 그린다 — 「N개 남음」·조직 이름 머리줄도, 마감 날짜(「1일 지남」)도
+  없다. 작은 칸에서 그 글자들이 제목 자리를 먹었다. 동그라미 잠금화면은 숫자 하나.
+  날짜를 안 그리므로 자정 갱신도 없다(타임라인 한 장, 갱신은 앱의 `reloadAllTimelines`만).
+- 위젯 타깃은 `AppConfig.swift`·`SharedAuth.swift`를 같이 컴파일한다 — 그 두 파일에서 앱 전용 타입(`AppLang` 등)을
+  부르면 위젯 빌드가 깨진다. 약관 주소(`legalURL`)가 `Lang.swift`의 extension에 있는 이유다.
 - iOS는 로그인한 뒤에 권한을 묻는다(`Push.start()`). 알림을 누르면 그 조직으로 가고,
   일정 알림은 달력, 초대는 메뉴를 연다(`BoardView.openFromPush`).
 
@@ -931,7 +934,7 @@ iOS `KeyboardDismissOnTap`(창에 단 UIKit 탭 인식기, 원래 탭은 그대�
 
 마감 표시는 `formatDueDay`(웹) · `Due.label`(iOS) 하나다. 이틀 넘게 지난 마감은 "N일 지남" —
 "5일 전"은 만든 날처럼 읽히고, 일주일이 넘으면 절대 날짜로 바뀌어 얼마나 늦었는지 안 보였다.
-잠금화면 위젯과 같은 말이다. 메모·초대 시각은 그대로 `formatRelativeDay`.
+메모·초대 시각은 그대로 `formatRelativeDay`.
 **끝낸 일은 늦었다고 하지 않는다** — 완료 카드의 마감은 회색 상대 날짜(「2일 전」)로만 남긴다.
 
 ### 폼의 키보드 흐름 — lib/forms.ts

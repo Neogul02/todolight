@@ -18,9 +18,6 @@ enum AppConfig {
     }()
     /// 설정의 「의견 보내기 · 개인정보 문의」가 가는 곳 — 웹 `lib/legal.ts`의 `CONTACT_EMAIL` 기본값과 같아야 한다
     static let contactEmail = "neogul02@icloud.com"
-
-    /// 약관 문서(`legal/terms` · `legal/privacy`) — 앱 언어를 실어 보낸다. 안 실으면 Safari의 언어로 열린다
-    static func legalURL(_ path: String) -> URL {
-        apiBaseURL.appending(path: path).appending(queryItems: [URLQueryItem(name: "lang", value: AppLang.current.rawValue)])
-    }
+    // 약관 주소(`legalURL`)는 앱 언어(AppLang)를 읽어서 Lang.swift에 있다 — 이 파일은 위젯도 같이 컴파일하므로
+    // 여기서 AppLang을 부르면 위젯 타깃이 빌드되지 않는다.
 }
