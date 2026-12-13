@@ -307,7 +307,7 @@ The demo account (Alex Kim) owns a team called "Demo Team" with two other member
 WHAT TO TRY
 - Board: swipe left/right to move between members' columns. Tap a card to open notes and actions (hand off, do it together). Checking a teammate's task asks for a short note — that is "handle it for them", the core feature.
 - Bottom bar: switch between Board, Calendar and Expenses. The last item (avatar) opens the menu with team switching and Settings.
-- Widgets: long-press the Home Screen → + → todolight → "My to-dos". Lock Screen widgets are also available.
+- Widgets: long-press the Home Screen → + → todolight → "My to-dos". It lists your top to-dos; tap a row to check it off without opening the app. Lock Screen widgets are also available.
 
 INVITES
 Invites are not sent by email. An invited person sees the invite inside the app after signing up with the invited address (avatar menu). Team → Invite shows this to the inviter before sending.
