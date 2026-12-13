@@ -162,3 +162,23 @@ struct SharedAuthMigrationTests {
         #expect(after.first?.data == Data("session".utf8))
     }
 }
+
+/// 웹 `components/Linkify.tsx`와 같은 규칙 — 메모 안 링크
+struct LinkifyTests {
+    @Test func urlDropsTrailingPunctuation() {
+        let s = Linkify.segments("자료 https://example.com/a?b=1). 확인")
+        #expect(s.map(\.text) == ["자료 ", "https://example.com/a?b=1", "). 확인"])
+        #expect(s[1].url?.absoluteString == "https://example.com/a?b=1")
+    }
+
+    @Test func phoneNeedsLeadingZero() {
+        let s = Linkify.segments("전화 010-1234-5678, 기간 2024-2025-1234")
+        #expect(s.filter { $0.url != nil }.map(\.text) == ["010-1234-5678"])
+        #expect(s.first { $0.url != nil }?.url?.absoluteString == "tel:01012345678")
+    }
+
+    @Test func plainTextHasNoLinks() {
+        #expect(!Linkify.hasLinks("www.example.com 은 링크가 아니다"))
+        #expect(Linkify.segments("그냥 글") == [.init(text: "그냥 글", url: nil)])
+    }
+}

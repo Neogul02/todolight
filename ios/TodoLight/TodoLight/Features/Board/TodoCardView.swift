@@ -224,20 +224,35 @@ private struct TodoCardOpenContent: View {
     }
 
     /// 내 메모는 누르면 고치고 옆 X로 지운다. 남의 메모는 읽기만 — 누를 거리도 X도 없다.
+    ///
+    /// 메모 안의 URL·전화번호는 눌러서 바로 연다(웹 `Linkify`). 글 전체에 탭 제스처를 걸면 링크 탭까지
+    /// 그 제스처가 먹으므로, **링크가 있는 내 메모는 탭을 링크에 양보하고 길게 눌러 고친다**(링크 없는 메모는 예전처럼 탭).
     private func noteBody(_ n: TodoNote, mine: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let linked = Linkify.hasLinks(n.content)
+        let startEdit: @MainActor () -> Void = {
+            noteDraft = n.content
+            editingNoteId = n.id
+            noteFocused = true
+        }
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 6) {
-                Text(n.content).font(.tlCaption).foregroundStyle(tk.inkSecondary)
+                Text(Linkify.attributed(n.content, linkColor: tk.accent)).font(.tlCaption).foregroundStyle(tk.inkSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        guard mine else { return }
-                        noteDraft = n.content
-                        editingNoteId = n.id
-                        noteFocused = true
+                        guard mine, !linked else { return }
+                        startEdit()
                     }
-                    .accessibilityAddTraits(mine ? .isButton : [])
-                    .accessibilityHint(mine ? tr("눌러서 고치기", "Tap to edit", "タップして編集", "点击编辑") : "")
+                    .contextMenu {
+                        if mine {
+                            Button(tr("메모 고치기", "Edit note", "メモを編集", "编辑备注"), systemImage: "pencil", action: startEdit)
+                        }
+                    }
+                    .accessibilityAddTraits(mine && !linked ? .isButton : [])
+                    .accessibilityHint(mine && !linked ? tr("눌러서 고치기", "Tap to edit", "タップして編集", "点击编辑") : "")
+                    .accessibilityAction(named: tr("메모 고치기", "Edit note", "メモを編集", "编辑备注")) {
+                        if mine { startEdit() }
+                    }
                 if mine {
                     Button { store.deleteNote(todo, noteId: n.id) } label: {
                         Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(tk.inkFaint)
