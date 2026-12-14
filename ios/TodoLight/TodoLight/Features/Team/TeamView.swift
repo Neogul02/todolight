@@ -94,13 +94,19 @@ struct TeamView: View {
             Text(tr("팀원 초대", "Invite teammates", "メンバーを招待", "邀请成员")).font(.tlTitle).foregroundStyle(tk.ink)
             if let plan, plan.isFull, let limit = plan.seatLimit {
                 // 무료 조직의 인원이 다 찼다 — 서버도 같은 규칙으로 막는다(문구만 미리 보여 준다)
-                Text(isOwner
-                     ? tr("무료 조직은 \(limit)명까지예요. Pro로 올리면 더 초대할 수 있어요.",
-                          "Free orgs can have up to \(limit) people. Upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。Proにするとさらに招待できます。", "免费团队最多 \(limit) 人。升级到 Pro 后可以邀请更多人。")
-                     : tr("무료 조직은 \(limit)명까지예요. 방장이 Pro를 쓰면 더 초대할 수 있어요.",
-                          "Free orgs can have up to \(limit) people. The owner can upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。オーナーがProを使うと、さらに招待できます。", "免费团队最多 \(limit) 人。所有者开通 Pro 后可以邀请更多人。"))
-                    .font(.tlBodySm).foregroundStyle(tk.inkSecondary).padding(.top, 4)
-                if isOwner {
+                Group {
+                    if !AppConfig.purchasesEnabled {
+                        Text(tr("조직은 \(limit)명까지예요.", "Orgs can have up to \(limit) people.", "チームは\(limit)人までです。", "团队最多 \(limit) 人。"))
+                    } else if isOwner {
+                        Text(tr("무료 조직은 \(limit)명까지예요. Pro로 올리면 더 초대할 수 있어요.",
+                                "Free orgs can have up to \(limit) people. Upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。Proにするとさらに招待できます。", "免费团队最多 \(limit) 人。升级到 Pro 后可以邀请更多人。"))
+                    } else {
+                        Text(tr("무료 조직은 \(limit)명까지예요. 방장이 Pro를 쓰면 더 초대할 수 있어요.",
+                                "Free orgs can have up to \(limit) people. The owner can upgrade to Pro to invite more.", "無料のチームは\(limit)人までです。オーナーがProを使うと、さらに招待できます。", "免费团队最多 \(limit) 人。所有者开通 Pro 后可以邀请更多人。"))
+                    }
+                }
+                .font(.tlBodySm).foregroundStyle(tk.inkSecondary).padding(.top, 4)
+                if isOwner && AppConfig.purchasesEnabled {
                     Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る", "了解 Pro")) { proOpen = true }
                         .buttonStyle(TLButtonStyle(variant: .primary, fill: true))
                         .padding(.top, 12)

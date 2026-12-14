@@ -49,7 +49,7 @@ struct MeView: View {
                 langCard
                 viewCard
                 notifyCard
-                proCard
+                if AppConfig.purchasesEnabled { proCard }
                 legalCard
                 contactCard
                 deleteCard
@@ -64,7 +64,7 @@ struct MeView: View {
         .onChange(of: photoItem) { _, item in if let item { Task { await upload(item) } } }
         .sheet(isPresented: $proOpen) { ProSheet(userId: userId) }
         .manageSubscriptionsSheet(isPresented: $manageOpen)
-        .task { await ProStore.shared.refresh() }
+        .task { if AppConfig.purchasesEnabled { await ProStore.shared.refresh() } }
         .sheet(isPresented: $deleteOpen) {
             DeleteAccountSheet { await session.signOut() }
         }
