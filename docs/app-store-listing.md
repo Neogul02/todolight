@@ -20,8 +20,8 @@
 | 연령 등급 | 설문 전부 「없음」/「아니요」 → **4+**. 사용자 간 소통은 같은 조직 안의 메모뿐이고 공개 채팅·웹 열람 없음 |
 | 콘텐츠 권한 | 제3자 콘텐츠 없음 |
 | 수출 규정 | `ITSAppUsesNonExemptEncryption = false`라 묻지 않는다 |
-| 가격 | 무료 (앱 내 구입: todolight Pro 구독) |
-| 판매 국가 | 중국 본토(ICP 등록 필요) · EU 27개국(DSA 거래자 신고 시 주소 공개) · 러시아 · 벨라루스(결제 불가) 제외. 나머지는 연다 |
+| 가격 | 무료. **첫 버전은 앱 내 구입 없이 낸다** — 사업자등록 전이라 유료 앱 계약(세금 양식)을 마칠 수 없다. todolight Pro 구독은 그 뒤 버전에서 붙인다 |
+| 판매 국가 | 175개 중 **145개** 연다. 닫는 30개: 중국 본토(ICP 등록 필요) · EU 27개국(DSA 거래자 신고 시 주소 공개) · 러시아 · 벨라루스(결제 불가). 영국·스위스·노르웨이·아이슬란드·튀르키예·우크라이나·몰도바·세르비아·몬테네그로·보스니아 헤르체고비나·북마케도니아·알바니아·코소보는 EU가 아니라 연다(2026-12-13 반영) |
 
 ### App Privacy 설문
 
@@ -71,13 +71,6 @@ todolight는 팀이 서로의 할 일을 한 화면에서 보는 공유 투두 �
 ■ 위젯과 알림
 · 홈 화면·잠금화면 위젯으로 앱을 열지 않고 확인
 · 내 할 일이 바뀌거나 오늘 마감이 있으면 알림
-
-■ todolight Pro
-무료로 조직 3개, 조직당 5명까지 쓸 수 있어요. Pro를 쓰면 내가 방장인 조직의 인원 제한과 참여할 수 있는 조직 수 제한이 없어져요.
-· 1개월 · 3개월 · 6개월 · 12개월 자동 갱신 구독
-· 결제는 구입 확인 시 Apple ID 계정으로 청구돼요
-· 기간이 끝나기 24시간 전까지 해지하지 않으면 같은 기간으로 자동 갱신돼요
-· 구입 후 App Store 계정 설정에서 언제든 관리·해지할 수 있어요
 
 이용약관: https://todolight.vercel.app/legal/terms
 개인정보 처리방침: https://todolight.vercel.app/legal/privacy
@@ -130,13 +123,6 @@ The owner invites teammates, and once they accept, you're in the same team. From
 · Check your list from Home Screen and Lock Screen widgets
 · Get notified when your tasks change or something is due today
 
-■ todolight Pro
-Free accounts can be in 3 teams with up to 5 people each. With Pro, teams you own have no member limit and you can join any number of teams.
-· Auto-renewing subscriptions: 1, 3, 6, or 12 months
-· Payment is charged to your Apple ID account at confirmation of purchase
-· The subscription renews for the same period unless cancelled at least 24 hours before the end of the current period
-· Manage or cancel anytime in your App Store account settings
-
 Terms of Use: https://todolight.vercel.app/legal/terms
 Privacy Policy: https://todolight.vercel.app/legal/privacy
 ```
@@ -187,13 +173,6 @@ todolightは、チームのみんなのタスクを一つの画面で見られ�
 ■ ウィジェットと通知
 ・ホーム画面・ロック画面のウィジェットでアプリを開かずに確認
 ・自分のタスクが変わったときや今日が期限のときに通知
-
-■ todolight Pro
-無料ではチーム3つ、1チーム5人まで使えます。Proにすると、自分がオーナーのチームの人数制限と、参加できるチーム数の制限がなくなります。
-・1か月・3か月・6か月・12か月の自動更新サブスクリプション
-・購入確定時にApple IDアカウントに請求されます
-・期間終了の24時間前までに解約しない限り、同じ期間で自動更新されます
-・購入後はApp Storeのアカウント設定からいつでも管理・解約できます
 
 利用規約: https://todolight.vercel.app/legal/terms
 プライバシーポリシー: https://todolight.vercel.app/legal/privacy
@@ -246,13 +225,6 @@ todolight 是一个共享待办看板，让团队在一个页面上看到每个�
 · 通过主屏幕和锁定屏幕小组件，不打开应用也能查看
 · 你的待办有变化或今天截止时收到通知
 
-■ todolight Pro
-免费账号最多可加入 3 个团队，每个团队最多 5 人。升级 Pro 后，你作为所有者的团队不再有人数限制，可加入的团队数量也不再受限。
-· 1 个月、3 个月、6 个月、12 个月自动续期订阅
-· 确认购买后将从 Apple ID 账户扣款
-· 除非在当前周期结束前至少 24 小时取消，订阅将按相同周期自动续期
-· 购买后可随时在 App Store 账户设置中管理或取消
-
 服务条款：https://todolight.vercel.app/legal/terms
 隐私政策：https://todolight.vercel.app/legal/privacy
 ```
@@ -271,6 +243,8 @@ todolight 的第一个版本。
 
 ## 구독 현지화
 
+> **첫 버전에는 넣지 않는다.** 구독 4개는 App Store Connect에 「제출 준비 중」으로 만들어만 두고 심사에 올리지 않는다. 사업자등록 → 유료 앱 계약 활성화 뒤, 이 절과 설명 4개 언어에 Pro 단락(git 기록 참고)을 되살린다.
+
 구독 그룹 **todolight Pro** → 앱 스토어 현지화(그룹 표시 이름), 각 상품 → 현지화(표시 이름 · 설명 45자).
 
 | | 한국어 | English | 日本語 | 简体中文 |
@@ -282,8 +256,8 @@ todolight 的第一个版本。
 | yearly 이름 | Pro 12개월 | Pro Yearly | Pro 12か月 | Pro 12 个月 |
 | 설명(4개 공통) | 인원 제한 없는 조직, 조직 수 제한 없음 | No member limit, join unlimited teams | 人数制限なし・チーム数制限なし | 团队不限人数，可加入的团队不限数量 |
 
-**설정**: 4개 모두 레벨 1(기간만 다른 같은 기능) · 가족 공유 **끔** · 멀티시트(대량) 구입 **끔** — Pro가 구매한 계정에만 붙어서 남에게 나눠 줄 수 없다 ·
-1년 상품의 「12개월 약정 월간 요금」은 안 쓴다(코드에 없는 결제 방식) · 구독 판매 국가는 기본값(앱이 막힌 곳에선 어차피 못 산다).
+**설정**: 4개 모두 레벨 1(기간만 다른 같은 기능) · 가족 공유 **끔** · 멀티시트(대량) 구입 **끔**(4개 모두 「허용 안 함」, 구입처는 App Store만) — Pro가 구매한 계정에만 붙어서 남에게 나눠 줄 수 없다 ·
+1년 상품의 「12개월 약정 월간 요금」은 비워 둔다(사용 가능 여부 미설정, 코드에 없는 결제 방식) · 구독 판매 국가는 기본값(앱이 막힌 곳에선 어차피 못 산다).
 
 **심사용 스크린샷**(상품마다 1장 필요): 시뮬레이터에서 내 설정 → todolight Pro 시트를 ⌘S로 찍어 넷 다 같은 그림을 올린다.
 **심사 메모**(상품마다): `Shown from Settings → todolight Pro. Purchasable with a sandbox account.`
@@ -293,7 +267,7 @@ todolight 的第一个版本。
 ## App Review 정보
 
 **로그인 정보** — 사용자 이름 `appreview@todolight.app`, 비밀번호는 따로 받은 값.
-이 계정은 Pro가 아니다(심사자가 샌드박스로 직접 구독해 볼 수 있게). 지우거나 Pro를 주지 말 것.
+이 계정은 지우지 말 것. (구독을 붙이는 버전부터는 Pro가 아니어야 한다 — 심사자가 샌드박스로 직접 구독해 볼 수 있게.)
 
 **연락처** — 이름·전화·이메일은 본인 것.
 
@@ -311,9 +285,6 @@ WHAT TO TRY
 
 INVITES
 Invites are not sent by email. An invited person sees the invite inside the app after signing up with the invited address (avatar menu). Team → Invite shows this to the inviter before sending.
-
-SUBSCRIPTION
-Settings → todolight Pro shows the four auto-renewing plans (1, 3, 6, 12 months) with Restore Purchases, Terms of Use and Privacy Policy links. Pro removes the member limit (5 per team) and the team limit (3 per person). The demo account is on the free plan so the purchase can be tested with a sandbox account.
 
 ACCOUNT DELETION
 Settings → scroll to the bottom → Delete account.
