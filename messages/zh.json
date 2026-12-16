@@ -113,7 +113,7 @@
     "nameLabel": "团队名称",
     "namePlaceholder": "例）市场部",
     "submitButton": "创建",
-    "limitReached": "免费最多可使用 {limit} 个团队。在 todolight 应用中升级到 Pro，或退出不用的团队后即可新建。"
+    "limitReached": "最多可使用 {limit} 个团队。退出不用的团队后即可新建。"
   },
   "handoff": {
     "title": "代为处理",
@@ -255,8 +255,8 @@
     "inviteNoEmailNotice": "不会发送邀请邮件。对尚未注册的人，请直接告诉对方。",
     "inviteUnregisteredHint": "尚未注册",
     "inviteShare": "告诉对方",
-    "seatsFullOwner": "免费团队最多 {limit} 人。可在 iOS 应用的「我的设置」中开通 Pro。",
-    "seatsFull": "免费团队最多 {limit} 人。所有者开通 Pro 后可以邀请更多人。",
+    "seatsFullOwner": "团队最多 {limit} 人。",
+    "seatsFull": "团队最多 {limit} 人。",
     "inviteShareMessage": "我邀请你加入 {org}。\n用 {email} 注册后就能看到邀请。\n{url}"
   },
   "landing": {
@@ -342,9 +342,9 @@
     "cannotInviteSelf": "不能邀请自己。",
     "alreadyMember": "已经是团队成员。",
     "inviteAlreadySent": "已经发送过邀请。",
-    "seatLimitOwner": "免费团队最多 {limit} 人。升级到 Pro 后可以邀请更多人。",
-    "seatLimit": "免费团队最多 {limit} 人。所有者开通 Pro 后可以邀请更多人。",
-    "orgLimit": "免费最多可使用 {limit} 个团队。请升级到 Pro，或退出不用的团队。",
+    "seatLimitOwner": "团队最多 {limit} 人。",
+    "seatLimit": "团队最多 {limit} 人。",
+    "orgLimit": "最多可使用 {limit} 个团队。请退出不用的团队。",
     "purchaseNotVerified": "无法确认付款，请稍后再试。",
     "noEmailForInvite": "缺少邮箱信息，无法处理邀请。",
     "inviteNotFound": "找不到邀请。",
