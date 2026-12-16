@@ -34,14 +34,22 @@ struct NewOrgView: View {
 
     private func full(_ limit: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(tr("무료로는 조직을 \(limit)개까지 쓸 수 있어요. Pro로 올리거나 쓰지 않는 조직에서 나가면 새로 만들 수 있어요.",
-                    "On the free plan you can be in up to \(limit) orgs. Upgrade to Pro, or leave an org you no longer use, to create a new one.",
-                    "無料プランで参加できるチームは\(limit)つまでです。Proにするか、使っていないチームを抜けると新しく作れます。",
-                    "免费最多可使用 \(limit) 个团队。升级到 Pro，或退出不用的团队后即可新建。"))
-                .font(.tlBodySm).foregroundStyle(tk.inkSecondary)
-            Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る", "了解 Pro")) { proOpen = true }
-                .buttonStyle(TLButtonStyle(variant: .primary, fill: true))
-                .padding(.top, 8)
+            if AppConfig.purchasesEnabled {
+                Text(tr("무료로는 조직을 \(limit)개까지 쓸 수 있어요. Pro로 올리거나 쓰지 않는 조직에서 나가면 새로 만들 수 있어요.",
+                        "On the free plan you can be in up to \(limit) orgs. Upgrade to Pro, or leave an org you no longer use, to create a new one.",
+                        "無料プランで参加できるチームは\(limit)つまでです。Proにするか、使っていないチームを抜けると新しく作れます。",
+                        "免费最多可使用 \(limit) 个团队。升级到 Pro，或退出不用的团队后即可新建。"))
+                    .font(.tlBodySm).foregroundStyle(tk.inkSecondary)
+                Button(tr("Pro 알아보기", "See Pro", "Proを詳しく見る", "了解 Pro")) { proOpen = true }
+                    .buttonStyle(TLButtonStyle(variant: .primary, fill: true))
+                    .padding(.top, 8)
+            } else {
+                Text(tr("조직은 \(limit)개까지 쓸 수 있어요. 쓰지 않는 조직에서 나가면 새로 만들 수 있어요.",
+                        "You can be in up to \(limit) orgs. Leave an org you no longer use to create a new one.",
+                        "参加できるチームは\(limit)つまでです。使っていないチームを抜けると新しく作れます。",
+                        "最多可使用 \(limit) 个团队。退出不用的团队后即可新建。"))
+                    .font(.tlBodySm).foregroundStyle(tk.inkSecondary)
+            }
             Spacer()
         }
     }

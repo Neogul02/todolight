@@ -18,6 +18,10 @@ enum AppConfig {
     }()
     /// 설정의 「의견 보내기 · 개인정보 문의」가 가는 곳 — 웹 `lib/legal.ts`의 `CONTACT_EMAIL` 기본값과 같아야 한다
     static let contactEmail = "neogul02@icloud.com"
+    /// todolight Pro(앱 내 구독)를 앱에서 보여 줄지. 1.0은 유료 앱 계약 없이 무료로 내므로 끈다 —
+    /// 끄면 Pro 카드·「Pro 알아보기」·구독 거래 감시가 모두 사라지고, 한도 안내에서 Pro 문구가 빠진다.
+    /// 한도(조직 수·인원) 자체는 서버가 그대로 지킨다. 구독을 다시 열 때 true로.
+    static let purchasesEnabled = false
     // 약관 주소(`legalURL`)는 앱 언어(AppLang)를 읽어서 Lang.swift에 있다 — 이 파일은 위젯도 같이 컴파일하므로
     // 여기서 AppLang을 부르면 위젯 타깃이 빌드되지 않는다.
 }
