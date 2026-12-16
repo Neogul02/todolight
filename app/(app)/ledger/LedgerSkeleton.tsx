@@ -31,7 +31,7 @@ export function LedgerEntriesSkeleton() {
       {[0, 1, 2].map(i => (
         <li
           key={i}
-          className="flex items-start gap-2.5 rounded-xl border border-hairline bg-surface px-3 py-2.5"
+          className="flex items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 shadow-level-1"
         >
           <Bar className="mt-0.5 size-8 shrink-0 rounded-full" />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">

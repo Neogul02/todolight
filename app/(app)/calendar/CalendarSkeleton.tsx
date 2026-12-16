@@ -58,7 +58,7 @@ export function CalendarSkeleton() {
           {[0, 1].map(i => (
             <li
               key={i}
-              className="flex items-center gap-2.5 rounded-xl border border-hairline bg-surface px-3 py-2.5"
+              className="flex items-center gap-2.5 rounded-2xl bg-surface px-3.5 py-3 shadow-level-1"
             >
               <Bar className="size-8 shrink-0 rounded-full" />
               <div className="flex flex-1 flex-col gap-1.5">

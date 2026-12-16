@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 import Providers from './providers';
+import { CanvasGlow } from '@/components/CanvasGlow';
 import { SPLASH_SCREENS, splashMedia, splashSlug } from '@/lib/splash-screens';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,8 +40,8 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#101010' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f5f7' },
+    { media: '(prefers-color-scheme: dark)', color: '#121316' },
   ],
 };
 
@@ -88,14 +89,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           미디어쿼리를 안 따른다. 이 메타 태그는 정적이라 서버에서는 로그인한 사용자가
           어떤 테마를 저장해 뒀는지 알 수 없으니, 여기서 테마를 정하는 김에 같이 덮어써서
           어두운 테마인데 상태 바만 흰 띠로 남는 걸 막는다.
+
+          위쪽 빛의 시간대(data-daypart)도 여기서 정한다 — 경계값은 lib/glow.ts의 daypartAt과 같다.
         */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var T=['ink','ink-dark'];var DARK=['ink-dark'];var p=localStorage.getItem('todolight_theme')||'system';var t=T.indexOf(p)>=0?p:(matchMedia('(prefers-color-scheme: dark)').matches?'ink-dark':'ink');document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(m)m.content=DARK.indexOf(t)>=0?'black':'default'}catch(e){}})()`,
+            __html: `(function(){try{var T=['ink','ink-dark'];var DARK=['ink-dark'];var p=localStorage.getItem('todolight_theme')||'system';var t=T.indexOf(p)>=0?p:(matchMedia('(prefers-color-scheme: dark)').matches?'ink-dark':'ink');document.documentElement.dataset.theme=t;var h=new Date().getHours();document.documentElement.dataset.daypart=h>=5&&h<11?'morning':h>=11&&h<17?'day':'evening';var m=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(m)m.content=DARK.indexOf(t)>=0?'black':'default'}catch(e){}})()`,
           }}
         />
       </head>
       <body>
+        <CanvasGlow />
         <NextIntlClientProvider>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>

@@ -105,13 +105,13 @@ export function BottomSheet({
             흐려지는 건 첫 프레임에 툭 켜진다.
           */
           initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-          animate={{ opacity: 1, backdropFilter: 'blur(3px)' }}
+          animate={{ opacity: 1, backdropFilter: 'blur(4px)' }}
           exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
           onMouseDown={e => {
             if (e.target === e.currentTarget) onClose();
           }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 sm:items-center sm:p-4"
         >
           <motion.div
             key="sheet"
@@ -122,7 +122,8 @@ export function BottomSheet({
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 32, stiffness: 380 }}
+            // 앱 전체의 스프링 하나(탭바 캡슐·칩 선택과 같은 값) — 살짝 튕기고 바로 멈춘다
+            transition={{ type: 'spring', damping: 36, stiffness: 420 }}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.4 }}
@@ -149,19 +150,19 @@ export function BottomSheet({
             */
             style={keyboard ? { marginBottom: keyboard } : undefined}
             className={cn(
-              'w-full max-w-[480px] rounded-t-3xl glass-strong pb-safe',
+              'w-full max-w-[480px] rounded-t-[32px] glass-strong pb-safe',
               'transition-[margin] duration-200 ease-out',
-              'sm:rounded-2xl sm:pb-0',
+              'sm:rounded-[28px] sm:pb-0',
               className
             )}
           >
             {/* 드래그 핸들 — 데스크톱에서는 의미가 없어 숨긴다 */}
-            <div className="flex justify-center pt-2.5 sm:hidden">
-              <span className="h-1 w-9 rounded-full bg-hairline-strong" />
+            <div className="flex justify-center pt-3 sm:hidden">
+              <span className="h-1.5 w-10 rounded-full bg-hairline-strong" />
             </div>
 
             {title && (
-              <h2 id={titleId} className="px-5 pt-3 pb-1 text-title text-ink no-select sm:pt-5">
+              <h2 id={titleId} className="px-6 pt-4 pb-1 text-[20px] font-bold leading-[26px] text-ink no-select sm:pt-6">
                 {title}
               </h2>
             )}
@@ -172,7 +173,7 @@ export function BottomSheet({
               목록 맨 위에서 아래로 당기면 시트가 닫히는데, iOS 시트의 표준 동작이라 그대로 둔다.
             */}
             <div
-              className="max-h-[70dvh] overflow-y-auto overscroll-contain px-5 pt-2 pb-5"
+              className="max-h-[70dvh] overflow-y-auto overscroll-contain px-6 pt-3 pb-6"
               // 키보드가 떠 있으면 남은 높이 안에 들어오게 줄인다(제목·핸들 몫으로 6rem을 남긴다)
               style={keyboard ? { maxHeight: `calc(100dvh - ${keyboard}px - 6rem)` } : undefined}
             >

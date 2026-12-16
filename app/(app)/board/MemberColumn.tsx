@@ -4,6 +4,8 @@ import { forwardRef, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, Reorder } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { useTodoMutations } from '@/hooks/useTodoMutations';
+import { useFrequentTodos } from '@/hooks/useOrgBoard';
+import { frequentKey } from '@/lib/frequent-todos';
 import { showMsg } from '@/lib/toast';
 import { cn, todayKST } from '@/lib/utils';
 import { DuePill } from '@/components/DuePill';
@@ -76,6 +78,10 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
   const [due, setDue] = useState<string | null>(todayKST());
   const [dueOpen, setDueOpen] = useState(false);
   const { create, reorder } = useTodoMutations(orgId);
+  // 추가 칸 안(입력·추천·마감 알약)에 포커스가 있는 동안만 추천을 띄운다
+  const [formFocused, setFormFocused] = useState(false);
+  // 조직 단위 쿼리라 컬럼이 몇 개든 요청은 한 번이다
+  const frequent = useFrequentTodos(orgId);
 
   const isMine = member.user_id === currentUserId;
 
@@ -168,6 +174,26 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
   */
   const notLoadedDone = Math.max(0, doneTotal - done.length);
   /*
+    자주 하는 일 추천 — 이 컬럼 주인이 3번 이상 끝낸 일.
+    지금 남아 있는 일은 뺀다(이미 목록에 있는 걸 또 추가하라고 할 이유가 없다).
+    글자를 치고 있으면 그 글자가 들어간 것만 남긴다 — 자동 완성처럼 쓴다.
+  */
+  const suggestions = useMemo(() => {
+    const list = frequent.data?.[member.user_id] ?? [];
+    if (list.length === 0) return [];
+    const openKeys = new Set(open.map(t => frequentKey(t.title)));
+    const typed = frequentKey(title);
+    return list
+      .filter(f => {
+        const key = frequentKey(f.title);
+        if (openKeys.has(key)) return false;
+        return !typed || (key.includes(typed) && key !== typed);
+      })
+      .slice(0, 5);
+  }, [frequent.data, member.user_id, open, title]);
+  const showSuggestions = formFocused && !dueOpen && suggestions.length > 0;
+
+  /*
     화면에 있는 것보다 적게 말하지 않는다. 내가 방금 체크한 할 일은 낙관적으로 이미
     완료 목록에 들어가 있는데 `doneTotal`은 다음 재조회 때 따라온다 — 그동안 "완료 5"라고
     적으면서 카드는 6장 보이는 순간이 생긴다.
@@ -185,7 +211,10 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
   */
   function add(e: React.FormEvent) {
     e.preventDefault();
-    const value = title.trim();
+    addTitle(title.trim());
+  }
+
+  function addTitle(value: string) {
     if (!value) return;
 
     const now = new Date().toISOString();
@@ -222,17 +251,20 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
     <section
       ref={ref}
       className={cn(
-        // 배경 틴트가 카드까지 닿으려면 이 중간 층도 열려 있어야 한다.
-        // 내 컬럼(아래 isMine)이 불투명하면 "남의 컬럼만 유리"가 된다.
-        'flex flex-col rounded-2xl border border-hairline bg-canvas-soft/55',
+        /*
+          컬럼은 카드가 아니라 **레인**이다 — 반투명 흰 면에 가는 안쪽 선만 둔다.
+          그 안의 할 일 카드가 불투명한 흰색 + 그림자로 떠야 해서, 컬럼까지 흰 카드로 칠하면
+          흰 위에 흰이 겹쳐 카드 경계가 사라진다. 위쪽 시간대 빛도 이 면을 통과해 비친다.
+        */
+        'flex flex-col rounded-[28px] bg-surface/45 shadow-[inset_0_0_0_1px_var(--glass-border)]',
         // 캐러셀에서는 컬럼이 뷰포트 높이를 채우고 내부만 스크롤한다.
         // 대시보드에서는 내용만큼만 자라고 페이지가 통째로 스크롤된다.
         'snap-col h-full shrink-0 overflow-hidden',
-        isMine && 'border-hairline-strong bg-surface-alt/70',
+        isMine && 'bg-surface/70',
         className
       )}
     >
-      <header className="flex items-center gap-2 px-3 pt-3 pb-2 no-select">
+      <header className="flex items-center gap-2.5 px-4 pt-4 pb-3 no-select">
         <Avatar
           name={member.display_name}
           color={member.avatar_color}
@@ -240,13 +272,13 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
           seed={member.user_id}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-ink sm:text-[14px]">
+          <p className="truncate text-[17px] font-bold leading-6 text-ink sm:text-[16px]">
             {member.display_name}
             {isMine && (
               <span className="ml-1 text-[12px] font-normal text-ink-faint">{t('me')}</span>
             )}
           </p>
-          <p className="text-[12px] text-ink-faint">
+          <p className="text-[12px] tabular-nums text-ink-muted">
             {t('summaryOpen', { count: open.length })}
             {/* 받은 개수가 아니라 **끝낸 개수** — 상한에 걸려 안 온 것까지 센다 */}
             {doneTotalShown > 0 && t('summaryDone', { count: doneTotalShown })}
@@ -267,7 +299,15 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
 
         추가하는 데 드는 손은 "치고 Enter" 한 번이다. 날짜를 바꿀 때만 두 번 더 든다.
       */}
-      <form onSubmit={add} className="flex flex-col gap-1.5 px-3 pb-2.5">
+      <form
+        onSubmit={add}
+        // 포커스가 칸 안(입력 → 추천 칩 → 마감 알약)에서 옮겨 다니는 동안은 계속 떠 있어야 한다
+        onFocus={() => setFormFocused(true)}
+        onBlur={e => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFormFocused(false);
+        }}
+        className="relative flex flex-col gap-1.5 px-3 pb-3"
+      >
         <div className="relative">
           <Input
             value={title}
@@ -279,7 +319,8 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             }
             maxLength={500}
             enterKeyHint="done"
-            className="h-11 pr-11 sm:h-9 sm:pr-10"
+            // 흰 알약 입력창 + 오른쪽 끝 검정 원 버튼. 레인 위에서 한 단 떠 있어야 "여기에 적는다"가 보인다
+            className="h-12 rounded-full bg-surface pl-4 pr-12 shadow-level-1 sm:h-10 sm:pr-11"
           />
           {/*
             비어 있을 때도 자리를 지킨다(숨기면 다시 줄 높이가 흔들린다).
@@ -290,9 +331,9 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             disabled={!title.trim()}
             aria-label={t('addButton')}
             className={cn(
-              'absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg sm:size-7',
-              'transition-[background-color,color,transform] active:scale-90',
-              title.trim() ? 'bg-accent text-accent-ink' : 'bg-transparent text-ink-faint'
+              'absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full sm:right-1 sm:size-8',
+              'transition-[background-color,color,transform] duration-150 active:scale-90',
+              title.trim() ? 'bg-accent text-accent-ink' : 'bg-accent-soft text-ink-faint'
             )}
           >
             <svg
@@ -318,6 +359,42 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
           onOpenChange={setDueOpen}
           railClassName="-mx-3 px-3"
         />
+
+        {/*
+          자주 하는 일 추천.
+
+          **목록을 밀어내지 않고 그 위에 뜬다.** 이 추가 칸은 높이가 변하지 않게 만든 것이라
+          (위 주석) 추천도 자리를 차지하면 안 된다 — 포커스가 있는 동안만 카드 위에 덮인다.
+
+          칩을 누를 때 입력칸 포커스를 뺏기면 그 순간 추천이 닫혀 클릭이 허공에 떨어진다.
+          그래서 누르기 시작할 때 기본 동작(포커스 이동)을 막는다. 같은 form 안이라
+          `useDismissKeyboardOnOutsideTouch`도 키보드를 내리지 않는다.
+        */}
+        {showSuggestions && (
+          <div className="absolute inset-x-3 top-full z-20 -mt-1 rounded-3xl glass-strong p-3">
+            <p className="px-1 pb-1.5 text-[12px] font-medium text-ink-faint no-select">
+              {t('frequentTitle')}
+            </p>
+            <ul className="flex flex-wrap gap-1.5">
+              {suggestions.map(f => (
+                <li key={f.title}>
+                  <button
+                    type="button"
+                    onPointerDown={e => e.preventDefault()}
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => addTitle(f.title)}
+                    className="flex max-w-full items-center gap-1 rounded-full bg-accent-soft px-3.5 py-2 text-[14px] text-ink transition-[transform,background-color] duration-150 active:scale-95 pointer-fine:hover:bg-hairline sm:py-1.5 sm:text-[13px]"
+                  >
+                    <span className="truncate">{f.title}</span>
+                    <span className="shrink-0 text-[12px] text-ink-faint">
+                      {t('frequentCount', { count: f.count })}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </form>
 
       {/*
@@ -370,7 +447,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             <button
               type="button"
               onClick={() => setShowAllDone(true)}
-              className="w-full rounded-xl border border-dashed border-hairline py-2 text-caption text-ink-muted transition-colors active:bg-canvas-soft"
+              className="w-full rounded-full py-2.5 text-caption font-medium text-ink-muted transition-colors active:bg-accent-soft pointer-fine:hover:bg-accent-soft"
             >
               {t('showMoreDone', { count: hiddenDone })}
             </button>
@@ -388,7 +465,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             <button
               type="button"
               onClick={() => setShowAllDone(false)}
-              className="w-full rounded-xl border border-dashed border-hairline py-2 text-caption text-ink-muted transition-colors active:bg-canvas-soft"
+              className="w-full rounded-full py-2.5 text-caption font-medium text-ink-muted transition-colors active:bg-accent-soft pointer-fine:hover:bg-accent-soft"
             >
               {t('collapseDone')}
             </button>
@@ -396,7 +473,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
         )}
 
         {visible.length === 0 && (
-          <li className="rounded-xl border border-dashed border-hairline px-3 py-8 text-center text-caption text-ink-faint">
+          <li className="rounded-3xl border border-dashed border-hairline-strong px-3 py-8 text-center text-caption text-ink-faint">
             {isMine ? t('emptyMine') : t('emptyOther')}
           </li>
         )}

@@ -153,13 +153,13 @@ export default function LedgerClient() {
         <MonthButton dir="next" label={t('nextMonth')} onClick={() => goMonth(1)} />
       </div>
 
-      <Card className="p-5">
+      <Card className="p-6">
         <p className="text-caption text-ink-muted">{t('totalLabel')}</p>
         {loading ? (
           <LedgerSummarySkeleton />
         ) : (
           <>
-            <p className="mt-1 text-heading-1 text-ink tabular-nums">
+            <p className="mt-1 text-[32px] font-bold leading-[38px] tracking-[-0.02em] text-ink tabular-nums">
               {formatMoney(total, locale)}
             </p>
             <p className="mt-0.5 text-caption text-ink-faint">
@@ -194,7 +194,7 @@ export default function LedgerClient() {
         )}
       </Card>
 
-      <Card className="p-5">
+      <Card className="p-6">
         <form onSubmit={submit} className="flex flex-col gap-2.5">
           <div className="flex gap-2">
             {/*
@@ -307,7 +307,7 @@ function EntryRow({
   deleteLabel: string;
 }) {
   return (
-    <li className="flex items-start gap-2.5 rounded-xl border border-hairline bg-surface px-3 py-2.5">
+    <li className="flex items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 shadow-level-1">
       <Avatar
         name={payerName}
         color={payerColor}
@@ -363,7 +363,7 @@ function MonthButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-10 shrink-0 place-items-center rounded-xl no-select transition-colors active:bg-canvas-soft"
+      className="grid size-10 shrink-0 place-items-center rounded-full no-select transition-colors active:bg-canvas-soft"
     >
       <svg
         viewBox="0 0 24 24"

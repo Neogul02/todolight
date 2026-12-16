@@ -78,6 +78,9 @@ export default function TodoCard({
   const t = useTranslations('board');
   const tDue = useTranslations('duePicker');
   const reduceMotion = useReducedMotion();
+  // 체크 표시를 "그리는" 건 이 카드에서 방금 끝냈을 때뿐이다 — 이미 끝난 카드가 화면에
+  // 올라올 때마다 체크가 일제히 그려지면 보드를 열 때마다 완료 목록이 번쩍인다.
+  const [justDone, setJustDone] = useState(false);
   const { toggleStatus, remove } = useTodoMutations(todo.org_id);
   const busy = toggleStatus.isPending || remove.isPending;
   const participantIds = todo.participant_ids ?? [];
@@ -126,6 +129,7 @@ export default function TodoCard({
       return;
     }
     if (!done) vibrateTick();
+    setJustDone(!done);
     toggleStatus.mutate({ todo, next: done ? 'todo' : 'done', actorId: currentUserId });
   }
 
@@ -239,8 +243,9 @@ export default function TodoCard({
   // 크기에 더해져서, 체크박스·제목·X의 py-2로 맞춰 둔 터치 영역이 밀린다.
   // backdrop-filter를 못 쓰거나 투명도 줄이기를 켠 환경은 globals.css가 불투명으로 떨어뜨린다.
   const cardClassName = cn(
-    'relative rounded-xl px-3 py-1.5 transition-colors',
-    done ? 'glass-card-alt' : 'glass-card',
+    'relative rounded-2xl px-3.5 py-2 transition-colors',
+    // 남은 일만 그림자로 뜬다. 끝낸 일은 레인에 가라앉아 시선이 남은 일에 먼저 간다
+    done ? 'glass-card-alt' : 'glass-card shadow-level-1',
     isDragging && 'shadow-level-2 z-20 scale-[1.02]'
   );
 
@@ -249,7 +254,7 @@ export default function TodoCard({
       {focusColor && (
         <motion.span
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-xl border-2"
+          className="pointer-events-none absolute inset-0 rounded-2xl border-2"
           style={{ borderColor: focusColor }}
           animate={reduceMotion ? { opacity: 1 } : { opacity: [1, 0.45, 1] }}
           transition={
@@ -291,9 +296,14 @@ export default function TodoCard({
           aria-label={done ? t('card.markUndone') : t('card.markDone')}
           className="shrink-0 py-2 pr-2.5 transition-transform active:scale-90"
         >
+          {/*
+            원형 체크. 누르면 검정으로 차오르며 체크 표시가 그려진다 — 끝냈다는 대답이 손끝에서
+            바로 보여야 한다(서버 왕복은 낙관적 반영이 가린다). 같은 순간 화면 위쪽 빛이 한 번
+            밝아진다(useTodoMutations → pulseGlow). 모션 줄이기에서는 MotionConfig가 그리기를 건너뛴다.
+          */}
           <span
             className={cn(
-              'grid size-5 place-items-center rounded-md border transition-colors',
+              'grid size-5 place-items-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-150',
               done
                 ? 'border-accent bg-accent text-accent-ink'
                 : 'border-hairline-strong bg-surface pointer-fine:hover:border-ink-muted'
@@ -307,7 +317,14 @@ export default function TodoCard({
                 stroke="currentColor"
                 strokeWidth="2"
               >
-                <path d="M2.5 6.2 4.8 8.5 9.5 3.8" strokeLinecap="round" strokeLinejoin="round" />
+                <motion.path
+                  d="M2.5 6.2 4.8 8.5 9.5 3.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={justDone && !reduceMotion ? { pathLength: 0 } : false}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+                />
               </svg>
             )}
           </span>
@@ -757,7 +774,7 @@ function TodoCardOpenContent({
               type="submit"
               aria-label={t('card.noteSubmitAria')}
               disabled={!note.trim()}
-              className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink transition-[opacity,transform] active:scale-90 disabled:opacity-30"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink transition-[opacity,transform] active:scale-90 disabled:opacity-30"
             >
               <svg
                 viewBox="0 0 20 20"

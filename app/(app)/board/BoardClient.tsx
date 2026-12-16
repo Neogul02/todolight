@@ -356,7 +356,7 @@ function InviteColumn({ isManager, className }: { isManager: boolean; className?
   return (
     <section
       className={cn(
-        'snap-col flex h-full shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-hairline-strong bg-transparent p-6 text-center',
+        'snap-col flex h-full shrink-0 flex-col items-center justify-center gap-2 rounded-[28px] border border-dashed border-hairline-strong bg-transparent p-6 text-center',
         className
       )}
     >
@@ -364,7 +364,7 @@ function InviteColumn({ isManager, className }: { isManager: boolean; className?
       {isManager ? (
         <Link
           href="/team"
-          className="mt-2 flex h-11 items-center justify-center rounded-xl bg-accent px-5 text-[15px] font-medium text-accent-ink transition-transform active:scale-[0.98]"
+          className="mt-2 flex h-11 items-center justify-center rounded-full bg-accent px-6 text-[15px] font-medium text-accent-ink transition-transform active:scale-[0.97]"
         >
           {t('inviteMembers')}
         </Link>
@@ -409,13 +409,14 @@ function MemberChip({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       className={cn(
-        'flex h-10 shrink-0 items-center gap-1.5 rounded-full border pl-1 pr-2.5 no-select transition-colors active:scale-[0.97]',
+        'flex h-10 shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 no-select transition-[background-color,color,transform] duration-150 active:scale-[0.97]',
         // 손끝으로 꾹 누르는 동안에도 옆으로는 자연스럽게 스크롤되게 둔다(TodoCard.tsx의
         // touch-pan-y와 같은 이유, 여긴 가로 목록이라 축만 다르다).
         draggable && 'touch-pan-x',
         active
-          ? 'border-hairline-strong bg-surface text-ink'
-          : 'border-transparent bg-canvas-soft text-ink-muted'
+          ? // 지금 보는 사람 = 검정 알약. 회색 칩 줄에서 한눈에 "여기"가 보여야 한다
+            'bg-accent text-accent-ink shadow-level-1'
+          : 'bg-surface/70 text-ink-secondary shadow-[inset_0_0_0_1px_var(--glass-border)]'
       )}
     >
       <Avatar
@@ -432,7 +433,7 @@ function MemberChip({
         <span
           className={cn(
             'grid min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold tabular-nums',
-            active ? 'bg-accent text-accent-ink' : 'bg-hairline text-ink-secondary'
+            active ? 'bg-accent-ink text-accent' : 'bg-accent-soft text-ink-secondary'
           )}
         >
           {remaining}
