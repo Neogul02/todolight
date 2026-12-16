@@ -7,9 +7,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser';
-import { fetchMyInvites, fetchMyOrgs, respondToInvite } from '@/app/actions/orgs';
-import { fetchMyProfile } from '@/app/actions/profile';
+import { respondToInvite } from '@/app/actions/orgs';
+import { reads } from '@/lib/api-read';
 import { useActiveOrg } from '@/hooks/useActiveOrg';
+import { useBoardCache } from '@/hooks/useBoardCache';
+import { clearBoardCache } from '@/lib/board-cache';
 import { useDismissKeyboardOnOutsideTouch } from '@/hooks/useDismissKeyboardOnOutsideTouch';
 import { applyTheme } from '@/app/providers';
 import { applyLocale, readLocaleCookie } from '@/lib/locale-client';
@@ -74,7 +76,7 @@ export default function AppShell({
   const orgsQuery = useQuery({
     queryKey: ['my-orgs'],
     queryFn: async () => {
-      const res = await fetchMyOrgs();
+      const res = await reads.myOrgs();
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
@@ -93,7 +95,7 @@ export default function AppShell({
   const profileQuery = useQuery({
     queryKey: ['my-profile'],
     queryFn: async () => {
-      const res = await fetchMyProfile();
+      const res = await reads.myProfile();
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
@@ -106,6 +108,8 @@ export default function AppShell({
 
   const orgIds = useMemo(() => orgs.map(o => o.id), [orgs]);
   const [activeOrgId, selectOrg] = useActiveOrg(orgIds);
+  // 마지막 보드를 먼저 그리고, 바뀔 때마다 적어 둔다(lib/board-cache.ts)
+  useBoardCache(userId, activeOrgId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -238,7 +242,7 @@ export default function AppShell({
   const invites = useQuery({
     queryKey: ['my-invites'],
     queryFn: async () => {
-      const res = await fetchMyInvites();
+      const res = await reads.myInvites();
       return res.success ? res.data : [];
     },
     refetchInterval: 60_000,
@@ -277,6 +281,7 @@ export default function AppShell({
 
   async function signOut() {
     const supabase = createSupabaseBrowserClient();
+    clearBoardCache();
     await supabase.auth.signOut();
     router.replace('/login');
     router.refresh();

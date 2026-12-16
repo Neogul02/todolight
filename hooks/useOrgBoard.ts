@@ -5,8 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getRealtimeClient } from '@/lib/supabase-realtime';
 import { isTodoPending } from '@/lib/pending-todos';
-import { fetchOrgMembers } from '@/app/actions/orgs';
-import { fetchFrequentTodos, fetchOrgTodos } from '@/app/actions/todos';
+import { fetchFrequentTodos } from '@/app/actions/todos';
+import { reads } from '@/lib/api-read';
 import type { FrequentTodo } from '@/lib/frequent-todos';
 import { boardKeys } from '@/lib/query-keys';
 import type { MemberSummary, Todo } from '@/types/db';
@@ -29,7 +29,7 @@ export function useOrgMembers(orgId: string | null) {
     queryKey: boardKeys.members(orgId ?? ''),
     enabled: !!orgId,
     queryFn: async (): Promise<MemberSummary[]> => {
-      const res = await fetchOrgMembers(orgId!);
+      const res = await reads.orgMembers(orgId!);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
@@ -63,7 +63,7 @@ export function useOrgTodos(orgId: string | null) {
     queryKey: boardKeys.todos(orgId ?? ''),
     enabled: !!orgId,
     queryFn: async (): Promise<Todo[]> => {
-      const res = await fetchOrgTodos(orgId!);
+      const res = await reads.orgTodos(orgId!);
       if (!res.success) throw new Error(res.error);
       /*
         한 번의 응답에서 두 캐시를 채운다.

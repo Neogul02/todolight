@@ -435,6 +435,9 @@ iOS 앱(`ios/`)은 백엔드를 새로 만들지 않는다. 서버 액션을 그
 - **Bearer가 쿠키보다 먼저다.** 웹 요청에는 Authorization 헤더가 실릴 일이 없어 웹 동작은
   바뀌지 않고, 앱 요청에는 쿠키가 없어 서로 섞이지 않는다. 헤더는 브라우저가 교차 출처로
   자동으로 싣지 않으므로 CSRF 표면도 넓어지지 않는다.
+- **JWT 공개 키는 빌드 때 받아 둔다**(`next.config.mjs` → `SUPABASE_JWKS` → `lib/supabase-jwks.ts`).
+  SDK는 키를 10분만 들고 있어서 깨어난 인스턴스마다 첫 요청이 키 받기(0.2~0.6초)를 기다렸다.
+  `kid`가 안 맞으면(키를 돌렸으면) SDK가 예전처럼 받아 온다 — `getClaims` 세 곳에 `jwks`를 넘길 것.
 - **`getUser(jwt)`가 아니라 `getClaims(jwt)`**(`lib/supabase-bearer.ts`). 이 프로젝트의 JWT는
   ES256 비대칭 키라 JWKS로 **로컬 검증**된다 — `getUser`는 요청마다 Supabase Auth로 왕복이
   붙어서, 잠금화면 위젯 갱신처럼 짧게 여러 번 부르는 경로에서 그게 그대로 지연이 된다.
@@ -465,6 +468,8 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
   대신 이미 있는 Postgres에 고정 창을 둔다. **제한 조회가 실패하면 통과시킨다**(fail-open):
   실패하는 건 DB가 아플 때인데 그때 API를 통째로 닫으면 장애가 몇 배가 된다.
   인증은 그 위에서 이미 끝났으므로 열어 줘도 남의 데이터로는 못 간다.
+  **세는 건 응답 뒤(`after`)다.** 요청마다 이 RPC를 먼저 기다리면 왕복 0.3초(느리면 1.2초)가
+  붙었다. 넘었다는 답이 오면 그 인스턴스가 창이 끝날 때까지 기억해 다음 요청부터 429를 준다.
 - 미인증 경로는 **DB를 건드리지 않는다** — 토큰 검증이 JWKS 로컬이라, 토큰 없이 두들기는
   요청이 DB까지 내려가지 않는다. rate limit을 인증 뒤에 둬도 구멍이 되지 않는 이유다.
 
@@ -626,6 +631,8 @@ realtime-js가 하트비트마다 토큰을 다시 물어본다. 로그인·갱�
 - iOS는 앱이 비켜 있으면(`scenePhase != .active`) 흐린 판 + 로고로 덮는다(`PrivacyCover`) —
   앱 전환기 스냅샷에 팀의 할 일·가계부 금액이 남지 않게.
 - iOS는 조직 목록도 캐시로 먼저 그린다 — 서버가 잠들어 있으면 앱을 열 때마다 몇 초씩 회색 상자였다.
+- iOS는 앱을 열고 **처음 한 번은 `/api/v1/bootstrap` 하나로** 조직 목록·초대·프로필·보드·멤버를 받는다
+  (`LaunchBootstrap`). 요청 다섯 개가 잠든 서버를 여러 번 깨웠다. 그 뒤의 새로고침은 예전 경로다.
 
 **시트는 `document.body`로 포털한다**(`BottomSheet`). `position: fixed`는 조상에 `transform`이
 있으면 뷰포트가 아니라 **그 조상** 기준으로 배치된다 — 트랙에 `translateX`가 상시 걸려 있어서,
@@ -694,14 +701,24 @@ realtime-js가 하트비트마다 토큰을 다시 물어본다. 로그인·갱�
 화면마다 dvh 산수를 다시 하지 않는다(예전 `board-viewport`/`calendar-viewport`가 그랬고,
 칩이 없을 때 `--board-toolbar-h`를 인라인 `0px`로 덮는 보정까지 딸려 왔다).
 
+### 다시 열 때는 마지막 보드부터 — lib/board-cache.ts
+
+마지막으로 본 보드(조직 목록·프로필·멤버·할 일)를 localStorage에 두고(`useBoardCache`), 다시 열면
+**그걸로 먼저 그린 뒤** 새로 읽는다 — iOS `OfflineCache`와 같다. 쿠키 `todolight_board_cached`(값은
+사용자 id)가 있으면 `(app)/layout.tsx`·`board/page.tsx`가 서버에서 데이터를 기다리지 않고 셸부터 보낸다.
+- 캐시는 **하이드레이션 뒤 layout effect에서** 쿼리 캐시에 채운다. 첫 렌더부터 채우면 서버 HTML과 어긋난다.
+- 로그아웃·계정 삭제 때 `clearBoardCache()` — 새 로그아웃 경로를 만들면 같이 부를 것.
+- 캐시가 없는 첫 방문은 예전처럼 서버가 읽어 하이드레이션한다.
+
 ### 홈 화면 앱 첫 진입 — 콜드 스타트를 깨워 둔다
 
 홈 화면 아이콘으로 열면 2초 가까이 흰 화면(스플래시)이 떴다. **데이터가 원인이 아니다** —
 가장 큰 조직 보드가 50KB · 쿼리 9ms(2026-10-17 실측). `/board`는 proxy → 페이지 두 단계를
 거치는데, 잠든 서버리스는 각각 ~0.9초씩 깨어나고 그게 직렬로 붙는다(깨어 있으면 0.1~0.2초).
 
-그래서 Supabase `pg_cron` + `pg_net`이 KST 07~24시에 5분마다 `/board`(proxy)와 `/`(페이지)를
-두드린다(`20261017083358_keep_warm.sql`, 잡 이름 `keep-app-warm`). 둘 다 미인증·무DB 경로다.
+그래서 Supabase `pg_cron` + `pg_net`이 KST 07~24시에 5분마다 `/board`(proxy)와 `/`(페이지),
+앱이 쓰는 `/api/v1/bootstrap`(토큰 없이 → 401, DB 안 탐)을 두드린다(`20261216110000_keep_warm_api.sql`,
+잡 이름 `keep-app-warm`). 둘 다 미인증·무DB 경로다.
 Vercel Hobby cron은 하루 한 번이라 못 쓴다. **도메인을 바꾸면 그 잡의 URL도 고칠 것.**
 
 스플래시(`app/splash`)는 iOS가 **홈 화면에 추가하는 순간** 캐시한다 — 2026-08-17 이전에
@@ -783,7 +800,10 @@ Tailwind v4 preflight는 버튼 커서를 `default`로 되돌린다. 터치에�
 - 실패하면 `onMutate`가 잡아 둔 스냅샷으로 롤백하고 이유를 토스트로 알린다.
 - `handled_by` / `completed_at`은 **서버와 같은 규칙으로 미리 채운다** — 안 그러면
   "대신 처리" 배지가 한 번 깜빡인다.
-- 메모는 작성자 이름·아바타 조인이 필요해서 낙관적으로 그리지 않는다.
+- 메모도 낙관적으로 그린다 — 작성자 이름·아바타는 멤버 캐시에 이미 있다. 서버 id를 받기 전의
+  임시 메모(`isPendingNote`)는 고치거나 지울 수 없다.
+- **조회는 서버 액션이 아니라 `/api/v1` fetch다**(`lib/api-read.ts`). Next는 서버 액션을 한 번에
+  하나씩만 보내서, 재조회가 다음 체크의 쓰기 앞에 줄을 섰다. 쓰기는 그대로 서버 액션이다.
 - **지우기는 실행취소 토스트를 띄운다**(`lib/toast.ts`의 `showUndo`). 소프트 삭제라
   `restoreTodo`로 되살릴 수 있고, 확인 창을 묻는 것보다 이쪽이 빠르고 안전하다.
 

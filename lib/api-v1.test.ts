@@ -8,6 +8,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+// after()는 응답 뒤에 돈다 — 테스트에서는 모아 뒀다가 flushAfter()로 끝까지 기다린다
+const afterTasks: Promise<unknown>[] = [];
+vi.mock('next/server', () => ({ after: (fn: () => Promise<unknown>) => afterTasks.push(fn()) }));
+async function flushAfter() {
+  await Promise.all(afterTasks.splice(0));
+}
+
 const getAuthUser = vi.fn();
 vi.mock('@/app/actions/_base', () => ({ getAuthUser: () => getAuthUser() }));
 
@@ -75,25 +82,46 @@ describe('apiRoute', () => {
     expect(await res.json()).toEqual({ success: true, data: { id: 't1' } });
   });
 
-  it('제한을 넘으면 429 + Retry-After, 키는 계정 id', async () => {
+  it('제한을 넘으면 그다음 요청부터 429 + Retry-After, 키는 계정 id — 세기는 응답 뒤에', async () => {
+    getAuthUser.mockResolvedValue({ id: 'u-limit' });
     rpc.mockResolvedValue({ data: false, error: null });
-    const handler = vi.fn();
+    const handler = vi.fn().mockResolvedValue({ success: true, data: null });
 
+    // 세는 건 응답을 보낸 뒤라 넘은 그 요청은 통과한다
+    const first = await apiRoute(handler)(post('{}'));
+    expect(first.status).toBe(200);
+    await flushAfter();
+    expect(rpc).toHaveBeenCalledWith('api_rate_check', { p_key: 'u-limit', p_limit: 120, p_window_seconds: 60 });
+
+    handler.mockClear();
     const res = await apiRoute(handler)(post('{}'));
-
     expect(res.status).toBe(429);
     expect(res.headers.get('Retry-After')).toBe('60');
-    expect(rpc).toHaveBeenCalledWith('api_rate_check', { p_key: 'u1', p_limit: 120, p_window_seconds: 60 });
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it('제한 조회가 실패하면 통과시킨다(fail-open)', async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: 'db down' } });
+  it('제한 조회를 기다리지 않고 액션부터 돌린다', async () => {
+    getAuthUser.mockResolvedValue({ id: 'u-fast' });
+    rpc.mockReturnValue(new Promise(() => {})); // 끝나지 않는 조회
     const handler = vi.fn().mockResolvedValue({ success: true, data: null });
 
     const res = await apiRoute(handler)(post('{}'));
 
     expect(res.status).toBe(200);
     expect(handler).toHaveBeenCalled();
+    afterTasks.splice(0);
+  });
+
+  it('제한 조회가 실패하면 통과시킨다(fail-open)', async () => {
+    getAuthUser.mockResolvedValue({ id: 'u-failopen' });
+    rpc.mockResolvedValue({ data: null, error: { message: 'db down' } });
+    const handler = vi.fn().mockResolvedValue({ success: true, data: null });
+
+    await apiRoute(handler)(post('{}'));
+    await flushAfter();
+    const res = await apiRoute(handler)(post('{}'));
+
+    expect(res.status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(2);
   });
 });

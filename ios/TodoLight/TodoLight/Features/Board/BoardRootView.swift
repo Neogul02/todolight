@@ -88,6 +88,13 @@ struct BoardRootView: View {
         // 그동안 회색 상자만 보이던 게 앱을 열 때마다 반복됐다. 새 목록이 오면 그 위에 덮는다.
         // (로그아웃하면 캐시를 통째로 지우므로 다른 계정의 조직이 비칠 일은 없다)
         if orgs == nil { orgs = OfflineCache.load([OrganizationSummary].self, key: "orgs") }
+        // 앱을 열고 처음 한 번은 보드와 같은 요청 하나로 받는다(LaunchBootstrap). 실패하면 아래 예전 경로로
+        if let first = await LaunchBootstrap.shared.takeOrgs(lastOrgId: storedOrgId.isEmpty ? nil : storedOrgId) {
+            orgs = first.orgs
+            OfflineCache.save(first.orgs, as: "orgs")
+            invites = first.invites
+            return
+        }
         async let list = Backend.shared.api.fetchMyOrgs()
         async let mine = try? Backend.shared.api.fetchMyInvites()
         do {

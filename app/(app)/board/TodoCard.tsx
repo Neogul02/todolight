@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, motion, Reorder, useDragControls, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
-import { useTodoMutations } from '@/hooks/useTodoMutations';
+import { isPendingNote, useTodoMutations } from '@/hooks/useTodoMutations';
 import { useOutsideClick, useOutsideClickGroup } from '@/hooks/useOutsideClick';
 import { caretToEnd } from '@/lib/forms';
 import {
@@ -585,10 +585,12 @@ function TodoCardOpenContent({
     const content = note.trim();
     if (!content) return;
     setNote('');
-    addNote.mutate({ todoId: todo.id, content });
+    addNote.mutate({ todoId: todo.id, content, authorId: currentUserId });
   }
 
   function startEditingNote(noteId: string, content: string) {
+    // 아직 서버 id를 못 받은 메모(낙관적으로 그린 것)는 고칠 대상이 없다 — 곧 진짜 행으로 바뀐다
+    if (isPendingNote(noteId)) return;
     setEditingNoteId(noteId);
     setNoteDraft(content);
   }
@@ -709,7 +711,7 @@ function TodoCardOpenContent({
                       {mine && (
                         <button
                           type="button"
-                          onClick={() => deleteNote.mutate({ todoId: todo.id, noteId: n.id })}
+                          onClick={() => !isPendingNote(n.id) && deleteNote.mutate({ todoId: todo.id, noteId: n.id })}
                           disabled={deleteNote.isPending}
                           aria-label={t('card.deleteNoteAria')}
                           className="-my-1 shrink-0 p-2 text-ink-faint transition-colors active:scale-90 pointer-fine:hover:text-danger"
@@ -771,7 +773,7 @@ function TodoCardOpenContent({
             <button
               type="submit"
               aria-label={t('card.noteSubmitAria')}
-              disabled={addNote.isPending || !note.trim()}
+              disabled={!note.trim()}
               className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink transition-[opacity,transform] active:scale-90 disabled:opacity-30"
             >
               <svg
