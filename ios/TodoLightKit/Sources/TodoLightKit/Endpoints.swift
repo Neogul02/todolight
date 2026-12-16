@@ -1,7 +1,7 @@
 import Foundation
 
 /*
-  엔드포인트 43개를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
+  엔드포인트 46개를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
   오타가 런타임까지 살아남고, 본문 키 하나가 틀리면 "필수 항목이 없어요"로만 돌아온다.
 
   요청 본문의 키는 **서버 액션의 파라미터 이름**이라 camelCase다(DB 컬럼이 아니다).
@@ -92,6 +92,24 @@ extension APIClient {
         var body = ["todoId": todoId, "toUserId": toUserId]
         if let note, !note.isEmpty { body["note"] = note }
         return try await call("todos/give", body: body)
+    }
+
+    /// 남이 대신 끝낸 내 할 일을 확인했다고 표시한다(주인만). 확인할 거리가 아니면 그대로 돌려준다.
+    public func acknowledgeTodo(todoId: String) async throws -> Todo {
+        try await call("todos/acknowledge", body: ["todoId": todoId])
+    }
+
+    /// 조직의 할 일 검색 — **끝낸 것까지** 제목과 메모에서 찾는다(최근에 바뀐 순, 50개까지).
+    /// `ownerId`만 주고 `query`를 비우면 그 사람의 최근 할 일이 온다. 둘 다 비우면 빈 배열이다.
+    public func searchTodos(orgId: String, query: String, ownerId: String?) async throws -> [TodoSearchHit] {
+        var body = ["orgId": orgId, "query": query]
+        if let ownerId { body["ownerId"] = ownerId }
+        return try await call("todos/search", body: body)
+    }
+
+    /// 사람 id → 자주 하는 일(많이 한 순, 사람당 8개까지). 조직 단위로 한 번 부른다.
+    public func fetchFrequentTodos(orgId: String) async throws -> [String: [FrequentTodo]] {
+        try await call("todos/frequent", body: ["orgId": orgId])
     }
 
     public func joinTodo(todoId: String) async throws {

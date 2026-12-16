@@ -356,8 +356,10 @@ struct CalendarView: View {
         return HStack(spacing: 10) {
             Button {
                 // 남의 할 일을 끝내는 건 대신 처리 — 메모를 반드시 받는다
-                if !done && t.ownerId != board.userId { onHandoff(t) } else { board.toggle(t) }
-            } label: { CheckBox(checked: done) }
+                // 남이 끝낸 내 할 일의 체크는 "봤다" — 완료를 풀지 않는다(보드와 같다)
+                if t.ownerId == board.userId && t.isAwaitingOwner { board.acknowledge(t) }
+                else if !done && t.ownerId != board.userId { onHandoff(t) } else { board.toggle(t) }
+            } label: { CheckBox(checked: done, round: true, awaiting: t.ownerId == board.userId && t.isAwaitingOwner) }
                 .buttonStyle(PressScale())
                 .accessibilityLabel(done ? tr("완료 취소", "Mark not done", "完了を取り消す", "取消完成") : tr("완료", "Mark done", "完了にする", "完成"))
             AvatarView(member: owner, size: 24)

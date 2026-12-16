@@ -202,3 +202,70 @@ struct EncodingTests {
         #expect(!text.contains("displayName"))
     }
 }
+
+@Suite("남이 끝낸 내 할 일 · 검색 응답")
+struct AckAndSearchDecodingTests {
+
+    private static func todoJSON(handledBy: String, seen: String?) -> String {
+        let seenField = seen.map { ", \"owner_seen_at\": \($0)" } ?? ""
+        return """
+        {"id":"t","org_id":"o","owner_id":"me","title":"장보기","status":"done","due_date":null,
+         "position":0,"created_by":"me","handled_by":"\(handledBy)","completed_at":"2026-12-16T01:00:00Z",
+         "created_at":"2026-12-15T00:00:00Z","updated_at":"2026-12-16T01:00:00Z","deleted_at":null\(seenField)}
+        """
+    }
+
+    @Test("남이 끝냈고 owner_seen_at이 null이면 확인 대기")
+    func awaiting() throws {
+        let todo = try decoder.decode(Todo.self, from: Data(Self.todoJSON(handledBy: "other", seen: "null").utf8))
+        #expect(todo.isAwaitingOwner)
+    }
+
+    /// 칸이 아예 없는 응답(옛 서버 · 1.0 캐시)을 "안 봄"으로 읽으면 옛 카드가 전부 맨 위로 올라온다
+    @Test("owner_seen_at 칸이 없으면 확인한 것으로 친다")
+    func missingFieldIsSeen() throws {
+        let todo = try decoder.decode(Todo.self, from: Data(Self.todoJSON(handledBy: "other", seen: nil).utf8))
+        #expect(!todo.isAwaitingOwner)
+    }
+
+    @Test("확인했거나 내가 끝낸 건 대기가 아니다")
+    func notAwaiting() throws {
+        let seen = try decoder.decode(Todo.self, from: Data(Self.todoJSON(handledBy: "other", seen: "\"2026-12-16T02:00:00Z\"").utf8))
+        let mine = try decoder.decode(Todo.self, from: Data(Self.todoJSON(handledBy: "me", seen: "null").utf8))
+        #expect(!seen.isAwaitingOwner)
+        #expect(!mine.isAwaitingOwner)
+    }
+
+    /// 기기 캐시를 거쳐도 "안 봄(null)"이 "모름(칸 없음)"으로 바뀌지 않아야 오프라인에서도 위에 남는다
+    @Test("캐시 왕복에도 확인 대기가 남는다")
+    func cacheRoundTrip() throws {
+        let todo = try decoder.decode(Todo.self, from: Data(Self.todoJSON(handledBy: "other", seen: "null").utf8))
+        let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601
+        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
+        let back = try d.decode(Todo.self, from: e.encode(todo))
+        #expect(back.isAwaitingOwner)
+    }
+
+    @Test("검색 결과는 할 일 행 + 걸린 메모")
+    func searchHit() throws {
+        let json = """
+        [{"id":"t","org_id":"o","owner_id":"me","title":"장보기","status":"todo","due_date":null,
+          "position":0,"created_by":"me","handled_by":null,"completed_at":null,
+          "created_at":"2026-12-15T00:00:00Z","updated_at":"2026-12-16T01:00:00Z","deleted_at":null,
+          "owner_seen_at":null,
+          "matched_note":{"id":"n","author_id":"other","content":"우유 2개","created_at":"2026-12-16T01:00:00.123+00:00"},
+          "notes":[{"id":"n","todo_id":"t","author_id":"other","content":"우유 2개","created_at":"2026-12-16T01:00:00.123+00:00"}]}]
+        """
+        let hits = try decoder.decode([TodoSearchHit].self, from: Data(json.utf8))
+        #expect(hits.first?.todo.title == "장보기")
+        #expect(hits.first?.matchedNote?.content == "우유 2개")
+        #expect(hits.first?.todo.noteList.count == 1)
+    }
+
+    @Test("자주 하는 일은 사람 id → 목록")
+    func frequent() throws {
+        let json = #"{"baa3a094-9908-40ec-9bed-43e543cad6aa":[{"title":"장보기","count":4}]}"#
+        let map = try decoder.decode([String: [FrequentTodo]].self, from: Data(json.utf8))
+        #expect(map["baa3a094-9908-40ec-9bed-43e543cad6aa"]?.first?.count == 4)
+    }
+}

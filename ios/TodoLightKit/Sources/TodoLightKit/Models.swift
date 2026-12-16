@@ -140,6 +140,13 @@ public struct Todo: Codable, Sendable, Identifiable {
     public var givenBy: String?
     /// 남이 대신 처리했으면 그 사람. 본인 처리면 `ownerId`와 같다.
     public var handledBy: String?
+    /// 남이 대신 끝낸 걸 주인이 확인한 시각(`todos/acknowledge`). 확인 전에는 주인 컬럼 맨 위에 고정된다.
+    /// 완료가 풀리거나 새로 완료되면 DB 트리거가 nil로 되돌린다.
+    public var ownerSeenAt: Date?
+    /// 응답에 `owner_seen_at` 칸이 **실려 왔는가.** 이 칸이 생기기 전 서버 응답·1.0이 남긴 기기 캐시에는 없다 —
+    /// 없는 것을 "아직 안 봄"으로 읽으면 남이 끝낸 옛 카드가 전부 맨 위로 올라온다(웹 `lib/todo-ack.ts`).
+    /// JSON의 null과 "칸 없음"은 `decodeIfPresent`로는 구분되지 않아서 따로 든다.
+    public var ownerSeenKnown: Bool
     public var completedAt: Date?
     public let createdAt: Date
     public let updatedAt: Date
@@ -166,12 +173,66 @@ public struct Todo: Codable, Sendable, Identifiable {
         self.createdBy = createdBy
         self.givenBy = nil
         self.handledBy = nil
+        self.ownerSeenAt = nil
+        self.ownerSeenKnown = true
         self.completedAt = nil
         self.createdAt = now
         self.updatedAt = now
         self.deletedAt = nil
         self.notes = []
         self.participantIds = []
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, orgId, ownerId, title, status, dueDate, position, createdBy, givenBy, handledBy
+        case ownerSeenAt, completedAt, createdAt, updatedAt, deletedAt, notes, participantIds
+    }
+
+    /// 손으로 쓰는 이유는 `ownerSeenKnown` 하나다 — 나머지는 합성된 것과 같다.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        orgId = try c.decode(String.self, forKey: .orgId)
+        ownerId = try c.decode(String.self, forKey: .ownerId)
+        title = try c.decode(String.self, forKey: .title)
+        status = try c.decode(TodoStatus.self, forKey: .status)
+        dueDate = try c.decodeIfPresent(String.self, forKey: .dueDate)
+        position = try c.decode(Double.self, forKey: .position)
+        createdBy = try c.decode(String.self, forKey: .createdBy)
+        givenBy = try c.decodeIfPresent(String.self, forKey: .givenBy)
+        handledBy = try c.decodeIfPresent(String.self, forKey: .handledBy)
+        ownerSeenKnown = c.contains(.ownerSeenAt)
+        ownerSeenAt = try c.decodeIfPresent(Date.self, forKey: .ownerSeenAt)
+        completedAt = try c.decodeIfPresent(Date.self, forKey: .completedAt)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
+        notes = try c.decodeIfPresent([TodoNote].self, forKey: .notes)
+        participantIds = try c.decodeIfPresent([String].self, forKey: .participantIds)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(orgId, forKey: .orgId)
+        try c.encode(ownerId, forKey: .ownerId)
+        try c.encode(title, forKey: .title)
+        try c.encode(status, forKey: .status)
+        try c.encodeIfPresent(dueDate, forKey: .dueDate)
+        try c.encode(position, forKey: .position)
+        try c.encode(createdBy, forKey: .createdBy)
+        try c.encodeIfPresent(givenBy, forKey: .givenBy)
+        try c.encodeIfPresent(handledBy, forKey: .handledBy)
+        // 안 봤음(null)과 모름(칸 없음)을 캐시에서도 구분한다 — 확인 대기 카드가 오프라인에서도 위에 남게
+        if ownerSeenKnown {
+            if let ownerSeenAt { try c.encode(ownerSeenAt, forKey: .ownerSeenAt) } else { try c.encodeNil(forKey: .ownerSeenAt) }
+        }
+        try c.encodeIfPresent(completedAt, forKey: .completedAt)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encodeIfPresent(deletedAt, forKey: .deletedAt)
+        try c.encodeIfPresent(notes, forKey: .notes)
+        try c.encodeIfPresent(participantIds, forKey: .participantIds)
     }
 
     public var noteList: [TodoNote] { notes ?? [] }
@@ -189,6 +250,43 @@ public struct Todo: Codable, Sendable, Identifiable {
         guard let handledBy else { return false }
         return handledBy != ownerId
     }
+    /// 남이 대신 끝냈는데 주인이 아직 확인하지 않았다 — 주인 컬럼 맨 위에 고정한다(웹 `isAwaitingOwner`).
+    /// 칸이 아예 없는 응답은 확인한 것으로 친다.
+    public var isAwaitingOwner: Bool {
+        status == .done && isHandledByOther && ownerSeenKnown && ownerSeenAt == nil
+    }
+}
+
+// MARK: - 검색 · 자주 하는 일
+
+/// `todos/search`의 한 줄 — 할 일 행에 "메모에서 걸렸으면 그 메모"가 얹혀 있다.
+/// `todo.notes`에는 그 할 일의 메모가 전부 실리지만 **작성자 이름은 없다**(멤버 목록으로 붙인다).
+public struct TodoSearchHit: Decodable, Sendable, Identifiable {
+    public struct MatchedNote: Decodable, Sendable {
+        public let id: String
+        public let authorId: String
+        public let content: String
+        public let createdAt: Date
+    }
+
+    public let todo: Todo
+    /// 제목이 아니라 메모에서 걸렸으면 그 메모(가장 최근 것 하나)
+    public let matchedNote: MatchedNote?
+    public var id: String { todo.id }
+
+    private enum CodingKeys: String, CodingKey { case matchedNote }
+
+    public init(from decoder: any Decoder) throws {
+        todo = try Todo(from: decoder)
+        matchedNote = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(MatchedNote.self, forKey: .matchedNote)
+    }
+}
+
+/// `todos/frequent`의 한 줄 — 최근 90일 동안 같은 제목으로 3번 이상 끝낸 일.
+public struct FrequentTodo: Decodable, Sendable, Hashable {
+    /// 가장 최근에 끝낸 그 일의 제목 그대로 — 추가할 때 이 글자를 쓴다
+    public let title: String
+    public let count: Int
 }
 
 /// `todos/list`의 응답. **유계다** — 자세한 규칙은 `docs/api-v1.md`.

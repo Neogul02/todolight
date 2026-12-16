@@ -26,6 +26,9 @@ final class BoardStore {
     private(set) var todos: [Todo] = []
     private(set) var doneTotals: [String: Int] = [:]
     private(set) var showDone = true
+    /// 사람 id → 자주 하는 일(`todos/frequent`). 추가 칸의 추천 칩이 읽는다
+    private(set) var frequent: [String: [FrequentTodo]] = [:]
+    @ObservationIgnored private var frequentLoadedAt: Date?
     /// `profiles.theme` — 앱 루트의 ThemeStore가 이 값을 따라간다
     private(set) var themePreference: String?
     /// `profiles.locale` — 웹에서 바꾼 언어를 앱이 따라간다
@@ -144,6 +147,12 @@ final class BoardStore {
         BoardRules.split(todos.filter { $0.ownerId == memberId || $0.participants.contains(memberId) })
     }
 
+    /// 남이 대신 끝냈는데 내가 아직 못 본 **내** 할 일 — 내 컬럼 맨 위(미완료보다 위)에 고정한다.
+    /// 푸시를 놓치면 완료 구역에 묻혀 해결된 줄도 모른다. 남의 컬럼에서는 여느 완료 카드다.
+    func awaitingAck(in done: [Todo]) -> [Todo] {
+        done.filter { $0.ownerId == userId && $0.isAwaitingOwner }
+    }
+
     /// 주인 · 만든 사람 · 방장/관리자 — 서버 `canManageTodo`와 같은 규칙
     func canManage(_ todo: Todo) -> Bool {
         todo.ownerId == userId || todo.createdBy == userId || isManager
@@ -151,7 +160,30 @@ final class BoardStore {
 
     // MARK: - 읽기
 
+    /// 자주 하는 일 — 90일치 집계라 몇 분 늦어도 티가 안 난다(웹 staleTime 5분과 같다).
+    /// 보드 읽기를 붙잡지 않게 따로 돈다. 실패하면 추천이 안 뜰 뿐이다.
+    private func loadFrequentIfStale() {
+        if let at = frequentLoadedAt, Date().timeIntervalSince(at) < 5 * 60 { return }
+        frequentLoadedAt = Date()
+        let api = api, orgId = orgId
+        Task { [weak self] in
+            do {
+                let map = try await api.fetchFrequentTodos(orgId: orgId)
+                self?.frequent = map
+            } catch {
+                // 다음 기회에 다시 — 서버가 아직 이 엔드포인트를 모를 수도 있다
+                self?.frequentLoadedAt = nil
+            }
+        }
+    }
+
+    /// 할 일 검색 — 보드 캐시가 아니라 서버에 묻는다(보드는 완료를 최근 20개만 갖고 있다)
+    func search(query: String, ownerId: String?) async throws -> [TodoSearchHit] {
+        try await api.searchTodos(orgId: orgId, query: query, ownerId: ownerId)
+    }
+
     func load() async {
+        loadFrequentIfStale()
         await flush()
         let startedAt = writeGeneration
         let orderStartedAt = memberOrderGeneration
@@ -409,9 +441,26 @@ final class BoardStore {
                 // 서버와 같은 규칙으로 미리 채워야 "대신 처리" 배지가 깜빡이지 않는다
                 $0.handledBy = done ? userId : nil
                 $0.completedAt = done ? Date() : nil
+                // DB 트리거와 같은 규칙 — 완료가 바뀌면 "주인 확인"도 처음으로
+                $0.ownerSeenAt = nil
+                $0.ownerSeenKnown = true
             }
         }) {
             _ = try await api.setTodoStatus(todoId: todo.id, status: next)
+        }
+        if done { CanvasGlow.shared.pulse() }
+    }
+
+    /// 남이 끝낸 내 할 일 확인 — 맨 위 고정을 풀고 완료 구역으로 내린다. 체크처럼 누르는 동작이라 낙관적으로.
+    func acknowledge(_ todo: Todo) {
+        let api = api
+        mutate(todo.id, optimistic: { list in
+            update(todo.id, in: &list) {
+                $0.ownerSeenAt = Date()
+                $0.ownerSeenKnown = true
+            }
+        }) {
+            _ = try await api.acknowledgeTodo(todoId: todo.id)
         }
     }
 
@@ -440,12 +489,15 @@ final class BoardStore {
                 $0.status = .done
                 $0.handledBy = userId
                 $0.completedAt = Date()
+                $0.ownerSeenAt = nil
+                $0.ownerSeenKnown = true
             }
         }, request: {
             _ = try await api.handleForMember(todoId: todo.id, note: note)
         }, onSuccess: { [weak self] in
             self?.banner = Banner(message: tr("대신 처리했어요", "Handled for them", "代わりに対応しました", "已代为处理"))
         })
+        CanvasGlow.shared.pulse()
     }
 
     func give(_ todo: Todo, to member: MemberSummary, note: String?, isUndo: Bool = false) {

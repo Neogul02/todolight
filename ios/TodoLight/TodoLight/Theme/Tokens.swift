@@ -32,6 +32,10 @@ struct ThemeTokens: Sendable {
     let glassCardBgAlt: Color
     let canvasTintA: Color
     let canvasTintB: Color
+    let morningTintA: Color
+    let morningTintB: Color
+    let eveningTintA: Color
+    let eveningTintB: Color
     let isDark: Bool
 }
 
@@ -43,19 +47,19 @@ enum ResolvedTheme: String, CaseIterable, Sendable {
         switch self {
         case .ink:
             return ThemeTokens(
-                canvas: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 1),
-                canvasSoft: Color(.sRGB, red: 0.9569, green: 0.9490, blue: 0.9333, opacity: 1),
+                canvas: Color(.sRGB, red: 0.9569, green: 0.9608, blue: 0.9686, opacity: 1),
+                canvasSoft: Color(.sRGB, red: 0.9255, green: 0.9333, blue: 0.9490, opacity: 1),
                 surface: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 1),
-                surfaceAlt: Color(.sRGB, red: 0.9804, green: 0.9725, blue: 0.9569, opacity: 1),
-                ink: Color(.sRGB, red: 0.0784, green: 0.0706, blue: 0.0588, opacity: 1),
-                inkSecondary: Color(.sRGB, red: 0.2078, green: 0.1922, blue: 0.1686, opacity: 1),
-                inkMuted: Color(.sRGB, red: 0.4196, green: 0.3961, blue: 0.3569, opacity: 1),
-                inkFaint: Color(.sRGB, red: 0.6431, green: 0.6118, blue: 0.5608, opacity: 1),
+                surfaceAlt: Color(.sRGB, red: 0.9686, green: 0.9725, blue: 0.9804, opacity: 1),
+                ink: Color(.sRGB, red: 0.0902, green: 0.0941, blue: 0.1098, opacity: 1),
+                inkSecondary: Color(.sRGB, red: 0.2039, green: 0.2118, blue: 0.2392, opacity: 1),
+                inkMuted: Color(.sRGB, red: 0.4196, green: 0.4392, blue: 0.4745, opacity: 1),
+                inkFaint: Color(.sRGB, red: 0.6392, green: 0.6588, blue: 0.6941, opacity: 1),
                 inkInvert: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 1),
-                hairline: Color(.sRGB, red: 0.9098, green: 0.8941, blue: 0.8627, opacity: 1),
-                hairlineStrong: Color(.sRGB, red: 0.8275, green: 0.8000, blue: 0.7490, opacity: 1),
-                accent: Color(.sRGB, red: 0.0784, green: 0.0706, blue: 0.0588, opacity: 1),
-                accentSoft: Color(.sRGB, red: 0.9373, green: 0.9255, blue: 0.8980, opacity: 1),
+                hairline: Color(.sRGB, red: 0.9059, green: 0.9137, blue: 0.9333, opacity: 1),
+                hairlineStrong: Color(.sRGB, red: 0.8275, green: 0.8431, blue: 0.8706, opacity: 1),
+                accent: Color(.sRGB, red: 0.0902, green: 0.0941, blue: 0.1098, opacity: 1),
+                accentSoft: Color(.sRGB, red: 0.9255, green: 0.9333, blue: 0.9490, opacity: 1),
                 accentInk: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 1),
                 success: Color(.sRGB, red: 0.1843, green: 0.4784, blue: 0.3255, opacity: 1),
                 successSoft: Color(.sRGB, red: 0.8941, green: 0.9451, blue: 0.9137, opacity: 1),
@@ -64,31 +68,35 @@ enum ResolvedTheme: String, CaseIterable, Sendable {
                 danger: Color(.sRGB, red: 0.6902, green: 0.2275, blue: 0.2039, opacity: 1),
                 dangerSoft: Color(.sRGB, red: 0.9686, green: 0.9020, blue: 0.8941, opacity: 1),
                 dangerInk: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 1),
-                glassBg: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.52),
-                glassBgStrong: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.86),
-                glassBorder: Color(.sRGB, red: 0.0784, green: 0.0706, blue: 0.0588, opacity: 0.08),
+                glassBg: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.72),
+                glassBgStrong: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.94),
+                glassBorder: Color(.sRGB, red: 0.0902, green: 0.0941, blue: 0.1098, opacity: 0.06),
                 glassSheen: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.9),
-                glassCardBg: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.78),
-                glassCardBgAlt: Color(.sRGB, red: 0.9804, green: 0.9725, blue: 0.9569, opacity: 0.76),
-                canvasTintA: Color(.sRGB, red: 0.8078, green: 0.7686, blue: 0.6980, opacity: 0.27),
-                canvasTintB: Color(.sRGB, red: 0.7765, green: 0.8078, blue: 0.8549, opacity: 0.21),
+                glassCardBg: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.9),
+                glassCardBgAlt: Color(.sRGB, red: 0.9686, green: 0.9725, blue: 0.9804, opacity: 0.88),
+                canvasTintA: Color(.sRGB, red: 0.5490, green: 0.7294, blue: 1.0000, opacity: 0.3),
+                canvasTintB: Color(.sRGB, red: 0.6980, green: 0.6588, blue: 1.0000, opacity: 0.22),
+                morningTintA: Color(.sRGB, red: 1.0000, green: 0.6980, blue: 0.5490, opacity: 0.3),
+                morningTintB: Color(.sRGB, red: 1.0000, green: 0.8314, blue: 0.6431, opacity: 0.22),
+                eveningTintA: Color(.sRGB, red: 0.6588, green: 0.5882, blue: 1.0000, opacity: 0.3),
+                eveningTintB: Color(.sRGB, red: 0.8706, green: 0.6588, blue: 0.9412, opacity: 0.2),
                 isDark: false
             )
         case .inkDark:
             return ThemeTokens(
-                canvas: Color(.sRGB, red: 0.0706, green: 0.0706, blue: 0.0706, opacity: 1),
-                canvasSoft: Color(.sRGB, red: 0.1020, green: 0.1020, blue: 0.1020, opacity: 1),
-                surface: Color(.sRGB, red: 0.1176, green: 0.1176, blue: 0.1176, opacity: 1),
-                surfaceAlt: Color(.sRGB, red: 0.1412, green: 0.1412, blue: 0.1412, opacity: 1),
-                ink: Color(.sRGB, red: 0.9608, green: 0.9490, blue: 0.9255, opacity: 1),
-                inkSecondary: Color(.sRGB, red: 0.8667, green: 0.8471, blue: 0.8078, opacity: 1),
-                inkMuted: Color(.sRGB, red: 0.6275, green: 0.6039, blue: 0.5647, opacity: 1),
-                inkFaint: Color(.sRGB, red: 0.4275, green: 0.4078, blue: 0.3843, opacity: 1),
+                canvas: Color(.sRGB, red: 0.0706, green: 0.0745, blue: 0.0863, opacity: 1),
+                canvasSoft: Color(.sRGB, red: 0.1529, green: 0.1608, blue: 0.1804, opacity: 1),
+                surface: Color(.sRGB, red: 0.1137, green: 0.1176, blue: 0.1333, opacity: 1),
+                surfaceAlt: Color(.sRGB, red: 0.1373, green: 0.1412, blue: 0.1569, opacity: 1),
+                ink: Color(.sRGB, red: 0.9529, green: 0.9569, blue: 0.9647, opacity: 1),
+                inkSecondary: Color(.sRGB, red: 0.8510, green: 0.8588, blue: 0.8784, opacity: 1),
+                inkMuted: Color(.sRGB, red: 0.6039, green: 0.6196, blue: 0.6549, opacity: 1),
+                inkFaint: Color(.sRGB, red: 0.4078, green: 0.4235, blue: 0.4588, opacity: 1),
                 inkInvert: Color(.sRGB, red: 0.0627, green: 0.0627, blue: 0.0627, opacity: 1),
-                hairline: Color(.sRGB, red: 0.1765, green: 0.1725, blue: 0.1647, opacity: 1),
-                hairlineStrong: Color(.sRGB, red: 0.2627, green: 0.2549, blue: 0.2431, opacity: 1),
-                accent: Color(.sRGB, red: 0.9608, green: 0.9490, blue: 0.9255, opacity: 1),
-                accentSoft: Color(.sRGB, red: 0.1765, green: 0.1725, blue: 0.1647, opacity: 1),
+                hairline: Color(.sRGB, red: 0.1686, green: 0.1765, blue: 0.1961, opacity: 1),
+                hairlineStrong: Color(.sRGB, red: 0.2549, green: 0.2667, blue: 0.2941, opacity: 1),
+                accent: Color(.sRGB, red: 0.9529, green: 0.9569, blue: 0.9647, opacity: 1),
+                accentSoft: Color(.sRGB, red: 0.1686, green: 0.1765, blue: 0.1961, opacity: 1),
                 accentInk: Color(.sRGB, red: 0.0627, green: 0.0627, blue: 0.0627, opacity: 1),
                 success: Color(.sRGB, red: 0.5255, green: 0.8118, blue: 0.6353, opacity: 1),
                 successSoft: Color(.sRGB, red: 0.1020, green: 0.1961, blue: 0.1490, opacity: 1),
@@ -97,14 +105,18 @@ enum ResolvedTheme: String, CaseIterable, Sendable {
                 danger: Color(.sRGB, red: 0.9373, green: 0.5451, blue: 0.5137, opacity: 1),
                 dangerSoft: Color(.sRGB, red: 0.2275, green: 0.1216, blue: 0.1137, opacity: 1),
                 dangerInk: Color(.sRGB, red: 0.1647, green: 0.0627, blue: 0.0549, opacity: 1),
-                glassBg: Color(.sRGB, red: 0.1255, green: 0.1255, blue: 0.1255, opacity: 0.58),
-                glassBgStrong: Color(.sRGB, red: 0.1020, green: 0.1020, blue: 0.1020, opacity: 0.88),
+                glassBg: Color(.sRGB, red: 0.1255, green: 0.1294, blue: 0.1451, opacity: 0.68),
+                glassBgStrong: Color(.sRGB, red: 0.1059, green: 0.1098, blue: 0.1255, opacity: 0.9),
                 glassBorder: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.1),
                 glassSheen: Color(.sRGB, red: 1.0000, green: 1.0000, blue: 1.0000, opacity: 0.12),
-                glassCardBg: Color(.sRGB, red: 0.1176, green: 0.1176, blue: 0.1176, opacity: 0.78),
-                glassCardBgAlt: Color(.sRGB, red: 0.1412, green: 0.1412, blue: 0.1412, opacity: 0.76),
-                canvasTintA: Color(.sRGB, red: 0.3373, green: 0.3059, blue: 0.2588, opacity: 0.14),
-                canvasTintB: Color(.sRGB, red: 0.2118, green: 0.2353, blue: 0.2902, opacity: 0.12),
+                glassCardBg: Color(.sRGB, red: 0.1137, green: 0.1176, blue: 0.1333, opacity: 0.88),
+                glassCardBgAlt: Color(.sRGB, red: 0.1373, green: 0.1412, blue: 0.1569, opacity: 0.8),
+                canvasTintA: Color(.sRGB, red: 0.3765, green: 0.5098, blue: 0.8235, opacity: 0.13),
+                canvasTintB: Color(.sRGB, red: 0.5098, green: 0.4314, blue: 0.8235, opacity: 0.1),
+                morningTintA: Color(.sRGB, red: 0.8235, green: 0.5490, blue: 0.4314, opacity: 0.12),
+                morningTintB: Color(.sRGB, red: 0.7843, green: 0.6275, blue: 0.4706, opacity: 0.08),
+                eveningTintA: Color(.sRGB, red: 0.5098, green: 0.4392, blue: 0.8627, opacity: 0.13),
+                eveningTintB: Color(.sRGB, red: 0.6667, green: 0.4706, blue: 0.7843, opacity: 0.09),
                 isDark: true
             )
         }

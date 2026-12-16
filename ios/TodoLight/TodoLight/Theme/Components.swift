@@ -1,3 +1,4 @@
+import Observation
 import PhotosUI
 import SwiftUI
 import TodoLightKit
@@ -9,12 +10,24 @@ import TodoLightKit
 struct GlassCard: ViewModifier {
     @Environment(\.tokens) private var tk
     var alt = false
-    var radius: CGFloat = 12
+    var radius: CGFloat = 16
+    /// 남은 일만 그림자로 뜬다(웹 `glass-card shadow-level-1`). 끝낸 일은 레인에 가라앉아 시선이 남은 일에 먼저 간다
+    var lifted = false
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        // 웹 --shadow-1: 가까운 그림자가 모서리를 잡고, 넓고 옅은 그림자가 바닥에서 떠 있다는 감을 준다.
+        // 검정이 아니라 잉크색으로 드리워야 회백색 바닥 위에서 탁해지지 않는다(어두운 테마는 그림자가 안 보여 테두리가 맡는다)
+        let shade = Color(.sRGB, red: 23 / 255, green: 24 / 255, blue: 28 / 255, opacity: 1)
         content
             .background(alt ? tk.glassCardBgAlt : tk.glassCardBg, in: shape)
+            .background {
+                if lifted && !tk.isDark {
+                    shape.fill(tk.surface)
+                        .shadow(color: shade.opacity(0.04), radius: 1, y: 1)
+                        .shadow(color: shade.opacity(0.05), radius: 12, y: 8)
+                }
+            }
             // inset 0 0 0 1px border — 테두리는 요소 크기에 더하지 않는다(웹이 border 대신 inset 그림자를 쓴 이유)
             .overlay(shape.strokeBorder(tk.glassBorder, lineWidth: 1))
             // inset 0 1px 0 0 sheen — 위쪽 모서리의 1px 하이라이트
@@ -28,25 +41,87 @@ struct GlassCard: ViewModifier {
 }
 
 extension View {
-    func glassCard(alt: Bool = false, radius: CGFloat = 12) -> some View {
-        modifier(GlassCard(alt: alt, radius: radius))
+    func glassCard(alt: Bool = false, radius: CGFloat = 16, lifted: Bool = false) -> some View {
+        modifier(GlassCard(alt: alt, radius: radius, lifted: lifted))
     }
 }
 
 // MARK: - 캔버스 (유리가 흐릴 대상 — 웹 canvas + canvas-tint 두 색)
 
+/// 시간대 — 위쪽 빛의 색을 정한다. 기기 시각 기준(웹 `lib/glow.ts`의 `daypartAt`과 같은 경계)
+enum Daypart: Equatable {
+    case morning, day, evening
+
+    static func at(_ date: Date) -> Daypart {
+        let h = Calendar.current.component(.hour, from: date)
+        if (5..<11).contains(h) { return .morning }
+        if (11..<17).contains(h) { return .day }
+        return .evening
+    }
+}
+
+/// 할 일을 끝낸 순간 위쪽 빛을 한 번 밝힌다(웹 `pulseGlow`). 가장 자주 하는 "좋은 일"에만 반응한다 —
+/// 모든 동작이 빛나면 아무것도 빛나지 않는 것과 같다.
+@MainActor
+@Observable
+final class CanvasGlow {
+    static let shared = CanvasGlow()
+    private(set) var pulses = 0
+    func pulse() { pulses += 1 }
+}
+
+/// 화면 뒤 바닥 — 회백색 위, **위쪽에만** 시간대 빛이 번진다(아침 살구 · 낮 하늘 · 저녁과 밤 라벤더).
+/// 웹 `CanvasGlow` + `canvas-tint`. 켜 둔 채로 시간대를 넘기면 2초에 걸쳐 색이 섞인다.
 struct CanvasBackground: View {
     @Environment(\.tokens) private var tk
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var daypart = Daypart.at(Date())
+    @State private var pulse: Double = 0
 
     var body: some View {
+        let (a, b): (Color, Color) = switch daypart {
+        case .morning: (tk.morningTintA, tk.morningTintB)
+        case .day: (tk.canvasTintA, tk.canvasTintB)
+        case .evening: (tk.eveningTintA, tk.eveningTintB)
+        }
         tk.canvas
-            .overlay(alignment: .topLeading) {
-                RadialGradient(colors: [tk.canvasTintA, .clear], center: .topLeading, startRadius: 0, endRadius: 520)
+            .overlay {
+                GeometryReader { geo in
+                    let w = geo.size.width
+                    ZStack {
+                        // 두 빛을 위쪽 가장자리 바깥에 두고 납작하게 편다 — 화면 위로 비쳐 들어오는 빛처럼
+                        RadialGradient(colors: [a, a.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.9)
+                            .frame(width: w * 2.2, height: w * 1.1)
+                            .position(x: w * 0.28, y: -20)
+                        RadialGradient(colors: [b, b.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.8)
+                            .frame(width: w * 2, height: w)
+                            .position(x: w * 0.84, y: -36)
+                        // 완료 펄스 — 같은 모양의 빛을 하나 더 얹었다 걷는다(틴트 자체는 건드리지 않는다)
+                        RadialGradient(colors: [a, a.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.75)
+                            .frame(width: w * 1.8, height: w * 0.9)
+                            .position(x: w * 0.5, y: -24)
+                            .opacity(pulse)
+                    }
+                }
             }
-            .overlay(alignment: .bottomTrailing) {
-                RadialGradient(colors: [tk.canvasTintB, .clear], center: .bottomTrailing, startRadius: 0, endRadius: 520)
-            }
+            .animation(reduce ? nil : .easeInOut(duration: 2), value: daypart)
             .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            // 시간대 경계를 넘었는지 1분마다 본다. 백그라운드에서 돌아온 순간에도 TimelineView가 다시 맞춘다
+            .background {
+                TimelineView(.everyMinute) { ctx in
+                    Color.clear.onChange(of: Daypart.at(ctx.date), initial: true) { _, now in daypart = now }
+                }
+            }
+            .onChange(of: CanvasGlow.shared.pulses) {
+                guard !reduce else { return }
+                withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.18)) { pulse = 1 }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(180))
+                    withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.42)) { pulse = 0 }
+                }
+            }
     }
 }
 
@@ -93,25 +168,47 @@ extension BadgeView where Leading == EmptyView {
 
 struct CheckBox: View {
     @Environment(\.tokens) private var tk
+    @Environment(\.accessibilityReduceMotion) private var reduce
     let checked: Bool
+    /// 할 일 체크는 원(웹 TodoCard `rounded-full`), 설정의 켜고 끄기는 둥근 네모
+    var round = false
+    /// 남이 끝낸 내 할 일 — 확인 전이라 "한 번 더 눌러야 하는 칸"으로 빈 칸을 초록으로 그린다
+    var awaiting = false
+    /// 체크 표시를 그린 정도. **이 칸에서 방금 끝냈을 때만** 0에서 그린다 —
+    /// 이미 끝난 카드가 화면에 올라올 때마다 그리면 보드를 열 때마다 완료 목록이 번쩍인다
+    @State private var drawn: CGFloat
+
+    init(checked: Bool, round: Bool = false, awaiting: Bool = false) {
+        self.checked = checked
+        self.round = round
+        self.awaiting = awaiting
+        _drawn = State(initialValue: checked ? 1 : 0)
+    }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(checked ? tk.accent : tk.surface)
+        let shape = RoundedRectangle(cornerRadius: round ? 10 : 6, style: .continuous)
+        let filled = checked && !awaiting
+        shape
+            .fill(awaiting ? tk.successSoft : filled ? tk.accent : tk.surface)
             .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(checked ? tk.accent : tk.hairlineStrong, lineWidth: 1)
+                shape.strokeBorder(awaiting ? tk.success : filled ? tk.accent : tk.hairlineStrong, lineWidth: round ? 1.5 : 1)
             )
             .overlay {
-                if checked {
+                if filled {
                     // 웹 path "M2.5 6.2 4.8 8.5 9.5 3.8" (12×12 상자)
                     CheckMark()
+                        .trim(from: 0, to: drawn)
                         .stroke(tk.accentInk, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                         .frame(width: 12, height: 12)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
             .frame(width: 20, height: 20)
+            .animation(.easeOut(duration: 0.15), value: filled)
+            .onChange(of: checked) { _, now in
+                guard now, !reduce else { drawn = now ? 1 : 0; return }
+                drawn = 0
+                withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.22)) { drawn = 1 }
+            }
     }
 }
 
@@ -154,26 +251,28 @@ struct TLButtonStyle: ButtonStyle {
     var fill = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let (bg, fg, border): (Color, Color, Color?) = switch variant {
-        case .primary: (tk.accent, tk.accentInk, nil)
-        case .outline: (tk.surface, tk.ink, tk.hairlineStrong)
-        case .danger: (tk.danger, tk.dangerInk, nil)
+        /*
+          모양은 전부 알약이다(웹 Button `rounded-full`). 주 버튼은 검정 알약 + 옅은 그림자,
+          보조(outline)는 테두리 대신 연회색 알약 — 흰 카드 위에서 테두리 버튼은 카드 경계와 선이 두 겹으로 보였다.
+          이름은 호출부를 건드리지 않으려고 그대로 둔다.
+        */
+        let (bg, fg): (Color, Color) = switch variant {
+        case .primary: (tk.accent, tk.accentInk)
+        case .outline: (tk.accentSoft, tk.ink)
+        case .danger: (tk.danger, tk.dangerInk)
         }
-        let radius: CGFloat = size == .sm ? 8 : 12
         configuration.label
             .font(.tl(size == .sm ? 13 : 15, .medium))
             .foregroundStyle(fg)
-            .padding(.horizontal, size == .sm ? 14 : 16)
+            .padding(.horizontal, size == .sm ? 16 : 20)
             .frame(maxWidth: fill ? .infinity : nil, minHeight: size == .sm ? 40 : 48)
-            .background(bg, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay {
-                if let border {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(border, lineWidth: 1)
-                }
-            }
+            .background(bg, in: Capsule())
+            .shadow(color: variant == .primary && !tk.isDark ? .black.opacity(0.08) : .clear, radius: 6, y: 3)
             .opacity(enabled ? 1 : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .opacity(configuration.isPressed && variant == .primary ? 0.85 : 1)
+            // 눌림은 빠르게 — 손가락이 닿은 순간 대답해야 눌렸다고 믿는다
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
     }
 }
 
@@ -188,11 +287,11 @@ struct TLField: ViewModifier {
         content
             .font(.tl(16))
             .foregroundStyle(tk.ink)
-            .padding(.leading, 14)
+            .padding(.leading, 16)
             .padding(.trailing, trailingInset)
             .frame(minHeight: height)
-            .background(tk.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tk.hairline, lineWidth: 1))
+            // 테두리 없는 연회색 칸(웹 Input `bg-canvas-soft rounded-2xl`) — 흰 카드 위에서 테두리 칸은 카드 경계와 선이 겹쳤다
+            .background(tk.canvasSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -490,9 +589,11 @@ struct Toast: View {
 
     var body: some View {
         if let message {
-            Text(message).font(.tl(14, .medium)).foregroundStyle(tk.ink)
-                .padding(.horizontal, 16).frame(minHeight: 48)
-                .glassCard(radius: 14)
+            // 검정 알약(웹 sonner — 어두운 테마에선 accent가 뒤집혀 흰 알약). 엄지가 있는 화면 아래에서 올라온다
+            Text(message).font(.tl(14, .medium)).foregroundStyle(tk.accentInk)
+                .padding(.horizontal, 18).frame(minHeight: 44)
+                .background(tk.accent, in: Capsule())
+                .shadow(color: .black.opacity(tk.isDark ? 0 : 0.12), radius: 16, y: 8)
                 .padding(.horizontal, 16).padding(.bottom, 24)
                 .transition(.opacity)
                 .task(id: message) {

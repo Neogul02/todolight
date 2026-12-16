@@ -28,6 +28,7 @@ struct BoardView: View {
     @State private var handoffTodo: Todo?
     @State private var givingTodo: Todo?
     @State private var menuOpen = false
+    @State private var searchOpen = false
     /// 보드 · 달력 · 가계부는 라우트가 아니라 한 화면의 패널이다(웹 ViewPager) — 바꿔도 상태가 남는다
     @State private var pane: AppPane = .board
     @State private var paneWidth: CGFloat = 0
@@ -107,6 +108,7 @@ struct BoardView: View {
                 TabBar(pane: pane, onSelect: show, me: store.me, showCalendar: store.showCalendar || pane == .calendar,
                        showLedger: store.showLedger || pane == .ledger,
                        hasInvites: !invites.isEmpty,
+                       onSearch: { searchOpen = true },
                        onProfile: { menuOpen = true })
             }
             // 키보드가 올라와도 탭바는 화면 밑에 남는다(키보드 뒤로 숨는다). 따라 올라오면
@@ -152,6 +154,10 @@ struct BoardView: View {
             GiveSheet(todo: todo, candidates: store.members.filter { $0.userId != todo.ownerId }) {
                 store.give(todo, to: $0, note: $1)
             }
+        }
+        // 할 일 검색 — 끝낸 일까지 제목·메모에서 찾는다. 조직을 바꾸면 BoardView가 새로 그려져 검색도 처음부터다
+        .sheet(isPresented: $searchOpen) {
+            SearchSheet(store: store)
         }
         .sheet(isPresented: $menuOpen) {
             ProfileSheet(me: store.me, org: org, orgs: orgs, invites: invites, onRespond: { inv, accept in
@@ -259,16 +265,21 @@ struct BoardView: View {
     /// 토스트 — 웹 sonner 자리. 시맨틱 토큰으로 칠한다(richColors의 흰 박스는 어두운 테마에서 튄다).
     @ViewBuilder private var banner: some View {
         if let b = store.banner {
-            HStack {
-                Text(b.message).font(.tl(14, .medium)).foregroundStyle(tk.ink)
-                Spacer()
+            // 검정 알약 — 탭바 바로 위, 엄지가 있는 자리라 「실행취소」를 누르러 손을 옮길 필요가 없다(웹 sonner와 같다)
+            HStack(spacing: 10) {
+                Text(b.message).font(.tl(14, .medium)).foregroundStyle(tk.accentInk).lineLimit(2)
                 if let undo = b.undo {
-                    Button(tr("실행취소", "Undo", "元に戻す", "撤销")) { undo() }.font(.tl(14, .semibold)).foregroundStyle(tk.accent)
+                    Button(tr("실행취소", "Undo", "元に戻す", "撤销")) { undo() }
+                        .font(.tl(13, .semibold)).foregroundStyle(tk.accent)
+                        .padding(.horizontal, 12).frame(height: 32)
+                        .background(tk.accentInk, in: Capsule())
+                        .buttonStyle(PressScale(scale: 0.95))
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 48)
-            .glassCard(radius: 14)
+            .padding(.leading, 18).padding(.trailing, b.undo == nil ? 18 : 6)
+            .frame(minHeight: 44)
+            .background(tk.accent, in: Capsule())
+            .shadow(color: .black.opacity(tk.isDark ? 0 : 0.12), radius: 16, y: 8)
             .padding(.horizontal, 16)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: b.id) {
@@ -328,6 +339,7 @@ private struct TabBar: View {
     let showCalendar: Bool
     let showLedger: Bool
     let hasInvites: Bool
+    let onSearch: () -> Void
     let onProfile: () -> Void
 
     var body: some View {
@@ -336,6 +348,18 @@ private struct TabBar: View {
             if showCalendar { item(.calendar, tr("달력", "Calendar", "カレンダー", "日历"), icon: "calendar") }
             if showLedger { item(.ledger, tr("가계부", "Ledger", "支出", "支出"), icon: "wonsign.circle") }
             Rectangle().fill(tk.hairlineStrong).frame(width: 1, height: 28).padding(.horizontal, 2)
+            // 검색도 프로필처럼 **시트를 연다** — 그래서 구분선 오른쪽, 프로필 옆이다. 활성 판도 붙지 않는다
+            Button(action: onSearch) {
+                VStack(spacing: 2) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 19)).frame(height: 22)
+                    Text(tr("검색", "Search", "検索", "搜索")).font(.tl(10, .medium))
+                }
+                .foregroundStyle(tk.inkMuted)
+                .frame(width: 64)
+                .padding(.vertical, 6)
+            }
+            .buttonStyle(PressScale(scale: 0.92))
+            .accessibilityLabel(tr("검색", "Search", "検索", "搜索"))
             Button(action: onProfile) {
                 VStack(spacing: 2) {
                     AvatarView(member: me, size: 24).frame(height: 22)
@@ -371,9 +395,9 @@ private struct TabBar: View {
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.system(size: 19)).frame(height: 22)
-                Text(label).font(.tl(10, .medium))
+                Text(label).font(.tl(10, on ? .semibold : .medium))
             }
-            .foregroundStyle(on ? tk.accent : tk.inkMuted)
+            .foregroundStyle(on ? tk.ink : tk.inkMuted)
             .frame(width: 64)
             .padding(.vertical, 6)
             .background {

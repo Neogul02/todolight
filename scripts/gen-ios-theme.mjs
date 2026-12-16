@@ -48,6 +48,21 @@ function themeTokens(theme) {
   return merged;
 }
 
+/*
+  시간대 빛 — 아침·저녁에 위쪽 빛(canvas-tint-a/b)만 갈아 끼운다(낮은 테마 기본값 그대로).
+  밝은 테마는 html:root[data-daypart='…'], 어두운 테마는 그 위에 [data-theme='ink-dark']가 붙은 블록이 덮는다.
+*/
+const DAYPARTS = ['morning', 'evening'];
+function daypartTints(theme, daypart) {
+  const merged = { ...themeTokens(theme) };
+  for (const { selectors, decls } of blocks()) {
+    const generic = selectors.includes(`html:root[data-daypart='${daypart}']`);
+    const own = selectors.includes(`html:root[data-theme='${theme}'][data-daypart='${daypart}']`);
+    if (generic || own) Object.assign(merged, decls);
+  }
+  return { a: merged['canvas-tint-a'], b: merged['canvas-tint-b'] };
+}
+
 function rgba(value, where) {
   let m = /^#([0-9a-f]{6})$/i.exec(value);
   if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255, 1]; }
@@ -68,6 +83,7 @@ import SwiftUI
 
 struct ThemeTokens: Sendable {
 ${TOKENS.map(t => `    let ${camel(t)}: Color`).join('\n')}
+${DAYPARTS.map(d => `    let ${d}TintA: Color\n    let ${d}TintB: Color`).join('\n')}
     let isDark: Bool
 }
 
@@ -84,6 +100,11 @@ for (const theme of THEMES) {
     if (!(t in tk)) throw new Error(`${theme}: 토큰 --${t} 없음`);
     return `                ${camel(t)}: ${swiftColor(rgba(tk[t], `${theme} --${t}`))}`;
   }).join(',\n');
+  for (const d of DAYPARTS) {
+    const { a, b } = daypartTints(theme, d);
+    swift += `,\n                ${d}TintA: ${swiftColor(rgba(a, `${theme} ${d} a`))}`;
+    swift += `,\n                ${d}TintB: ${swiftColor(rgba(b, `${theme} ${d} b`))}`;
+  }
   swift += `,\n                isDark: ${DARK.includes(theme)}\n            )\n`;
 }
 swift += `        }
