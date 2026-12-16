@@ -1,10 +1,12 @@
+**English** | [한국어](README.ko.md)
+
 # todolight
 
-가볍게, 간단하게, 빠르게 — 팀의 할 일과 일정을 한 화면에서 보는 조직 투두.
+Light, simple, fast — a shared to-do board that shows your team's tasks and schedule on one screen.
 
-- **보드** — 팀원마다 한 줄. 좌우로 밀어 서로의 할 일을 본다.
-- **부탁하고 대신 처리하기** — 남의 목록에 할 일을 넣고, 대신 끝내면 메모를 남긴다.
-- **달력** — 마감과 조직 일정을 한 달에 모아 본다.
-- **실시간** — 누가 체크하면 모두의 화면이 바로 바뀐다.
+- **Board** — one column per teammate. Swipe left and right to see each other's to-dos.
+- **Ask and handle for others** — add a to-do to someone else's list, or finish one for them and leave a note.
+- **Calendar** — deadlines and team events together in a monthly view.
+- **Real-time** — when someone checks a box, everyone's screen updates instantly.
 
-웹: <https://todolight.vercel.app> · iOS 앱 준비 중
+Web: <https://todolight.vercel.app> · iOS app coming soon
