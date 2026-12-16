@@ -113,7 +113,7 @@
     "nameLabel": "チーム名",
     "namePlaceholder": "例）マーケティングチーム",
     "submitButton": "作成",
-    "limitReached": "無料プランで参加できるチームは{limit}つまでです。todolightアプリでProにするか、使っていないチームを抜けると新しく作れます。"
+    "limitReached": "参加できるチームは{limit}つまでです。使っていないチームを抜けると新しく作れます。"
   },
   "handoff": {
     "title": "代わりに対応",
@@ -255,8 +255,8 @@
     "inviteNoEmailNotice": "招待メールは送られません。まだ登録していない人には、直接知らせてください。",
     "inviteUnregisteredHint": "まだ登録していません",
     "inviteShare": "知らせる",
-    "seatsFullOwner": "無料のチームは{limit}人までです。ProはiOSアプリの設定から始められます。",
-    "seatsFull": "無料のチームは{limit}人までです。オーナーがProを使うと、さらに招待できます。",
+    "seatsFullOwner": "チームは{limit}人までです。",
+    "seatsFull": "チームは{limit}人までです。",
     "inviteShareMessage": "{org}に招待しました。\n{email} で登録すると招待が表示されます。\n{url}"
   },
   "landing": {
@@ -342,9 +342,9 @@
     "cannotInviteSelf": "自分を招待することはできません。",
     "alreadyMember": "すでにチームのメンバーです。",
     "inviteAlreadySent": "すでに招待を送っています。",
-    "seatLimitOwner": "無料のチームは{limit}人までです。Proにするとさらに招待できます。",
-    "seatLimit": "無料のチームは{limit}人までです。オーナーがProを使うと、さらに招待できます。",
-    "orgLimit": "無料プランで参加できるチームは{limit}つまでです。Proにするか、使っていないチームを抜けてください。",
+    "seatLimitOwner": "チームは{limit}人までです。",
+    "seatLimit": "チームは{limit}人までです。",
+    "orgLimit": "参加できるチームは{limit}つまでです。使っていないチームを抜けてください。",
     "purchaseNotVerified": "購入を確認できませんでした。しばらくしてからもう一度お試しください。",
     "noEmailForInvite": "メールアドレスの情報がないため、招待を処理できません。",
     "inviteNotFound": "招待が見つかりません。",
