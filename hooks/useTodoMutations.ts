@@ -19,6 +19,7 @@ import { joinTodo, leaveTodo } from '@/app/actions/todo-participants';
 import { clearTodoPending, markTodoPending } from '@/lib/pending-todos';
 import { showMsg, showUndo } from '@/lib/toast';
 import { boardKeys } from './useOrgBoard';
+import { pulseGlow } from '@/lib/glow';
 import type { Todo, TodoStatus } from '@/types/db';
 
 /**
@@ -126,6 +127,8 @@ export function useTodoMutations(orgId: string | null) {
     },
     onMutate: async input => {
       const done = input.next === 'done';
+      // 끝낸 순간 화면 위쪽 빛이 한 번 밝아진다 — 낙관적 반영과 같은 박자여야 한다
+      if (done) pulseGlow();
       markTodoPending(input.todo.id);
       return {
         snapshot: await patch(todos =>
@@ -174,6 +177,7 @@ export function useTodoMutations(orgId: string | null) {
       return res.data;
     },
     onMutate: async input => {
+      pulseGlow();
       markTodoPending(input.todo.id);
       return { snapshot: await patch(todos => [input.todo, ...todos]) };
     },

@@ -132,7 +132,7 @@ export function SearchSheet({
           // 스피너 대신 결과와 같은 모양의 스켈레톤(CLAUDE.md 「로딩 표시」)
           <ul className="flex flex-col gap-2" aria-busy>
             {[0, 1, 2, 3].map(i => (
-              <li key={i} className="h-[60px] animate-pulse rounded-xl bg-surface-alt" />
+              <li key={i} className="h-[60px] animate-pulse rounded-2xl bg-surface-alt" />
             ))}
           </ul>
         ) : hits.length === 0 ? (
@@ -145,7 +145,7 @@ export function SearchSheet({
                 const done = hit.status === 'done';
                 const notes = hit.notes ?? [];
                 return (
-                  <li key={hit.id} className="rounded-xl border border-hairline bg-surface">
+                  <li key={hit.id} className="rounded-2xl bg-surface-alt">
                     <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : hit.id)}
