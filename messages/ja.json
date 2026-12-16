@@ -143,6 +143,9 @@
       "markUndone": "完了を取り消す",
       "requestedBy": "{name}さんの依頼",
       "handledByOther": "{name}さんが代わりに対応",
+      "acknowledge": "確認しました — 下へ移す",
+      "awaitingAck": "{name}さんが代わりに完了しました",
+      "awaitingAckHint": "チェックすると下へ移ります",
       "notesCount": "メモ {count}",
       "deleteAria": "タスクを削除",
       "edit": "編集",
@@ -393,7 +396,8 @@
     "giveSameOwner": "すでにその人のタスクです。",
     "cannotEditTodo": "自分のタスクか、作成者、オーナー・管理者だけが編集できます。",
     "handoffNoteRequired": "他の人のタスクは、メモを添えて代わりに対応してください。",
-    "alreadyDone": "すでに完了したタスクです。"
+    "alreadyDone": "すでに完了したタスクです。",
+    "onlyOwnerCanAcknowledge": "自分のタスクだけ確認できます。"
   },
   "legal": {
     "backHome": "ホームへ",

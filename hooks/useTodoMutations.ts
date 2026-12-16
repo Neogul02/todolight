@@ -8,6 +8,7 @@ import {
   deleteTodo,
   deleteTodoNote,
   giveTodo,
+  acknowledgeHandled,
   handleForMember,
   reorderTodo,
   restoreTodo,
@@ -137,6 +138,8 @@ export function useTodoMutations(orgId: string | null) {
                   // 서버가 채우는 값과 같은 규칙으로 미리 채워야 "대신 처리" 배지가 깜빡이지 않는다
                   handled_by: done ? input.actorId : null,
                   completed_at: done ? new Date().toISOString() : null,
+                  // DB 트리거와 같은 규칙 — 완료가 바뀌면 "주인 확인"도 처음으로
+                  owner_seen_at: null,
                 }
               : t
           )
@@ -342,6 +345,7 @@ export function useTodoMutations(orgId: string | null) {
                   status: 'done' as const,
                   handled_by: input.actorId,
                   completed_at: new Date().toISOString(),
+                  owner_seen_at: null,
                 }
               : t
           )
@@ -354,6 +358,29 @@ export function useTodoMutations(orgId: string | null) {
       clearTodoPending(input.todo.id);
       resyncNow();
     },
+  });
+
+  /**
+   * 남이 끝낸 내 할 일 확인 — 맨 위 고정을 풀고 완료 구역으로 내린다.
+   * 체크처럼 누르는 동작이라 체크와 같이 낙관적으로 내린다.
+   */
+  const acknowledge = useMutation({
+    mutationFn: async (todo: Todo) => {
+      const res = await acknowledgeHandled(todo.id);
+      if (!res.success) throw new Error(res.error);
+      return res.data;
+    },
+    onMutate: async todo => {
+      markTodoPending(todo.id);
+      const seenAt = new Date().toISOString();
+      return {
+        snapshot: await patch(todos =>
+          todos.map(t => (t.id === todo.id ? { ...t, owner_seen_at: seenAt } : t))
+        ),
+      };
+    },
+    onError: (error: Error, _todo, context) => rollback(context?.snapshot, error),
+    onSettled: (_data, _error, todo) => settle(todo.id),
   });
 
   // 메모는 작성자 이름·아바타 조인이 필요해서 낙관적으로 그리지 않고 서버 결과를 기다린다.
@@ -460,6 +487,7 @@ export function useTodoMutations(orgId: string | null) {
     reorder,
     give,
     handOff,
+    acknowledge,
     addNote,
     editNote,
     deleteNote,

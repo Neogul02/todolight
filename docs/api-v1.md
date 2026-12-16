@@ -90,6 +90,7 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
 | `todos/updateNote` | `{ noteId, content }` | `TodoNote` |
 | `todos/deleteNote` | `{ noteId }` | `null` |
 | `todos/handleForMember` | `{ todoId, note }` | `{ todo: Todo; note: TodoNote }` |
+| `todos/acknowledge` | `{ todoId }` | `Todo` — 남이 끝낸 내 할 일 확인(주인만). 확인할 거리가 아니면 그대로 돌려준다 |
 | `todos/give` | `{ todoId, toUserId, note? }` | `{ todo: Todo; note: TodoNote \| null }` |
 | `todos/join` | `{ todoId }` | `null` |
 | `todos/leave` | `{ todoId }` | `null` |
