@@ -7,6 +7,7 @@ import { notify, orgMemberIds } from '@/lib/push';
 import { requireAuth, wrap } from './_base';
 import { assertMembers, requireMembership } from '@/lib/guards';
 import { type ActionT, getActionT } from '@/lib/server-i18n';
+import { type FrequentTodo, FREQUENT_WINDOW_DAYS, groupFrequentTodos } from '@/lib/frequent-todos';
 import type { ApiResponse } from '@/types/api';
 import type { MemberRole, Todo, TodoNote, TodoStatus } from '@/types/db';
 import { isAwaitingOwner } from '@/lib/todo-ack';
@@ -684,5 +685,190 @@ export async function deleteTodoNote(noteId: string): Promise<ApiResponse<null>>
     const { error } = await getSupabaseAdmin().from('todo_notes').delete().eq('id', noteId);
     if (error) throw new Error(error.message);
     return null;
+  });
+}
+
+/** 검색 결과 한 번에 돌려주는 최대 개수 — 더 넓히려면 검색어를 좁히는 게 맞다 */
+const SEARCH_LIMIT = 50;
+
+/** 검색 결과 한 줄. `notes`에는 그 할 일의 메모가 전부(작성자 이름 없이) 실린다 */
+export type TodoSearchHit = Todo & {
+  /** 제목이 아니라 메모에서 걸렸으면 그 메모(가장 최근 것 하나) */
+  matched_note: Pick<TodoNote, 'id' | 'author_id' | 'content' | 'created_at'> | null;
+};
+
+/**
+ * `ilike` 패턴의 와일드카드를 글자 그대로 찾게 바꾼다.
+ * 안 바꾸면 "100%"를 찾았는데 "100"으로 시작하는 모든 것이 걸린다.
+ */
+function escapeLike(raw: string): string {
+  return raw.replace(/[\\%_]/g, c => `\\${c}`);
+}
+
+/**
+ * 조직의 할 일 검색 — **완료한 것까지** 제목과 메모에서 찾는다.
+ *
+ * 보드 조회(`fetchOrgTodos`)는 완료를 주인별 최근 20개만 받아 오므로 클라이언트 캐시를
+ * 거르는 걸로는 "예전에 누가 했던 일"을 못 찾는다. 그래서 서버에서 직접 찾는다.
+ *
+ * - `.or()`에 검색어를 넣지 않는다 — PostgREST 필터 문법(쉼표·괄호)이 사용자 입력과
+ *   섞이면 쿼리가 깨진다. 제목과 메모를 **따로** 찾아 합친다.
+ * - 메모 검색은 `todos!inner`로 조직·삭제 여부를 같이 거른다(메모에는 org_id가 없다).
+ * - `ownerId`로 사람을 좁힐 수 있고, 그때는 검색어 없이도 그 사람의 최근 할 일을 준다
+ *   ("내가 예전에 뭐 했지"를 훑는 경로).
+ * - 최근에 바뀐 순(`updated_at desc`) — `todos_org_updated_idx`가 그대로 받는다.
+ */
+export async function searchTodos(input: {
+  orgId: string;
+  query?: string;
+  ownerId?: string | null;
+}): Promise<ApiResponse<TodoSearchHit[]>> {
+  return wrap(async () => {
+    const user = await requireAuth();
+    const t = await getActionT();
+    const parsed = z
+      .object({
+        orgId: idSchema(t),
+        query: z.string().trim().max(100).optional(),
+        ownerId: idSchema(t).nullable().optional(),
+      })
+      .parse(input);
+    const query = parsed.query ?? '';
+    const ownerId = parsed.ownerId ?? null;
+
+    await requireMembership(parsed.orgId, user.id);
+    // 검색어도 사람도 없으면 "전부"라는 뜻인데, 그건 보드가 이미 보여 준다
+    if (!query && !ownerId) return [];
+
+    const db = getSupabaseAdmin();
+    const pattern = `%${escapeLike(query)}%`;
+
+    let titleQ = db
+      .from('todos')
+      .select(TODO_COLUMNS)
+      .eq('org_id', parsed.orgId)
+      .is('deleted_at', null);
+    if (query) titleQ = titleQ.ilike('title', pattern);
+    if (ownerId) titleQ = titleQ.eq('owner_id', ownerId);
+
+    let noteQ = query
+      ? db
+          .from('todo_notes')
+          .select(
+            'id, todo_id, author_id, content, created_at, todos!inner(org_id, owner_id, deleted_at)'
+          )
+          .eq('todos.org_id', parsed.orgId)
+          .is('todos.deleted_at', null)
+          .ilike('content', pattern)
+      : null;
+    if (noteQ && ownerId) noteQ = noteQ.eq('todos.owner_id', ownerId);
+
+    const [titleRes, noteRes] = await Promise.all([
+      titleQ.order('updated_at', { ascending: false }).limit(SEARCH_LIMIT),
+      noteQ
+        ? noteQ.order('created_at', { ascending: false }).limit(SEARCH_LIMIT)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (titleRes.error) throw new Error(titleRes.error.message);
+    if (noteRes.error) throw new Error(noteRes.error.message);
+
+    const byId = new Map<string, TodoSearchHit>();
+    (titleRes.data as Todo[]).forEach(todo => byId.set(todo.id, { ...todo, matched_note: null }));
+
+    // 메모에서 걸린 할 일 — 최근 메모 순이라 할 일마다 처음 만난 메모가 가장 최근 것이다
+    const noteByTodo = new Map<string, TodoSearchHit['matched_note']>();
+    (
+      (noteRes.data ?? []) as unknown as {
+        id: string;
+        todo_id: string;
+        author_id: string;
+        content: string;
+        created_at: string;
+      }[]
+    ).forEach(n => {
+      if (noteByTodo.has(n.todo_id)) return;
+      noteByTodo.set(n.todo_id, {
+        id: n.id,
+        author_id: n.author_id,
+        content: n.content,
+        created_at: n.created_at,
+      });
+    });
+
+    const missing = [...noteByTodo.keys()].filter(id => !byId.has(id));
+    if (missing.length > 0) {
+      const { data, error } = await db
+        .from('todos')
+        .select(TODO_COLUMNS)
+        .in('id', missing)
+        .is('deleted_at', null);
+      if (error) throw new Error(error.message);
+      (data as Todo[]).forEach(todo => byId.set(todo.id, { ...todo, matched_note: null }));
+    }
+    // 제목으로도 걸린 할 일에는 메모를 안 붙인다 — 제목이 이미 답이다
+    noteByTodo.forEach((note, todoId) => {
+      const hit = byId.get(todoId);
+      if (hit && !(query && hit.title.toLowerCase().includes(query.toLowerCase()))) {
+        hit.matched_note = note;
+      }
+    });
+
+    const hits = [...byId.values()]
+      .sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0))
+      .slice(0, SEARCH_LIMIT);
+    if (hits.length === 0) return hits;
+
+    /*
+      결과를 누르면 메모가 펼쳐진다 — "그때 어떻게 했더라"의 답은 대개 메모에 있다.
+      결과가 50개로 묶여 있어 메모도 그만큼만 읽는다. 작성자 이름은 클라이언트가 멤버
+      목록으로 붙인다(나간 사람은 "알 수 없음"으로 떨어진다).
+    */
+    const { data: notes, error: notesError } = await db
+      .from('todo_notes')
+      .select('id, todo_id, author_id, content, created_at')
+      .in(
+        'todo_id',
+        hits.map(h => h.id)
+      )
+      .order('created_at', { ascending: true });
+    if (notesError) throw new Error(notesError.message);
+    const notesByTodo = new Map<string, TodoNote[]>();
+    (notes as TodoNote[]).forEach(n => {
+      const list = notesByTodo.get(n.todo_id) ?? [];
+      list.push(n);
+      notesByTodo.set(n.todo_id, list);
+    });
+    return hits.map(h => ({ ...h, notes: notesByTodo.get(h.id) ?? [] }));
+  });
+}
+
+/**
+ * 사람별 자주 하는 일 — 최근 90일 동안 같은 제목으로 3번 이상 **끝낸** 일.
+ *
+ * 컬럼 추가 칸에 추천으로 뜬다. 조직 단위로 한 번에 답한다 — 컬럼마다 부르면 멤버 수만큼
+ * 요청이 나간다. 묶는 규칙은 `lib/frequent-todos.ts`(비슷한 말은 묶지 않는다).
+ * 끝낸 시각 순으로 읽어 오고 상한을 둔다 — 90일 동안 한 조직이 끝내는 일은 많아야 몇백 건이다.
+ */
+export async function fetchFrequentTodos(
+  orgId: string
+): Promise<ApiResponse<Record<string, FrequentTodo[]>>> {
+  return wrap(async () => {
+    const user = await requireAuth();
+    const t = await getActionT();
+    const parsedOrg = idSchema(t).parse(orgId);
+    await requireMembership(parsedOrg, user.id);
+
+    const since = new Date(Date.now() - FREQUENT_WINDOW_DAYS * 86_400_000).toISOString();
+    const { data, error } = await getSupabaseAdmin()
+      .from('todos')
+      .select('owner_id, title')
+      .eq('org_id', parsedOrg)
+      .eq('status', 'done')
+      .is('deleted_at', null)
+      .gte('completed_at', since)
+      .order('completed_at', { ascending: false })
+      .limit(2000);
+    if (error) throw new Error(error.message);
+    return groupFrequentTodos(data ?? []);
   });
 }

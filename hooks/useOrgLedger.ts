@@ -7,10 +7,10 @@ import { getRealtimeClient } from '@/lib/supabase-realtime';
 import {
   createLedgerEntry,
   deleteLedgerEntry,
-  fetchLedgerEntries,
   restoreLedgerEntry,
 } from '@/app/actions/ledger';
 import { showMsg, showUndo } from '@/lib/toast';
+import { reads } from '@/lib/api-read';
 import type { LedgerEntry } from '@/types/db';
 
 export const ledgerKeys = {
@@ -24,7 +24,7 @@ export function useLedgerEntries(orgId: string | null, month: string) {
     queryKey: ledgerKeys.month(orgId ?? '', month),
     enabled: !!orgId,
     queryFn: async (): Promise<LedgerEntry[]> => {
-      const res = await fetchLedgerEntries(orgId!, month);
+      const res = await reads.ledger(orgId!, month);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },

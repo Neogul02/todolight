@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { fetchMyOrgs } from '@/app/actions/orgs';
@@ -5,6 +6,7 @@ import { fetchMyProfile } from '@/app/actions/profile';
 import { getAuthUser } from '@/app/actions/_base';
 import AppShell from './AppShell';
 import AppShellSkeleton from './AppShellSkeleton';
+import { BOARD_CACHE_COOKIE } from '@/lib/board-cache';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // getAuthUser()는 쿠키의 JWT를 로컬 검증만 한다 — 네트워크 왕복이 없어 이 정도는 막아도 된다.
@@ -16,6 +18,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     겹치면 앱 진입 첫 화면이 1~2초 통째로 흰 화면이었다. 이 부분만 Suspense로 감싸서
     헤더·보드 스켈레톤을 먼저 그리고, 데이터가 도착하면 그 자리에서 실제 화면으로 바뀐다.
   */
+  /*
+    이 브라우저에 마지막 보드가 있으면(lib/board-cache.ts) **서버는 데이터를 기다리지 않는다.**
+    셸을 바로 보내고, 클라이언트가 캐시로 먼저 그린 뒤 새로 읽는다. 기다리면 잠든 서버와 DB
+    왕복이 그대로 첫 화면 대기가 된다. 캐시가 없는 첫 방문만 지금처럼 서버에서 읽어 온다.
+  */
+  if ((await cookies()).get(BOARD_CACHE_COOKIE)?.value === user.id) {
+    return (
+      <Suspense fallback={<AppShellSkeleton />}>
+        <AppShell userId={user.id} email={user.email} orgs={null} profile={null}>
+          {children}
+        </AppShell>
+      </Suspense>
+    );
+  }
+
   return (
     <Suspense fallback={<AppShellSkeleton />}>
       <AppShellData userId={user.id} email={user.email}>

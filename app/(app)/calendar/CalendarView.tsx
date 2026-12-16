@@ -373,7 +373,7 @@ export function CalendarView({
           type="button"
           onClick={() => shift(-1)}
           aria-label={t('prevMonth')}
-          className="grid size-10 place-items-center rounded-xl text-[18px] text-ink-muted active:bg-canvas-soft"
+          className="grid size-10 place-items-center rounded-full text-[18px] text-ink-muted active:bg-canvas-soft"
         >
           ‹
         </button>
@@ -395,7 +395,7 @@ export function CalendarView({
           type="button"
           onClick={() => shift(1)}
           aria-label={t('nextMonth')}
-          className="grid size-10 place-items-center rounded-xl text-[18px] text-ink-muted active:bg-canvas-soft"
+          className="grid size-10 place-items-center rounded-full text-[18px] text-ink-muted active:bg-canvas-soft"
         >
           ›
         </button>
@@ -476,7 +476,7 @@ export function CalendarView({
                   남고 나머지 날은 빈칸이 된다(기간 일정이 중간중간 끊겨 보인다).
                   세로로 넘치는 건 칸이 납작해질 때의 문제인데, 그건 점 모드로 따로 해결한다.
                 */
-                    'flex min-h-0 flex-col items-stretch gap-1 rounded-xl pt-1.5 pb-1 transition-colors sm:aspect-[6/7]',
+                    'flex min-h-0 flex-col items-stretch gap-1 rounded-2xl pt-1.5 pb-1 transition-colors sm:aspect-[6/7]',
                     isSelected ? 'bg-accent-soft' : 'active:bg-canvas-soft'
                   )}
                 >
@@ -735,7 +735,7 @@ export function CalendarView({
                       <button
                         type="button"
                         onClick={() => openEvent(e)}
-                        className="flex w-full items-center gap-2.5 rounded-xl border border-hairline bg-surface px-3 py-2.5 text-left transition-colors active:bg-canvas-soft"
+                        className="flex w-full items-center gap-2.5 rounded-2xl bg-surface px-3.5 py-3 shadow-level-1 text-left transition-colors active:bg-canvas-soft"
                       >
                         <span
                           className="h-8 w-1 shrink-0 rounded-full"
@@ -821,7 +821,7 @@ function TodoRow({
   const t = useTranslations('board');
   const done = todo.status === 'done';
   return (
-    <li className="flex items-center gap-2.5 rounded-xl border border-hairline bg-surface px-3 py-2.5">
+    <li className="flex items-center gap-2.5 rounded-2xl bg-surface px-3.5 py-3 shadow-level-1">
       <button
         type="button"
         onClick={onToggle}

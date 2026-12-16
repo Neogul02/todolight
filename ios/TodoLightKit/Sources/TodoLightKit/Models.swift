@@ -104,6 +104,22 @@ public struct TodoNote: Codable, Sendable, Identifiable {
     public let authorName: String?
     public let authorColor: String?
     public let authorAvatarUrl: String?
+
+    /// 앱이 응답을 기다리지 않고 메모를 먼저 그릴 때(서버 id를 받기 전의 임시 메모)
+    public init(id: String, todoId: String, authorId: String, content: String, createdAt: Date,
+                authorName: String?, authorColor: String?, authorAvatarUrl: String?) {
+        self.id = id
+        self.todoId = todoId
+        self.authorId = authorId
+        self.content = content
+        self.createdAt = createdAt
+        self.authorName = authorName
+        self.authorColor = authorColor
+        self.authorAvatarUrl = authorAvatarUrl
+    }
+
+    /// 서버 id를 아직 못 받은 메모 — 고치거나 지울 대상이 없다(곧 진짜 행으로 바뀐다)
+    public var isPending: Bool { id.hasPrefix("pending-") }
 }
 
 /// **Codable**인 이유: 앱이 마지막 보드를 기기에 저장해 오프라인에서도 띄운다(쓰는 쪽은 앱 캐시뿐 — 서버로 보내지 않는다).
@@ -182,6 +198,20 @@ public struct BoardPayload: Decodable, Sendable {
     /// 주인 id → 그 사람이 완료한 할 일의 **총** 개수(상한과 무관한 전체).
     /// 화면은 여기서 실제로 받은 개수를 빼서 "이보다 오래된 것이 몇 개 더 있는지"를 말한다.
     public let doneTotals: [String: Int]
+}
+
+/// `bootstrap`의 응답 — 앱을 열 때 필요한 것을 한 번에(`orgs/list` · `orgs/myInvites` · `profile/me`
+/// · `todos/list` · `orgs/members`). 요청 다섯 개가 잠든 서버를 여러 번 깨우던 걸 하나로 줄인다.
+public struct Bootstrap: Decodable, Sendable {
+    public let orgs: [OrganizationSummary]
+    /// `pending`만 온다
+    public let invites: [OrgInvite]
+    public let profile: Profile
+    /// 아래 `board`·`members`가 어느 조직의 것인지. 보낸 조직이 목록에 없으면 첫 조직이다. 조직이 없으면 nil
+    public let orgId: String?
+    /// 그 조직을 못 읽었으면 nil — 그 조직만 `todos/list`·`orgs/members`로 다시 읽을 것
+    public let board: BoardPayload?
+    public let members: [MemberSummary]?
 }
 
 public struct OrgEvent: Decodable, Sendable, Identifiable {

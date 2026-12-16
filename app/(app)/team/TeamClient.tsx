@@ -364,7 +364,7 @@ export default function TeamClient() {
       </div>
 
       {isManager && (
-        <Card className="p-5">
+        <Card className="p-6">
           <h2 className="text-title text-ink">{t('inviteTitle')}</h2>
           {/* 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다 */}
           {seatsFull ? (
@@ -405,14 +405,14 @@ export default function TeamClient() {
           {invites.isLoading && (
             <ul className="mt-4 flex flex-col gap-1.5">
               {[0, 1].map(i => (
-                <li key={i} className="h-11 rounded-xl bg-canvas-soft animate-pulse-soft" />
+                <li key={i} className="h-11 rounded-2xl bg-canvas-soft animate-pulse-soft" />
               ))}
             </ul>
           )}
           {(invites.data?.length ?? 0) > 0 && (
             <ul className="mt-4 flex flex-col gap-1.5">
               {invites.data!.map(inv => (
-                <li key={inv.id} className="rounded-xl bg-canvas-soft px-3 py-2">
+                <li key={inv.id} className="rounded-2xl bg-canvas-soft px-3 py-2">
                   <div className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-[14px] text-ink-secondary">
                       {inv.email}
@@ -452,7 +452,7 @@ export default function TeamClient() {
         </Card>
       )}
 
-      <Card className="p-5">
+      <Card className="p-6">
         <h2 className="text-title text-ink">{t('membersTitle')}</h2>
 
         {members.isLoading && <MemberRowsSkeleton loadingLabel={t('loadingMembers')} />}
@@ -501,7 +501,7 @@ export default function TeamClient() {
       </Card>
 
       {isManager && (
-        <Card className="p-5">
+        <Card className="p-6">
           <h2 className="text-title text-ink">{t('orgSettingsTitle')}</h2>
 
           {/* 아이콘을 누르면 고르기·지우기(EditablePhoto) — 이름 칸과 한 줄에 선다 */}
@@ -581,7 +581,7 @@ export default function TeamClient() {
             */}
             {managed.canTransfer &&
               (confirmTransfer ? (
-                <div className="rounded-xl border border-hairline bg-canvas-soft p-3">
+                <div className="rounded-2xl bg-canvas-soft p-4">
                   <p className="text-body-sm text-ink">
                     {t('transferConfirmDescription', { name: managing.display_name })}
                   </p>
@@ -611,7 +611,7 @@ export default function TeamClient() {
 
             {managed.canRemove &&
               (confirmKick && !managed.isSelf ? (
-                <div className="rounded-xl border border-hairline bg-canvas-soft p-3">
+                <div className="rounded-2xl bg-canvas-soft p-4">
                   <p className="text-body-sm text-ink">
                     {t('kickConfirmDescription', { name: managing.display_name })}
                   </p>
@@ -664,7 +664,7 @@ export default function TeamClient() {
         title={t('deleteOrgTitle')}
       >
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3 rounded-xl bg-canvas-soft p-3.5">
+          <div className="flex items-center gap-3 rounded-2xl bg-canvas-soft p-3.5">
             <OrgIcon
               name={activeOrg.name}
               imageUrl={activeOrg.image_url}

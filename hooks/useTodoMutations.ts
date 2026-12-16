@@ -20,7 +20,8 @@ import { joinTodo, leaveTodo } from '@/app/actions/todo-participants';
 import { clearTodoPending, markTodoPending } from '@/lib/pending-todos';
 import { showMsg, showUndo } from '@/lib/toast';
 import { boardKeys } from './useOrgBoard';
-import type { Todo, TodoStatus } from '@/types/db';
+import { pulseGlow } from '@/lib/glow';
+import type { MemberSummary, Todo, TodoNote, TodoStatus } from '@/types/db';
 
 /**
  * 뮤테이션이 끝난 뒤 서버 상태로 맞추는 재조회를 이만큼 미뤄 모은다.
@@ -41,6 +42,11 @@ const RESYNC_COALESCE_MS = 400;
  * 훅 안의 ref에 두면 카드마다 따로 모여 여러 장을 연달아 누를 때 하나도 안 합쳐진다.
  * 모듈 수준에 둬야 같은 조직의 모든 카드가 같은 타이머를 나눠 쓴다(lib/pending-todos.ts와 같은 이유).
  */
+/** 낙관적으로 그린 메모의 임시 id — 서버 id를 받기 전이라 고치거나 지울 수 없다 */
+export function isPendingNote(noteId: string): boolean {
+  return noteId.startsWith('pending-');
+}
+
 const scheduledResync = new Map<string, ReturnType<typeof setTimeout>>();
 
 /**
@@ -127,6 +133,8 @@ export function useTodoMutations(orgId: string | null) {
     },
     onMutate: async input => {
       const done = input.next === 'done';
+      // 끝낸 순간 화면 위쪽 빛이 한 번 밝아진다 — 낙관적 반영과 같은 박자여야 한다
+      if (done) pulseGlow();
       markTodoPending(input.todo.id);
       return {
         snapshot: await patch(todos =>
@@ -177,6 +185,7 @@ export function useTodoMutations(orgId: string | null) {
       return res.data;
     },
     onMutate: async input => {
+      pulseGlow();
       markTodoPending(input.todo.id);
       return { snapshot: await patch(todos => [input.todo, ...todos]) };
     },
@@ -383,15 +392,50 @@ export function useTodoMutations(orgId: string | null) {
     onSettled: (_data, _error, todo) => settle(todo.id),
   });
 
-  // 메모는 작성자 이름·아바타 조인이 필요해서 낙관적으로 그리지 않고 서버 결과를 기다린다.
+  /*
+    메모도 **낙관적으로** 그린다. 예전엔 작성자 이름·아바타 조인이 필요하다는 이유로 서버 응답을
+    기다렸는데, 그 셋은 이미 멤버 캐시(`boardKeys.members`)에 있다 — 보내기를 누르고 0.5~1초 뒤에야
+    메모가 뜨던 게 "버튼이 느리다"의 한 갈래였다.
+    id는 서버가 정하므로 임시 id로 그렸다가 응답이 오면 진짜 행으로 바꾼다. 그 사이 실시간으로
+    재조회가 먼저 끝나면 임시 행은 서버 목록에 덮여 저절로 사라진다(바꿀 대상이 없으면 그냥 둔다).
+  */
   const addNote = useMutation({
-    mutationFn: async (input: { todoId: string; content: string }) => {
+    mutationFn: async (input: { todoId: string; content: string; authorId: string }) => {
       const res = await addTodoNote(input.todoId, input.content);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
-    onError: (error: Error) => showMsg(error.message, 'error'),
-    onSuccess: resyncNow,
+    onMutate: async input => {
+      const tempId = `pending-${crypto.randomUUID()}`; // isPendingNote가 이 접두어를 본다
+      const me = queryClient
+        .getQueryData<MemberSummary[]>(boardKeys.members(orgId ?? ''))
+        ?.find(m => m.user_id === input.authorId);
+      const optimistic: TodoNote = {
+        id: tempId,
+        todo_id: input.todoId,
+        author_id: input.authorId,
+        content: input.content,
+        created_at: new Date().toISOString(),
+        author_name: me?.display_name,
+        author_color: me?.avatar_color ?? null,
+        author_avatar_url: me?.avatar_url ?? null,
+      };
+      const snapshot = await patch(todos =>
+        todos.map(t => (t.id === input.todoId ? { ...t, notes: [...(t.notes ?? []), optimistic] } : t))
+      );
+      return { snapshot, tempId };
+    },
+    onSuccess: (saved, input, context) => {
+      queryClient.setQueryData<Todo[]>(key, old =>
+        old?.map(t =>
+          t.id === input.todoId
+            ? { ...t, notes: t.notes?.map(n => (n.id === context?.tempId ? { ...n, ...saved } : n)) }
+            : t
+        )
+      );
+    },
+    onError: (error: Error, _input, context) => rollback(context?.snapshot, error),
+    onSettled: resyncSoon,
   });
 
   // 내용만 바뀌고 작성자·아바타는 그대로라 addNote와 달리 낙관적으로 반영할 수 있다.

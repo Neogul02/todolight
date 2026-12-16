@@ -5,11 +5,11 @@ import { useTranslations } from 'next-intl';
 import {
   createOrgEvent,
   deleteOrgEvent,
-  fetchOrgEvents,
   restoreOrgEvent,
   updateOrgEvent,
 } from '@/app/actions/events';
 import { showMsg, showUndo } from '@/lib/toast';
+import { reads } from '@/lib/api-read';
 import { eventKeys } from '@/lib/query-keys';
 import type { OrgEvent } from '@/types/db';
 
@@ -20,7 +20,7 @@ export function useOrgEvents(orgId: string | null) {
     queryKey: eventKeys.all(orgId ?? ''),
     enabled: !!orgId,
     queryFn: async (): Promise<OrgEvent[]> => {
-      const res = await fetchOrgEvents(orgId!);
+      const res = await reads.orgEvents(orgId!);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },

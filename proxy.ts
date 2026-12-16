@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { bundledJwks } from '@/lib/supabase-jwks';
 
 // Next.js 16은 middleware.ts 대신 proxy.ts를 쓴다 — middleware.ts를 만들면 충돌 에러가 난다.
 const PROTECTED_PREFIXES = ['/board', '/calendar', '/ledger', '/team', '/me', '/orgs'];
@@ -27,7 +28,8 @@ export async function proxy(request: NextRequest) {
   );
 
   // getClaims()는 JWT를 로컬 검증한다 — getUser()의 매 요청 Auth 서버 왕복을 없앤다.
-  const { data } = await supabase.auth.getClaims();
+  // 공개 키도 빌드 때 받아 둔 것을 쓴다(lib/supabase-jwks.ts) — 깨어난 인스턴스가 키부터 받으러 가지 않게.
+  const { data } = await supabase.auth.getClaims(undefined, { jwks: bundledJwks() });
 
   const isProtected = PROTECTED_PREFIXES.some(p => request.nextUrl.pathname.startsWith(p));
   if (isProtected && !data?.claims) {

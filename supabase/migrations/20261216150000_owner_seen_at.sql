@@ -33,12 +33,15 @@ create trigger todos_reset_owner_seen
   for each row execute function public.todos_reset_owner_seen();
 
 -- 이미 남이 끝내 둔 일은 확인한 것으로 친다 — 배포하는 순간 옛 카드가 한꺼번에 위로 올라오지 않게.
+-- updated_at은 건드리지 않는다: 검색이 "최근에 바뀐 순"이라 옛 카드가 검색 맨 위로 올라온다.
+alter table public.todos disable trigger todos_touch_updated_at;
 update public.todos
 set owner_seen_at = coalesce(completed_at, now())
 where status = 'done'
   and handled_by is not null
   and handled_by <> owner_id
   and owner_seen_at is null;
+alter table public.todos enable trigger todos_touch_updated_at;
 
 -- 보드 조회: 확인 대기인 완료는 "주인별 최근 20개" 밖이어도 늘 싣는다.
 -- 안 그러면 오래 안 들어온 사람에게 정작 보여 줘야 할 카드가 잘려 나간다.

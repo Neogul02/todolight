@@ -170,7 +170,9 @@
       "collapseDone": "完了をたたむ",
       "emptyMine": "タスクはありません",
       "emptyOther": "残っているタスクはありません",
-      "olderDoneNotLoaded": "それ以前に完了した{count}件はここには表示されません"
+      "olderDoneNotLoaded": "それ以前に完了した{count}件はここには表示されません",
+      "frequentTitle": "よくやるタスク",
+      "frequentCount": "{count}回"
     },
     "invitedTitle": "招待が届いています",
     "openInvites": "届いた招待を見る（{count}）"
@@ -422,5 +424,21 @@
     "remove": "写真を削除",
     "changeProfile": "プロフィール写真を変更",
     "changeOrg": "チームの画像を変更"
+  },
+  "search": {
+    "title": "検索",
+    "tabLabel": "検索",
+    "placeholder": "タイトルやメモで探す",
+    "all": "すべて",
+    "me": "自分",
+    "hint": "終わったタスクも含めて、タイトルとメモから探します。メンバーだけ選ぶと、その人が最近やったタスクが出ます。",
+    "empty": "見つかりませんでした",
+    "error": "検索できませんでした。もう一度お試しください。",
+    "done": "完了 · {when}",
+    "open": "残り",
+    "due": "期限 {when}",
+    "noNotes": "メモはありません",
+    "unknown": "不明",
+    "limitNote": "最新の{count}件まで表示しています。キーワードを足してみてください。"
   }
 }

@@ -94,6 +94,8 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
 | `todos/give` | `{ todoId, toUserId, note? }` | `{ todo: Todo; note: TodoNote \| null }` |
 | `todos/join` | `{ todoId }` | `null` |
 | `todos/leave` | `{ todoId }` | `null` |
+| `todos/search` | `{ orgId, query?, ownerId? }` | `TodoSearchHit[]` (`Todo & { matched_note }`) |
+| `todos/frequent` | `{ orgId }` | `Record<userId, { title; count }[]>` |
 
 - `todos/create`의 **`id`는 클라이언트가 정해서 보낸다.** 낙관적으로 그린 카드와 같은 id로
   저장해야 뒤이어 도착하는 실시간 INSERT가 같은 행으로 인식돼 카드가 둘로 늘지 않는다.
@@ -110,7 +112,24 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
   그 사이 남이 고친 제목을 덮어쓴다.
 - `todos/setStatus`로 **남의 할 일을 `done`으로 바꿀 수 없다**(메모 필수인 `todos/handleForMember`로
   보낼 것). 완료를 되돌리는 건 누구나 된다.
+- `todos/search`는 **완료한 것까지** 제목과 메모에서 찾는다(최근에 바뀐 순, 50개까지).
+  메모에서 걸리면 `matched_note`에 그 메모가 실린다. `ownerId`만 주고 `query`를 비우면
+  그 사람의 최근 할 일이 온다. 둘 다 비우면 빈 배열이다.
+- `todos/frequent`는 사람별로 최근 90일 동안 같은 제목으로 **3번 이상 끝낸** 일이다
+  (많이 한 순, 사람당 8개까지). 묶는 규칙은 `lib/frequent-todos.ts` — 띄어쓰기·대소문자·끝
+  문장부호만 무시한다. 지금 남아 있는 일을 빼는 건 클라이언트가 한다.
 - `todos/handleForMember`는 이미 끝난 할 일이면 실패한다. 완료 표시와 메모가 한 트랜잭션이다.
+
+### bootstrap — 앱을 열 때 한 번
+
+| 경로 | 본문 | `data` |
+|---|---|---|
+| `bootstrap` | `{ orgId?: string\|null }` | `{ orgs, invites, profile, orgId: string\|null, board: { todos, doneTotals }\|null, members: MemberSummary[]\|null }` |
+
+- `orgs/list` · `orgs/myInvites` · `profile/me` · `todos/list` · `orgs/members`를 **한 요청으로** 묶은 것이다.
+  값의 모양은 각 경로와 같다(`invites`는 `pending`만).
+- `orgId`는 마지막으로 보던 조직. 목록에 없으면 첫 조직으로 떨어지고, 응답의 `orgId`가 실제로 읽은 조직이다.
+- `board`·`members`가 `null`이면 그 조직만 `todos/list`·`orgs/members`로 다시 읽을 것. 목록·프로필을 못 읽으면 요청 전체가 실패한다.
 
 ### orgs
 
