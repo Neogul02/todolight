@@ -6,7 +6,8 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getRealtimeClient } from '@/lib/supabase-realtime';
 import { isTodoPending } from '@/lib/pending-todos';
 import { fetchOrgMembers } from '@/app/actions/orgs';
-import { fetchOrgTodos } from '@/app/actions/todos';
+import { fetchFrequentTodos, fetchOrgTodos } from '@/app/actions/todos';
+import type { FrequentTodo } from '@/lib/frequent-todos';
 import { boardKeys } from '@/lib/query-keys';
 import type { MemberSummary, Todo } from '@/types/db';
 
@@ -35,6 +36,23 @@ export function useOrgMembers(orgId: string | null) {
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
+  });
+}
+
+/**
+ * 사람별 자주 하는 일. 조직 단위 한 번 — 컬럼마다 부르면 멤버 수만큼 요청이 나간다.
+ * 90일치 집계라 몇 분 늦어도 티가 안 난다. 포커스 재조회도 끈다.
+ */
+export function useFrequentTodos(orgId: string | null) {
+  return useQuery({
+    queryKey: boardKeys.frequent(orgId ?? ''),
+    enabled: !!orgId,
+    queryFn: async (): Promise<Record<string, FrequentTodo[]>> => {
+      const res = await fetchFrequentTodos(orgId!);
+      if (!res.success) throw new Error(res.error);
+      return res.data;
+    },
+    staleTime: 5 * 60_000,
   });
 }
 

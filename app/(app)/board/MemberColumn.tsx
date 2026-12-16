@@ -4,6 +4,8 @@ import { forwardRef, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, Reorder } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { useTodoMutations } from '@/hooks/useTodoMutations';
+import { useFrequentTodos } from '@/hooks/useOrgBoard';
+import { frequentKey } from '@/lib/frequent-todos';
 import { showMsg } from '@/lib/toast';
 import { cn, todayKST } from '@/lib/utils';
 import { DuePill } from '@/components/DuePill';
@@ -76,6 +78,10 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
   const [due, setDue] = useState<string | null>(todayKST());
   const [dueOpen, setDueOpen] = useState(false);
   const { create, reorder } = useTodoMutations(orgId);
+  // 추가 칸 안(입력·추천·마감 알약)에 포커스가 있는 동안만 추천을 띄운다
+  const [formFocused, setFormFocused] = useState(false);
+  // 조직 단위 쿼리라 컬럼이 몇 개든 요청은 한 번이다
+  const frequent = useFrequentTodos(orgId);
 
   const isMine = member.user_id === currentUserId;
 
@@ -168,6 +174,26 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
   */
   const notLoadedDone = Math.max(0, doneTotal - done.length);
   /*
+    자주 하는 일 추천 — 이 컬럼 주인이 3번 이상 끝낸 일.
+    지금 남아 있는 일은 뺀다(이미 목록에 있는 걸 또 추가하라고 할 이유가 없다).
+    글자를 치고 있으면 그 글자가 들어간 것만 남긴다 — 자동 완성처럼 쓴다.
+  */
+  const suggestions = useMemo(() => {
+    const list = frequent.data?.[member.user_id] ?? [];
+    if (list.length === 0) return [];
+    const openKeys = new Set(open.map(t => frequentKey(t.title)));
+    const typed = frequentKey(title);
+    return list
+      .filter(f => {
+        const key = frequentKey(f.title);
+        if (openKeys.has(key)) return false;
+        return !typed || (key.includes(typed) && key !== typed);
+      })
+      .slice(0, 5);
+  }, [frequent.data, member.user_id, open, title]);
+  const showSuggestions = formFocused && !dueOpen && suggestions.length > 0;
+
+  /*
     화면에 있는 것보다 적게 말하지 않는다. 내가 방금 체크한 할 일은 낙관적으로 이미
     완료 목록에 들어가 있는데 `doneTotal`은 다음 재조회 때 따라온다 — 그동안 "완료 5"라고
     적으면서 카드는 6장 보이는 순간이 생긴다.
@@ -185,7 +211,10 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
   */
   function add(e: React.FormEvent) {
     e.preventDefault();
-    const value = title.trim();
+    addTitle(title.trim());
+  }
+
+  function addTitle(value: string) {
     if (!value) return;
 
     const now = new Date().toISOString();
@@ -267,7 +296,15 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
 
         추가하는 데 드는 손은 "치고 Enter" 한 번이다. 날짜를 바꿀 때만 두 번 더 든다.
       */}
-      <form onSubmit={add} className="flex flex-col gap-1.5 px-3 pb-2.5">
+      <form
+        onSubmit={add}
+        // 포커스가 칸 안(입력 → 추천 칩 → 마감 알약)에서 옮겨 다니는 동안은 계속 떠 있어야 한다
+        onFocus={() => setFormFocused(true)}
+        onBlur={e => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFormFocused(false);
+        }}
+        className="relative flex flex-col gap-1.5 px-3 pb-2.5"
+      >
         <div className="relative">
           <Input
             value={title}
@@ -318,6 +355,42 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
           onOpenChange={setDueOpen}
           railClassName="-mx-3 px-3"
         />
+
+        {/*
+          자주 하는 일 추천.
+
+          **목록을 밀어내지 않고 그 위에 뜬다.** 이 추가 칸은 높이가 변하지 않게 만든 것이라
+          (위 주석) 추천도 자리를 차지하면 안 된다 — 포커스가 있는 동안만 카드 위에 덮인다.
+
+          칩을 누를 때 입력칸 포커스를 뺏기면 그 순간 추천이 닫혀 클릭이 허공에 떨어진다.
+          그래서 누르기 시작할 때 기본 동작(포커스 이동)을 막는다. 같은 form 안이라
+          `useDismissKeyboardOnOutsideTouch`도 키보드를 내리지 않는다.
+        */}
+        {showSuggestions && (
+          <div className="absolute inset-x-3 top-full z-20 -mt-1 rounded-xl glass-strong p-2">
+            <p className="px-1 pb-1.5 text-[12px] font-medium text-ink-faint no-select">
+              {t('frequentTitle')}
+            </p>
+            <ul className="flex flex-wrap gap-1.5">
+              {suggestions.map(f => (
+                <li key={f.title}>
+                  <button
+                    type="button"
+                    onPointerDown={e => e.preventDefault()}
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => addTitle(f.title)}
+                    className="flex max-w-full items-center gap-1 rounded-full border border-hairline bg-surface px-3 py-1.5 text-[14px] text-ink transition-transform active:scale-95 sm:py-1 sm:text-[13px]"
+                  >
+                    <span className="truncate">{f.title}</span>
+                    <span className="shrink-0 text-[12px] text-ink-faint">
+                      {t('frequentCount', { count: f.count })}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </form>
 
       {/*

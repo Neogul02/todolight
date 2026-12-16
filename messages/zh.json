@@ -167,7 +167,9 @@
       "collapseDone": "收起已完成",
       "emptyMine": "待办是空的",
       "emptyOther": "没有剩余的待办",
-      "olderDoneNotLoaded": "更早完成的 {count} 项未在此显示"
+      "olderDoneNotLoaded": "更早完成的 {count} 项未在此显示",
+      "frequentTitle": "常做的待办",
+      "frequentCount": "{count}次"
     },
     "invitedTitle": "你收到了邀请",
     "openInvites": "查看收到的邀请（{count}）"
@@ -418,5 +420,21 @@
     "remove": "删除照片",
     "changeProfile": "更换头像",
     "changeOrg": "更换团队图片"
+  },
+  "search": {
+    "title": "搜索",
+    "tabLabel": "搜索",
+    "placeholder": "按标题或备注搜索",
+    "all": "全部",
+    "me": "我",
+    "hint": "包括已完成的待办，从标题和备注中搜索。只选成员时，会显示他最近做的待办。",
+    "empty": "没有找到待办",
+    "error": "搜索失败，请重试。",
+    "done": "已完成 · {when}",
+    "open": "未完成",
+    "due": "截止 {when}",
+    "noNotes": "没有备注",
+    "unknown": "未知",
+    "limitNote": "仅显示最近 {count} 条，请输入更具体的关键词。"
   }
 }

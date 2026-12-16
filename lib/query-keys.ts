@@ -15,6 +15,11 @@ export const boardKeys = {
    * 통째로 흔들린다. 값 하나 때문에 앱에서 제일 예민한 코드를 건드릴 이유가 없다.
    */
   doneTotals: (orgId: string) => ['done-totals', orgId] as const,
+  /** 사람별 자주 하는 일(추가 칸 추천). 90일 집계라 실시간으로 맞출 필요가 없다 */
+  frequent: (orgId: string) => ['frequent-todos', orgId] as const,
+  /** 검색 결과 — 검색어·사람 필터마다 따로 담는다 */
+  search: (orgId: string, query: string, ownerId: string | null) =>
+    ['todo-search', orgId, query, ownerId] as const,
 };
 
 export const eventKeys = {
