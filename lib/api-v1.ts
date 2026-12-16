@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import { getAuthUser } from '@/app/actions/_base';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import { getActionT } from '@/lib/server-i18n';
@@ -14,6 +15,9 @@ import type { ApiResponse } from '@/types/api';
  */
 const RATE_LIMIT = 120;
 const RATE_WINDOW_SECONDS = 60;
+
+/** 한도를 넘은 사람 → 풀리는 시각(ms). 인스턴스마다 따로다(아래 apiRoute 설명 참고) */
+const rateBlocked = new Map<string, number>();
 
 /**
  * 네이티브 앱이 서버 액션을 부를 수 있게 하는 얇은 어댑터.
@@ -57,21 +61,36 @@ export function apiRoute<TBody>(
       여럿이 쓰면 IP가 겹치고, 모바일은 IP가 수시로 바뀐다. 폭주하는 건 사람이 아니라
       그 사람의 앱 한 대이므로 계정 단위가 맞다.
 
-      **이 조회가 실패하면 통과시킨다**(fail-open). 실패하는 건 DB가 아플 때인데, 그 순간에
-      API 전체를 닫으면 장애가 몇 배로 커진다. 제한은 폭주를 늦추려는 장치이지 인증 수단이
-      아니다 — 인증은 위에서 이미 끝났으므로 여기서 열어 줘도 남의 데이터로는 못 간다.
+      **세는 건 응답을 보낸 뒤에 한다**(`after`). 예전엔 모든 요청이 이 RPC를 먼저 기다렸는데,
+      DB에서는 6ms짜리가 왕복으로는 중앙값 0.3초 · 느릴 땐 1.2초였다(2026-12-16 Supabase 로그).
+      앱을 열 때 요청 다섯 개가 전부 그만큼 늦게 출발한 셈이다.
+      한도를 넘었다는 답이 오면 이 인스턴스가 그 사람을 창이 끝날 때까지 기억했다가 바로 429를
+      준다. 폭주하는 앱 한 대는 같은 인스턴스로 몰리므로 곧 걸린다 — 첫 몇 건이 더 통과할 뿐이다.
+      이건 폭주를 늦추는 장치이지 인증 수단이 아니라(인증은 위에서 끝났다) 그 정도면 충분하다.
+
+      **조회가 실패하면 통과시킨다**(fail-open) — 실패하는 건 DB가 아플 때인데, 그 순간에
+      API 전체를 닫으면 장애가 몇 배로 커진다.
     */
-    const { data: allowed, error: rateError } = await getSupabaseAdmin().rpc('api_rate_check', {
-      p_key: user.id,
-      p_limit: RATE_LIMIT,
-      p_window_seconds: RATE_WINDOW_SECONDS,
-    });
-    if (!rateError && allowed === false) {
-      return Response.json(
-        { success: false, error: t('tooManyRequests') },
-        { status: 429, headers: { 'Retry-After': String(RATE_WINDOW_SECONDS) } }
-      );
+    const blockedUntil = rateBlocked.get(user.id);
+    if (blockedUntil !== undefined) {
+      if (blockedUntil > Date.now()) {
+        return Response.json(
+          { success: false, error: t('tooManyRequests') },
+          { status: 429, headers: { 'Retry-After': String(RATE_WINDOW_SECONDS) } }
+        );
+      }
+      rateBlocked.delete(user.id);
     }
+    after(async () => {
+      const { data: allowed, error: rateError } = await getSupabaseAdmin().rpc('api_rate_check', {
+        p_key: user.id,
+        p_limit: RATE_LIMIT,
+        p_window_seconds: RATE_WINDOW_SECONDS,
+      });
+      if (!rateError && allowed === false) {
+        rateBlocked.set(user.id, Date.now() + RATE_WINDOW_SECONDS * 1000);
+      }
+    });
 
     /*
       본문이 없거나 JSON이 아니면 400. 액션에 넘기면 zod가 "필수 항목이 없어요" 쪽으로

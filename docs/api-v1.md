@@ -111,6 +111,17 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
   보낼 것). 완료를 되돌리는 건 누구나 된다.
 - `todos/handleForMember`는 이미 끝난 할 일이면 실패한다. 완료 표시와 메모가 한 트랜잭션이다.
 
+### bootstrap — 앱을 열 때 한 번
+
+| 경로 | 본문 | `data` |
+|---|---|---|
+| `bootstrap` | `{ orgId?: string\|null }` | `{ orgs, invites, profile, orgId: string\|null, board: { todos, doneTotals }\|null, members: MemberSummary[]\|null }` |
+
+- `orgs/list` · `orgs/myInvites` · `profile/me` · `todos/list` · `orgs/members`를 **한 요청으로** 묶은 것이다.
+  값의 모양은 각 경로와 같다(`invites`는 `pending`만).
+- `orgId`는 마지막으로 보던 조직. 목록에 없으면 첫 조직으로 떨어지고, 응답의 `orgId`가 실제로 읽은 조직이다.
+- `board`·`members`가 `null`이면 그 조직만 `todos/list`·`orgs/members`로 다시 읽을 것. 목록·프로필을 못 읽으면 요청 전체가 실패한다.
+
 ### orgs
 
 | 경로 | 본문 | `data` |

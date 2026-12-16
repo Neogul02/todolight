@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { getBearerVerifier } from '@/lib/supabase-bearer';
+import { bundledJwks } from '@/lib/supabase-jwks';
 import { getActionT } from '@/lib/server-i18n';
 import type { ApiResponse } from '@/types/api';
 
@@ -69,14 +70,17 @@ export const getAuthUser = cache(async function getAuthUser(): Promise<AuthUser 
       이 프로젝트의 JWT는 ES256 비대칭 키라 JWKS로 서명을 로컬 확인한다.
       서명·만료가 어긋나면 error가 오므로 그대로 미인증으로 떨어뜨린다.
     */
-    const { data, error } = await getBearerVerifier().auth.getClaims(bearer);
+    const { data, error } = await getBearerVerifier().auth.getClaims(bearer, {
+      jwks: bundledJwks(),
+    });
     if (error || !data?.claims?.sub) return null;
     const claims = data.claims;
     return { id: claims.sub as string, email: (claims.email as string | undefined) ?? null };
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.getClaims();
+  // 빌드 때 받아 둔 공개 키로 검증한다 — 깨어난 인스턴스의 첫 요청이 키 받기를 기다리지 않게
+  const { data } = await supabase.auth.getClaims(undefined, { jwks: bundledJwks() });
   const claims = data?.claims;
   if (!claims?.sub) return null;
   return { id: claims.sub as string, email: (claims.email as string | undefined) ?? null };
