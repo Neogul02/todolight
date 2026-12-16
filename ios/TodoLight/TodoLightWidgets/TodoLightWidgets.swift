@@ -45,15 +45,10 @@ struct Provider: TimelineProvider {
         completion(Entry(date: .now, snapshot: SharedStore.load() ?? (context.isPreview ? .sample : nil)))
     }
 
-    /// 지금 한 장 + KST 자정에 한 장 — 자정이 지나면 "오늘"이 "어제(지남)"가 되므로 그때 다시 그린다.
-    /// 내용이 바뀌는 건 앱이 `reloadAllTimelines`로 알린다.
+    /// 한 장뿐이다 — 위젯은 날짜를 그리지 않으므로 자정에 다시 그릴 것이 없다(순서는 앱이 정해 둔 그대로다:
+    /// 자정이 지나 "오늘"이 "지남"이 돼도 둘의 앞뒤는 바뀌지 않는다). 내용이 바뀌면 앱이 `reloadAllTimelines`로 알린다.
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        let snapshot = SharedStore.load()
-        let midnight = DueLabel.kst.nextDate(after: .now, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime) ?? .now.addingTimeInterval(3600)
-        completion(Timeline(entries: [
-            Entry(date: .now, snapshot: snapshot),
-            Entry(date: midnight, snapshot: snapshot),
-        ], policy: .after(midnight)))
+        completion(Timeline(entries: [Entry(date: .now, snapshot: SharedStore.load())], policy: .never))
     }
 }
 
@@ -70,10 +65,8 @@ struct MyTodosView: View {
             case .accessoryCircular: circular(s, t)
             case .accessoryRectangular: rectangular(s, t)
             case .accessoryInline: inline(s, t)
-            case .systemLarge: list(s, t, rows: 9, showDue: true)
-            case .systemMedium: list(s, t, rows: 4, showDue: true)
-            // 작은 위젯은 폭이 좁아 마감 글자를 붙이면 제목이 반토막 난다 — 제목만
-            default: list(s, t, rows: 4, showDue: false)
+            case .systemLarge: list(s, t, rows: 9)
+            default: list(s, t, rows: 4)
             }
         } else {
             signedOut
@@ -121,9 +114,10 @@ struct MyTodosView: View {
         }
     }
 
-    /// 홈 화면 — 내 할 일만, 급한 것부터. 개수·조직 이름 머리줄은 없앴다: 작은 위젯에서 그 줄이
-    /// 할 일 한두 개 자리를 먹었다. 몇 개 남았는지는 앱이 말한다 — 위젯은 "다음에 뭘 하지"만 답한다
-    private func list(_ s: WidgetSnapshot, _ t: Words, rows: Int, showDue: Bool) -> some View {
+    /// 홈 화면 — 내 할 일 위에서부터(보드 컬럼과 같은 순서), **체크 줄만**. 개수·조직 이름 머리줄도,
+    /// 마감 날짜도 그리지 않는다: 작은 칸에서 그 글자들이 할 일 제목 자리를 먹었다. 몇 개 남았는지·언제까지인지는
+    /// 앱이 말한다 — 위젯은 "다음에 뭘 하지"만 답한다
+    private func list(_ s: WidgetSnapshot, _ t: Words, rows: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if s.items.isEmpty {
                 Spacer(minLength: 0)
@@ -135,7 +129,7 @@ struct MyTodosView: View {
                     // 끝낸 줄은 왼쪽으로 밀려 사라지고, 아래 줄이 올라와 그 자리를 채운다 —
                     // 위젯은 항목 id가 같은 줄끼리 이어 그리므로 다음 그림과의 차이만 움직인다
                     ForEach(s.items.prefix(rows), id: \.id) { item in
-                        row(item, t, compact: false, showDue: showDue)
+                        row(item, t, compact: false)
                             .transition(.asymmetric(
                                 insertion: .push(from: .bottom),
                                 removal: .move(edge: .leading).combined(with: .opacity)
@@ -158,13 +152,13 @@ struct MyTodosView: View {
     /// 내 것이 아닌 줄(같이하기로 참여한 남의 할 일)은 끝내려면 메모가 필요한 "대신 처리"라 버튼이 아니다 —
     /// 누르면 위젯 기본 동작대로 앱이 열린다.
     @ViewBuilder
-    private func row(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool, showDue: Bool = true) -> some View {
+    private func row(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool) -> some View {
         let mine = item.mine == true
         let line = HStack(spacing: compact ? 4 : 8) {
             Image(systemName: mine ? "circle" : "person.2")
                 .font(compact ? .caption : .body)
                 .foregroundStyle(.secondary)
-            rowLabel(item, t, compact: compact, showDue: showDue)
+            Text(item.title).font(compact ? .caption : .subheadline).lineLimit(1)
         }
         .frame(maxWidth: .infinity, minHeight: compact ? 0 : 28, alignment: .leading)
         .contentShape(Rectangle())
@@ -179,23 +173,6 @@ struct MyTodosView: View {
         }
     }
 
-    private func rowLabel(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool, showDue: Bool) -> some View {
-        let due = item.dueDate.map { DueLabel.state($0, today: entry.date) }
-        return HStack(spacing: 4) {
-            // 잠금화면은 색이 빠진다 — 지난 마감을 기호로. 마감 글자를 안 붙이는 작은 위젯도 기호로(빨갛게)
-            if due == .overdue && (compact || !showDue) {
-                Image(systemName: "exclamationmark.circle.fill").font(.caption2).foregroundStyle(compact ? Color.primary : Color.red)
-            }
-            Text(item.title).font(compact ? .caption : .subheadline).lineLimit(1)
-            Spacer(minLength: 4)
-            if let d = item.dueDate, !compact, showDue {
-                Text(DueLabel.text(d, today: entry.date, t: t))
-                    .font(.caption2)
-                    .foregroundStyle(due == .overdue ? .red : .secondary)
-            }
-        }
-    }
-
     private var signedOut: some View {
         VStack(spacing: 4) {
             Image(systemName: "checklist")
@@ -207,41 +184,7 @@ struct MyTodosView: View {
     }
 }
 
-// MARK: - 날짜·말
-
-/// 마감 라벨 — 앱의 `Due`와 같은 KST 기준. 위젯은 앱 코드를 못 가져오므로 필요한 만큼만 둔다
-enum DueLabel {
-    enum State { case overdue, today, upcoming }
-
-    static var kst: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone(identifier: "Asia/Seoul")!
-        return c
-    }
-
-    static func day(_ date: Date) -> String {
-        let d = kst.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", d.year!, d.month!, d.day!)
-    }
-
-    static func state(_ due: String, today now: Date) -> State {
-        let today = day(now)
-        return due < today ? .overdue : due == today ? .today : .upcoming
-    }
-
-    static func text(_ due: String, today now: Date, t: Words) -> String {
-        let p = due.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3, let target = kst.date(from: DateComponents(year: p[0], month: p[1], day: p[2])),
-              let base = kst.date(from: kst.dateComponents([.year, .month, .day], from: now)) else { return due }
-        let diff = kst.dateComponents([.day], from: base, to: target).day ?? 0
-        switch diff {
-        case 0: return t.today
-        case 1: return t.tomorrow
-        case ..<0: return t.daysAgo(-diff)
-        default: return t.month(p[1], day: p[2])
-        }
-    }
-}
+// MARK: - 말
 
 struct Words {
     /// "ko" | "en" | "ja" | "zh" — 모르는 값은 영어(앱 `AppLang.device`와 같은 규칙)
@@ -261,14 +204,12 @@ struct Words {
     }
 
     var widgetName: String { w("내 할 일", "My to-dos", "自分のタスク", "我的待办") }
-    var widgetDescription: String { w("남은 할 일과 가장 급한 것부터", "What's left, most urgent first", "残りのタスクを急ぐものから", "剩余待办，最紧急的在前") }
+    var widgetDescription: String { w("내 할 일을 위에서부터 — 눌러서 끝내요", "Your top to-dos — tap to check off", "上から自分のタスクを — タップで完了", "从上到下显示我的待办 — 点按即完成") }
     var quickAdd: String { w("할 일 추가", "Add a to-do", "タスクを追加", "添加待办") }
     var quickAddDescription: String { w("todolight를 열고 바로 적어요", "Open todolight and start typing", "todolightを開いてすぐに書けます", "打开 todolight 直接记下") }
 
     var todo: String { w("할 일", "to-do", "タスク", "待办") }
     var allDone: String { w("다 끝냈어요", "All done", "すべて完了", "全部完成") }
-    var today: String { w("오늘", "Today", "今日", "今天") }
-    var tomorrow: String { w("내일", "Tomorrow", "明日", "明天") }
     /// 위젯 갤러리의 예시 줄 — 영어·일본어 기기에서 한국어 예시가 뜨지 않게
     var sampleTitles: [String] {
         [w("보고서 마무리", "Finish the report", "レポートを仕上げる", "完成报告"),
@@ -278,8 +219,6 @@ struct Words {
     var openApp: String { w("앱을 열어 로그인해 주세요", "Open the app to sign in", "アプリを開いてログインしてください", "打开应用登录") }
     func markDone(_ title: String) -> String { w("\(title) 끝내기", "Mark \(title) done", "\(title)を完了にする", "完成「\(title)」") }
     func remaining(_ n: Int) -> String { w("남은 할 일 \(n)", "\(n) to-do\(n == 1 ? "" : "s") left", "残りのタスク \(n)", "剩余待办 \(n)") }
-    func daysAgo(_ n: Int) -> String { w("\(n)일 지남", "\(n)d overdue", "\(n)日超過", "逾期 \(n) 天") }
-    func month(_ m: Int, day d: Int) -> String { w("\(m)월 \(d)일", "\(m)/\(d)", "\(m)月\(d)日", "\(m)月\(d)日") }
 }
 
 extension WidgetSnapshot {
@@ -287,7 +226,7 @@ extension WidgetSnapshot {
     static let sample = WidgetSnapshot(
         orgName: "todolight", openCount: 3,
         items: [
-            .init(id: "1", title: Words.device.sampleTitles[0], dueDate: DueLabel.day(.now), mine: true),
+            .init(id: "1", title: Words.device.sampleTitles[0], dueDate: nil, mine: true),
             .init(id: "2", title: Words.device.sampleTitles[1], dueDate: nil, mine: true),
             .init(id: "3", title: Words.device.sampleTitles[2], dueDate: nil, mine: true),
         ],
