@@ -37,13 +37,13 @@ export default function Error({
         <button
           type="button"
           onClick={reset}
-          className="flex h-13 items-center justify-center rounded-2xl bg-accent text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]"
+          className="flex h-13 items-center justify-center rounded-full bg-accent text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]"
         >
           {t('retry')}
         </button>
         <a
           href="/board"
-          className="flex h-13 items-center justify-center rounded-2xl border border-hairline-strong bg-surface text-[16px] font-medium text-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]"
+          className="flex h-13 items-center justify-center rounded-full bg-surface shadow-level-1 text-[16px] font-medium text-ink transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]"
         >
           {t('toBoard')}
         </a>

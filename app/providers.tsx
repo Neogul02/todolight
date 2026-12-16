@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
+import { MotionConfig } from 'framer-motion';
 import { DEFAULT_THEME, isDarkTheme, isValidTheme, resolveTheme } from '@/lib/themes';
 
 export const THEME_STORAGE_KEY = 'todolight_theme';
@@ -79,28 +80,35 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
-      {children}
       {/*
-        sticky 헤더에 가리지 않도록 헤더 높이만큼 내려서 띄운다.
-        richColors는 sonner가 자체 팔레트를 쓰게 만들어 잉크 블랙에서 흰 박스로 튄다 —
-        시맨틱 토큰으로 직접 칠한다.
+        모션 줄이기를 켠 사람에게 framer-motion의 이동·크기 애니메이션을 끈다(투명도는 남는다).
+        CSS 애니메이션은 globals.css의 미디어 쿼리가 끄지만 framer-motion은 그걸 안 따른다.
+      */}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      {/*
+        검정 알약 토스트 — 화면 아래, 하단 탭바 바로 위에서 올라온다. 엄지가 있는 자리라
+        「실행취소」를 누르러 손을 옮길 필요가 없다(예전엔 화면 맨 위였다).
+        richColors는 sonner가 자체 팔레트를 쓰게 만들어 테마와 따로 논다 — 시맨틱 토큰으로
+        직접 칠한다. accent가 테마마다 뒤집히므로(다크에선 흰 알약) 따로 손댈 게 없다.
+        오류만 빨간 알약으로 채운다 — 검정 위 빨간 글자는 어느 테마에서도 읽히지 않는다.
       */}
       <Toaster
-        position="top-center"
-        offset="calc(var(--header-h) + 8px)"
+        position="bottom-center"
+        offset="calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)"
+        mobileOffset="calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)"
         toastOptions={{
           classNames: {
             // 내용만큼만 차지하는 작은 알약 — 화면을 가리지 않는다
             toast:
-              'w-auto gap-2 rounded-full border border-hairline bg-surface px-3.5 py-2 text-[13px] text-ink shadow-level-2',
-            title: 'text-ink',
-            description: 'text-ink-muted',
+              'w-auto gap-2 rounded-full border-0 bg-accent px-4 py-2.5 text-[14px] font-medium text-accent-ink shadow-level-2',
+            title: 'text-accent-ink',
+            description: 'text-accent-ink/70',
             actionButton:
-              'h-7 shrink-0 rounded-full bg-accent px-2.5 text-[12px] font-medium text-accent-ink',
-            cancelButton: 'h-7 rounded-full bg-canvas-soft px-2.5 text-[12px] text-ink-muted',
-            icon: 'shrink-0 text-ink-muted',
-            success: 'text-ink',
-            error: 'text-danger',
+              'h-8 shrink-0 rounded-full bg-accent-ink! px-3 text-[13px] font-semibold text-accent!',
+            cancelButton: 'h-8 rounded-full bg-accent-ink/15 px-3 text-[13px] text-accent-ink',
+            icon: 'shrink-0 text-accent-ink/70',
+            success: 'text-accent-ink',
+            error: 'bg-danger! text-danger-ink!',
           },
         }}
       />

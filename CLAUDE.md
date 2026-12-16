@@ -1120,6 +1120,21 @@ bg-accent / text-accent-ink
 **새 테마를 추가할 때는 이 블록 하나와 `lib/themes.ts`의 `THEMES` 배열, `layout.tsx` 인라인 스크립트, `scripts/gen-ios-theme.mjs`를 같이 고친다** —
 컴포넌트에 하드코딩된 색이 들어가면 테마 유료화가 깨진다.
 
+### 흰 바닥 · 검정 알약 · 시간대 빛 (2026-12 개편)
+
+- **바닥(`--canvas` #f4f5f7)은 카드(`--surface` #fff)보다 한 톤 어둡다.** 카드는 테두리 없이
+  `shadow-level-1`로 뜬다. 바닥과 카드가 같은 흰색이면 그림자만으로는 층이 안 생긴다.
+- 버튼은 전부 **알약**(`rounded-full`)이다. 주 버튼은 검정(`solid`), 보조는 연회색(`outline` —
+  이름은 그대로지만 테두리가 없다). 모서리는 바깥일수록 크다: 시트 32 · 컬럼 28 · 카드 24/16 · 버튼 알약.
+- **화면 위쪽 빛**(`components/CanvasGlow.tsx`, `--canvas-tint-*`)은 기기 시각의 시간대
+  (`html[data-daypart]` — 아침 살구 · 낮 하늘 · 저녁 라벤더)로 색이 바뀐다. 첫 값은 `layout.tsx`
+  인라인 스크립트가, 켜 둔 동안의 경계는 `lib/glow.ts`의 `daypartAt`이 정한다 — **경계값을 두 곳 같이 고칠 것.**
+  시간대 알파는 낮(`:root`) 값보다 크지 않게 둔다 — 대비 검사 스크립트는 `:root` 값만 본다.
+- 할 일을 끝낸 순간에만 빛이 한 번 밝아진다(`pulseGlow`, `useTodoMutations`의 완료·대신 처리).
+  다른 동작에 붙이지 말 것 — 모든 동작이 빛나면 아무것도 빛나지 않는다.
+- `providers.tsx`의 `MotionConfig reducedMotion="user"`가 모션 줄이기에서 framer-motion 이동을 끈다.
+- 토스트는 검정 알약으로 **아래**(탭바 위)에서 뜬다. 실행취소가 엄지 자리에 오게.
+
 테마 선택값은 `profiles.theme`에 저장하고 localStorage(`todolight_theme`)에 캐시해서
 로드 시 깜빡임을 막는다.
 

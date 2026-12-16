@@ -251,17 +251,20 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
     <section
       ref={ref}
       className={cn(
-        // 배경 틴트가 카드까지 닿으려면 이 중간 층도 열려 있어야 한다.
-        // 내 컬럼(아래 isMine)이 불투명하면 "남의 컬럼만 유리"가 된다.
-        'flex flex-col rounded-2xl border border-hairline bg-canvas-soft/55',
+        /*
+          컬럼은 카드가 아니라 **레인**이다 — 반투명 흰 면에 가는 안쪽 선만 둔다.
+          그 안의 할 일 카드가 불투명한 흰색 + 그림자로 떠야 해서, 컬럼까지 흰 카드로 칠하면
+          흰 위에 흰이 겹쳐 카드 경계가 사라진다. 위쪽 시간대 빛도 이 면을 통과해 비친다.
+        */
+        'flex flex-col rounded-[28px] bg-surface/45 shadow-[inset_0_0_0_1px_var(--glass-border)]',
         // 캐러셀에서는 컬럼이 뷰포트 높이를 채우고 내부만 스크롤한다.
         // 대시보드에서는 내용만큼만 자라고 페이지가 통째로 스크롤된다.
         'snap-col h-full shrink-0 overflow-hidden',
-        isMine && 'border-hairline-strong bg-surface-alt/70',
+        isMine && 'bg-surface/70',
         className
       )}
     >
-      <header className="flex items-center gap-2 px-3 pt-3 pb-2 no-select">
+      <header className="flex items-center gap-2.5 px-4 pt-4 pb-3 no-select">
         <Avatar
           name={member.display_name}
           color={member.avatar_color}
@@ -269,13 +272,13 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
           seed={member.user_id}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-ink sm:text-[14px]">
+          <p className="truncate text-[17px] font-bold leading-6 text-ink sm:text-[16px]">
             {member.display_name}
             {isMine && (
               <span className="ml-1 text-[12px] font-normal text-ink-faint">{t('me')}</span>
             )}
           </p>
-          <p className="text-[12px] text-ink-faint">
+          <p className="text-[12px] tabular-nums text-ink-muted">
             {t('summaryOpen', { count: open.length })}
             {/* 받은 개수가 아니라 **끝낸 개수** — 상한에 걸려 안 온 것까지 센다 */}
             {doneTotalShown > 0 && t('summaryDone', { count: doneTotalShown })}
@@ -303,7 +306,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
         onBlur={e => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFormFocused(false);
         }}
-        className="relative flex flex-col gap-1.5 px-3 pb-2.5"
+        className="relative flex flex-col gap-1.5 px-3 pb-3"
       >
         <div className="relative">
           <Input
@@ -316,7 +319,8 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             }
             maxLength={500}
             enterKeyHint="done"
-            className="h-11 pr-11 sm:h-9 sm:pr-10"
+            // 흰 알약 입력창 + 오른쪽 끝 검정 원 버튼. 레인 위에서 한 단 떠 있어야 "여기에 적는다"가 보인다
+            className="h-12 rounded-full bg-surface pl-4 pr-12 shadow-level-1 sm:h-10 sm:pr-11"
           />
           {/*
             비어 있을 때도 자리를 지킨다(숨기면 다시 줄 높이가 흔들린다).
@@ -327,9 +331,9 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             disabled={!title.trim()}
             aria-label={t('addButton')}
             className={cn(
-              'absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg sm:size-7',
-              'transition-[background-color,color,transform] active:scale-90',
-              title.trim() ? 'bg-accent text-accent-ink' : 'bg-transparent text-ink-faint'
+              'absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full sm:right-1 sm:size-8',
+              'transition-[background-color,color,transform] duration-150 active:scale-90',
+              title.trim() ? 'bg-accent text-accent-ink' : 'bg-accent-soft text-ink-faint'
             )}
           >
             <svg
@@ -367,7 +371,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
           `useDismissKeyboardOnOutsideTouch`도 키보드를 내리지 않는다.
         */}
         {showSuggestions && (
-          <div className="absolute inset-x-3 top-full z-20 -mt-1 rounded-xl glass-strong p-2">
+          <div className="absolute inset-x-3 top-full z-20 -mt-1 rounded-3xl glass-strong p-3">
             <p className="px-1 pb-1.5 text-[12px] font-medium text-ink-faint no-select">
               {t('frequentTitle')}
             </p>
@@ -379,7 +383,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
                     onPointerDown={e => e.preventDefault()}
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => addTitle(f.title)}
-                    className="flex max-w-full items-center gap-1 rounded-full border border-hairline bg-surface px-3 py-1.5 text-[14px] text-ink transition-transform active:scale-95 sm:py-1 sm:text-[13px]"
+                    className="flex max-w-full items-center gap-1 rounded-full bg-accent-soft px-3.5 py-2 text-[14px] text-ink transition-[transform,background-color] duration-150 active:scale-95 pointer-fine:hover:bg-hairline sm:py-1.5 sm:text-[13px]"
                   >
                     <span className="truncate">{f.title}</span>
                     <span className="shrink-0 text-[12px] text-ink-faint">
@@ -443,7 +447,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             <button
               type="button"
               onClick={() => setShowAllDone(true)}
-              className="w-full rounded-xl border border-dashed border-hairline py-2 text-caption text-ink-muted transition-colors active:bg-canvas-soft"
+              className="w-full rounded-full py-2.5 text-caption font-medium text-ink-muted transition-colors active:bg-accent-soft pointer-fine:hover:bg-accent-soft"
             >
               {t('showMoreDone', { count: hiddenDone })}
             </button>
@@ -461,7 +465,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             <button
               type="button"
               onClick={() => setShowAllDone(false)}
-              className="w-full rounded-xl border border-dashed border-hairline py-2 text-caption text-ink-muted transition-colors active:bg-canvas-soft"
+              className="w-full rounded-full py-2.5 text-caption font-medium text-ink-muted transition-colors active:bg-accent-soft pointer-fine:hover:bg-accent-soft"
             >
               {t('collapseDone')}
             </button>
@@ -469,7 +473,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
         )}
 
         {visible.length === 0 && (
-          <li className="rounded-xl border border-dashed border-hairline px-3 py-8 text-center text-caption text-ink-faint">
+          <li className="rounded-3xl border border-dashed border-hairline-strong px-3 py-8 text-center text-caption text-ink-faint">
             {isMine ? t('emptyMine') : t('emptyOther')}
           </li>
         )}

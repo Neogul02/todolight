@@ -12,7 +12,7 @@ export default async function NotFound() {
 
       <Link
         href="/board"
-        className="mt-6 flex h-13 w-full max-w-[320px] items-center justify-center rounded-2xl bg-accent text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]"
+        className="mt-6 flex h-13 w-full max-w-[320px] items-center justify-center rounded-full bg-accent text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]"
       >
         {t('toBoard')}
       </Link>
