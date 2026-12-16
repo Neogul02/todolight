@@ -167,7 +167,9 @@
       "collapseDone": "완료 접기",
       "emptyMine": "할 일이 비어 있어요",
       "emptyOther": "남은 할 일이 없어요",
-      "olderDoneNotLoaded": "그 전에 끝낸 {count}개는 여기 안 실려요"
+      "olderDoneNotLoaded": "그 전에 끝낸 {count}개는 여기 안 실려요",
+      "frequentTitle": "자주 하는 일",
+      "frequentCount": "{count}번"
     },
     "invitedTitle": "초대가 와 있어요",
     "openInvites": "받은 초대 보기 ({count})"
@@ -418,5 +420,21 @@
     "remove": "사진 지우기",
     "changeProfile": "프로필 사진 바꾸기",
     "changeOrg": "조직 이미지 바꾸기"
+  },
+  "search": {
+    "title": "검색",
+    "tabLabel": "검색",
+    "placeholder": "제목이나 메모로 찾기",
+    "all": "전체",
+    "me": "나",
+    "hint": "끝낸 일까지 제목과 메모에서 찾아요. 사람만 고르면 그 사람이 최근에 한 일이 나와요.",
+    "empty": "찾는 할 일이 없어요",
+    "error": "검색하지 못했어요. 다시 시도해 주세요.",
+    "done": "완료 · {when}",
+    "open": "남은 일",
+    "due": "마감 {when}",
+    "noNotes": "메모가 없어요",
+    "unknown": "알 수 없음",
+    "limitNote": "최근 {count}개까지만 보여요. 검색어를 더 적어 보세요."
   }
 }

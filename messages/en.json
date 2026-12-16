@@ -167,7 +167,9 @@
       "collapseDone": "Collapse done",
       "emptyMine": "Nothing here",
       "emptyOther": "Nothing left to do",
-      "olderDoneNotLoaded": "{count} finished earlier are not loaded here"
+      "olderDoneNotLoaded": "{count} finished earlier are not loaded here",
+      "frequentTitle": "You often do",
+      "frequentCount": "{count, plural, one {# time} other {# times}}"
     },
     "invitedTitle": "You've been invited",
     "openInvites": "See invites ({count})"
@@ -418,5 +420,21 @@
     "remove": "Remove photo",
     "changeProfile": "Change profile photo",
     "changeOrg": "Change org image"
+  },
+  "search": {
+    "title": "Search",
+    "tabLabel": "Search",
+    "placeholder": "Search titles and notes",
+    "all": "All",
+    "me": "Me",
+    "hint": "Searches titles and notes, including finished to-dos. Pick a person to see what they did recently.",
+    "empty": "No matching to-dos",
+    "error": "Couldn't search. Please try again.",
+    "done": "Done · {when}",
+    "open": "Open",
+    "due": "Due {when}",
+    "noNotes": "No notes",
+    "unknown": "Unknown",
+    "limitNote": "Showing the latest {count}. Try a more specific search."
   }
 }

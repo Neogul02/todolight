@@ -239,7 +239,7 @@ export default function MeClient() {
     <main className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 py-5 pb-safe sm:py-6">
       <h1 className="text-heading-2 text-ink">{t('title')}</h1>
 
-      <Card className="p-5">
+      <Card className="p-6">
         {/* 사진을 누르면 고르기·지우기(EditablePhoto). 이름은 아래 칸이 보여 준다 — 옆에 또 적지 않는다 */}
         <div className="flex items-center gap-4">
           <EditablePhoto
@@ -277,7 +277,7 @@ export default function MeClient() {
         */}
       </Card>
 
-      <Card className="p-5">
+      <Card className="p-6">
         <h2 className="text-title text-ink">{t('theme.title')}</h2>
 
         <div className="mt-3 grid grid-cols-3 gap-2">
@@ -292,7 +292,7 @@ export default function MeClient() {
                   고른 표시는 accent 테두리로 준다. surface-alt만으로는 어두운 테마에서
                   카드 배경과 거의 같은 색이라 무엇을 골랐는지 보이지 않았다.
                 */
-                'flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors',
+                'flex flex-col gap-2 rounded-2xl border p-2.5 text-left transition-colors',
                 theme === themeDef.key
                   ? 'border-accent bg-accent-soft'
                   : 'border-hairline active:bg-surface-alt'
@@ -315,7 +315,7 @@ export default function MeClient() {
         </div>
       </Card>
 
-      <Card className="p-5">
+      <Card className="p-6">
         <h2 className="text-title text-ink">{t('language.title')}</h2>
 
         <div className="mt-3 grid grid-cols-4 gap-2">
@@ -326,7 +326,7 @@ export default function MeClient() {
               onClick={() => pickLocale(l)}
               aria-pressed={locale === l}
               className={cn(
-                'rounded-xl border p-2.5 text-center text-[14px] font-medium text-ink transition-colors',
+                'rounded-2xl border p-2.5 text-center text-[14px] font-medium text-ink transition-colors',
                 locale === l
                   ? 'border-accent bg-accent-soft'
                   : 'border-hairline active:bg-surface-alt'
@@ -339,7 +339,7 @@ export default function MeClient() {
       </Card>
 
       {/* 화면에 무엇을 띄울지 — 둘 다 계정에 저장해서 기기를 옮겨도 같은 화면이 나온다 */}
-      <Card className="p-5">
+      <Card className="p-6">
         <h2 className="text-title text-ink">{t('viewTitle')}</h2>
         <div className="mt-3 flex flex-col gap-3">
           <SettingCheckbox checked={showDone} onChange={toggleShowDone} label={t('showDone')} />
@@ -357,7 +357,7 @@ export default function MeClient() {
       </Card>
 
       {/* 앱 푸시 — 받는 곳은 iOS 앱이고, 여기서는 무엇을 받을지만 고른다 */}
-      <Card className="p-5">
+      <Card className="p-6">
         <h2 className="text-title text-ink">{t('notify.title')}</h2>
         <div className="mt-3 flex flex-col gap-3">
           <SettingCheckbox
@@ -383,7 +383,7 @@ export default function MeClient() {
         앱 안에서도 닿을 수 있어야 한다 — 가입 화면에만 두면 이미 쓰고 있는 사람은 다시
         볼 길이 없다. 설정에 두는 게 흔한 자리이기도 하다.
       */}
-      <Card className="p-5">
+      <Card className="p-6">
         <h2 className="text-title text-ink">{t('legalTitle')}</h2>
         <div className="mt-3 flex flex-col">
           <LegalLink href="/legal/terms" label={t('terms')} />
@@ -396,7 +396,7 @@ export default function MeClient() {
         답장을 받을 주소도 다시 물어야 한다. 메일 앱이면 보낸 사람 주소가 곧 답장 주소다.
         본문 끝에 계정 ID를 미리 적어 둔다 — "제 계정이 이상해요"에 바로 찾아볼 수 있게.
       */}
-      <Card className="p-5">
+      <Card className="p-6">
         <h2 className="text-title text-ink">{t('contactTitle')}</h2>
         <div className="mt-3 flex flex-col">
           <MailLink
@@ -441,7 +441,7 @@ export default function MeClient() {
         title={t('deleteAccountTitle')}
       >
         <div className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-2 rounded-xl bg-canvas-soft p-3.5">
+          <ul className="flex flex-col gap-2 rounded-2xl bg-canvas-soft p-4">
             <li className="text-body-sm text-ink">{t('deleteEffectLogin')}</li>
             <li className="text-body-sm text-ink">{t('deleteEffectOwnedOrg')}</li>
             <li className="text-body-sm text-ink">{t('deleteEffectSoloOrg')}</li>

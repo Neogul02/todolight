@@ -39,13 +39,13 @@ export default async function LandingPage() {
         <div className="mt-7 flex flex-col gap-2 sm:mt-8 sm:flex-row sm:flex-wrap">
           <Link
             href="/login?mode=signup"
-            className="inline-flex h-13 items-center justify-center rounded-2xl bg-accent px-8 text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]"
+            className="inline-flex h-13 items-center justify-center rounded-full bg-accent px-8 text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]"
           >
             {t('signup')}
           </Link>
           <Link
             href="/login"
-            className="inline-flex h-13 items-center justify-center rounded-2xl border border-hairline-strong bg-surface px-8 text-[16px] font-medium text-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]"
+            className="inline-flex h-13 items-center justify-center rounded-full bg-surface shadow-level-1 px-8 text-[16px] font-medium text-ink transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]"
           >
             {t('login')}
           </Link>

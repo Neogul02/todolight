@@ -67,7 +67,7 @@ export function EditablePhoto({
               setMenuOpen(false);
               fileRef.current?.click();
             }}
-            className="h-12 rounded-xl border border-hairline bg-surface text-[15px] font-medium text-ink transition-transform active:scale-[0.98]"
+            className="h-12 rounded-full bg-accent-soft text-[15px] font-medium text-ink transition-transform active:scale-[0.98]"
           >
             {t('chooseAnother')}
           </button>
@@ -77,7 +77,7 @@ export function EditablePhoto({
               setMenuOpen(false);
               onRemove();
             }}
-            className="h-12 rounded-xl border border-hairline bg-surface text-[15px] font-medium text-danger transition-transform active:scale-[0.98]"
+            className="h-12 rounded-full bg-accent-soft text-[15px] font-medium text-danger transition-transform active:scale-[0.98]"
           >
             {t('remove')}
           </button>

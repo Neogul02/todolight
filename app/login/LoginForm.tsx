@@ -100,7 +100,8 @@ export default function LoginForm() {
         카드 위에는 글자 대신 로고만 둔다(login/page.tsx): 앱 이름은 들어오는 길에서 이미 봤고,
         이 화면이 할 일은 둘 중 하나를 고르는 것뿐이다.
       */}
-      <div className="flex overflow-hidden rounded-xl border border-hairline no-select">
+      {/* 연회색 홈에 흰 알약이 앉는 세그먼트 — 고른 쪽만 떠오른다 */}
+      <div className="flex rounded-full bg-canvas-soft p-1 no-select">
         {(['signin', 'signup'] as Mode[]).map(m => (
           <button
             key={m}
@@ -108,8 +109,8 @@ export default function LoginForm() {
             onClick={() => setMode(m)}
             aria-pressed={mode === m}
             className={cn(
-              'h-11 flex-1 text-[14px] font-medium transition-colors sm:h-10',
-              mode === m ? 'bg-accent text-accent-ink' : 'bg-surface text-ink-muted'
+              'h-10 flex-1 rounded-full text-[14px] font-medium transition-[background-color,color,box-shadow] duration-150 sm:h-9',
+              mode === m ? 'bg-surface text-ink shadow-level-1' : 'text-ink-muted'
             )}
           >
             {m === 'signin' ? t('signIn') : t('signUp')}

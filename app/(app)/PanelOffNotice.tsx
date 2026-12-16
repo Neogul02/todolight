@@ -14,7 +14,7 @@ export function PanelOffNotice({ title }: { title: string }) {
       <h1 className="text-heading-1 text-ink">{title}</h1>
       <Link
         href="/me"
-        className="mt-7 flex h-13 items-center justify-center rounded-2xl bg-accent px-6 text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]"
+        className="mt-7 flex h-13 items-center justify-center rounded-full bg-accent px-6 text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]"
       >
         {t('goToSettings')}
       </Link>

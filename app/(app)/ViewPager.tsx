@@ -110,9 +110,9 @@ export default function ViewPager() {
     // 강조를 뒤집는다. 수락은 아바타 메뉴(초대를 받는 단 하나의 자리)에서 한다.
     const invited = pendingInvites > 0;
     const primary =
-      'flex h-13 items-center justify-center gap-1.5 rounded-2xl bg-accent px-6 text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]';
+      'flex h-13 items-center justify-center gap-1.5 rounded-full bg-accent px-6 text-[16px] font-semibold text-accent-ink shadow-level-1 transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]';
     const secondary =
-      'flex h-13 items-center justify-center gap-1.5 rounded-2xl border border-hairline-strong bg-surface px-6 text-[16px] font-medium text-ink transition-transform active:scale-[0.98] sm:h-12 sm:rounded-xl sm:text-[15px]';
+      'flex h-13 items-center justify-center gap-1.5 rounded-full bg-accent-soft px-6 text-[16px] font-medium text-ink transition-transform active:scale-[0.97] sm:h-12 sm:text-[15px]';
     const invitesButton = (
       <button
         key="invites"

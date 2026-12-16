@@ -23,6 +23,7 @@ import { showMsg } from '@/lib/toast';
 import { cn, formatRelativeDay } from '@/lib/utils';
 import type { Locale } from '@/lib/locales';
 import type { Profile } from '@/types/db';
+import { SearchSheet } from './SearchSheet';
 import { AppContextProvider, parseAppView, type AppView, type OrgWithRole } from './OrgContext';
 
 /** 패널 주소. 보드는 기본값이라 쿼리를 붙이지 않는다 — 주소가 깔끔한 쪽이 공유하기 좋다 */
@@ -54,6 +55,7 @@ export default function AppShell({
   const t = useTranslations('appshell');
   const tToast = useTranslations('toast');
   const tMe = useTranslations('me');
+  const tSearch = useTranslations('search');
 
   /*
     조직 목록·내 프로필을 클라이언트 쿼리로 들고 있는다.
@@ -109,6 +111,7 @@ export default function AppShell({
   // 마지막 보드를 먼저 그리고, 바뀔 때마다 적어 둔다(lib/board-cache.ts)
   useBoardCache(userId, activeOrgId);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   /*
     지금 보이는 패널.
@@ -204,6 +207,29 @@ export default function AppShell({
     if (profile?.theme) applyTheme(profile.theme);
   }, [profile?.theme]);
 
+  /*
+    PC 단축키 — ⌘K / Ctrl+K는 어디서든, `/`는 입력칸 밖에서만 검색을 연다.
+    탭바 버튼과 조건이 같다(보드 화면 + 조직이 있을 때).
+  */
+  const canSearch = showViewSwitch && hasOrgs && !!activeOrgId;
+  useEffect(() => {
+    if (!canSearch) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.isComposing) return;
+      const mod = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+      const target = e.target as HTMLElement | null;
+      const typing =
+        !!target &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+      if (mod || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canSearch]);
+
   // 로그인 직후 등 쿠키가 아직 없거나(기본 'ko') 다른 기기에서 바꾼 값과 어긋날 때만 맞춘다 —
   // 매번 새로고침하면 정상 케이스에서도 깜빡인다.
   useEffect(() => {
@@ -286,20 +312,6 @@ export default function AppShell({
     >
       <div className="flex min-h-dvh flex-col">
         {/*
-          유리가 흐릴 대상(--canvas-tint-*). 카드·헤더의 backdrop-filter는 뒤에 무엇이
-          있어야 의미가 생기는데, 이 앱의 캔버스는 단색이고 흰 테마는 --canvas와 --surface가
-          아예 같은 값이라(#ffffff) 이 레이어가 없으면 유리 효과가 말 그대로 0이다.
-
-          `position: fixed` 전용 레이어를 쓰는 이유: 보드·달력·가계부는 패널이 각자
-          내부 스크롤을 하고(app-viewport), /team·/me는 문서가 통째로 스크롤한다.
-          body에 background-attachment: fixed로 붙이면 두 경우가 갈리는 데다
-          iOS Safari에서 신뢰할 수 없다. 고정 레이어는 어느 쪽이든 제자리에 남는다.
-
-          -z-10이라 모든 콘텐츠 뒤에 깔리고, aria-hidden + pointer-events-none이라
-          읽히지도 눌리지도 않는다.
-        */}
-        <div aria-hidden className="canvas-tint pointer-events-none fixed inset-0 -z-10" />
-        {/*
           헤더는 **보드에서만 감춘다.**
 
           보드·달력·가계부는 매일 들여다보는 화면이라 폰에서 세로 52px을 상단 바에 내주는 게
@@ -323,7 +335,7 @@ export default function AppShell({
               <Link
                 href={boardHref}
                 aria-label={t('boardBack')}
-                className="grid size-10 shrink-0 place-items-center rounded-xl no-select active:bg-canvas-soft"
+                className="grid size-10 shrink-0 place-items-center rounded-full no-select active:bg-canvas-soft"
               >
                 <BackIcon className="size-5 text-ink-secondary" />
               </Link>
@@ -338,7 +350,7 @@ export default function AppShell({
             <Link
               href={boardHref}
               aria-label={t('boardBack')}
-              className="mr-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2 py-1.5 no-select transition-colors active:bg-canvas-soft"
+              className="mr-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-full px-2 py-1.5 no-select transition-colors active:bg-canvas-soft"
             >
               {activeOrg && (
                 <OrgIcon
@@ -430,6 +442,24 @@ export default function AppShell({
               )}
 
               {/*
+                검색도 프로필처럼 **시트를 연다** — 그래서 구분선 오른쪽, 프로필 옆이다.
+                패널이 아니므로 활성 판(layoutId)도 붙지 않는다.
+              */}
+              {canSearch && (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label={tSearch('title')}
+                  aria-haspopup="dialog"
+                  aria-keyshortcuts="Meta+K Control+K /"
+                  className="relative flex w-16 flex-col items-center gap-0.5 rounded-full py-1.5 text-ink-muted transition-transform active:scale-[0.92]"
+                >
+                  <SearchIcon className="size-[22px]" />
+                  <span className="text-[10px] font-medium">{tSearch('tabLabel')}</span>
+                </button>
+              )}
+
+              {/*
                 **`active` 판(layoutId)이 붙지 않는다.** 저 판은 "지금 보고 있는 패널"을
                 가리키는 표시인데 프로필은 패널이 아니라 시트라, 눌러도 보고 있는 화면은
                 그대로다. 판이 여기로 미끄러지면 보드에서 벗어난 것처럼 보인다.
@@ -474,6 +504,17 @@ export default function AppShell({
         </AnimatePresence>
       </div>
 
+      {/* 할 일 검색 — 조직을 바꾸면 검색어·사람 필터도 새로 시작한다 */}
+      {activeOrgId && (
+        <SearchSheet
+          key={activeOrgId}
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          orgId={activeOrgId}
+          userId={userId}
+        />
+      )}
+
       {/* 프로필 메뉴 : 받은 초대 · 조직 전환 · 관리 · 로그아웃을 한 시트에 모았다 */}
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t('menuTitle')}>
         {pendingCount > 0 && (
@@ -484,7 +525,7 @@ export default function AppShell({
             </h3>
             <ul className="flex flex-col gap-2">
               {invites.data!.map(inv => (
-                <li key={inv.id} className="rounded-xl border border-hairline bg-canvas-soft p-3">
+                <li key={inv.id} className="rounded-2xl bg-canvas-soft p-4">
                   <p className="truncate text-[15px] font-semibold text-ink">
                     {inv.org_name ?? t('unnamedOrg')}
                   </p>
@@ -532,7 +573,7 @@ export default function AppShell({
                   setMenuOpen(false);
                 }}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors active:bg-canvas-soft',
+                  'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors active:bg-canvas-soft',
                   o.id === activeOrgId ? 'bg-canvas-soft' : ''
                 )}
               >
@@ -552,7 +593,7 @@ export default function AppShell({
         <Link
           href="/orgs/new"
           onClick={() => setMenuOpen(false)}
-          className="mt-2 flex h-12 items-center justify-center rounded-xl border border-dashed border-hairline-strong text-[15px] font-medium text-ink-muted transition-colors active:bg-canvas-soft"
+          className="mt-2 flex h-12 items-center justify-center rounded-full border border-dashed border-hairline-strong text-[15px] font-medium text-ink-muted transition-colors active:bg-canvas-soft"
         >
           {t('newOrg')}
         </Link>
@@ -566,7 +607,7 @@ export default function AppShell({
               <Link
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors active:bg-canvas-soft"
+                className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors active:bg-canvas-soft"
               >
                 <span className="min-w-0 flex-1 text-[15px] font-medium text-ink">
                   {item.label}
@@ -579,7 +620,7 @@ export default function AppShell({
         <button
           type="button"
           onClick={signOut}
-          className="mt-2 flex h-12 w-full items-center justify-center rounded-xl border border-hairline text-[15px] font-medium text-ink-muted transition-colors active:bg-canvas-soft"
+          className="mt-2 flex h-12 w-full items-center justify-center rounded-full bg-accent-soft text-[15px] font-medium text-ink-secondary transition-colors active:bg-hairline"
         >
           {t('signOut')}
         </button>
@@ -610,7 +651,7 @@ function TabBarButton({
       aria-pressed={active}
       className={cn(
         'relative flex w-16 flex-col items-center gap-0.5 rounded-full py-1.5 transition-[color,transform] active:scale-[0.92]',
-        active ? 'text-accent' : 'text-ink-muted',
+        active ? 'text-ink' : 'text-ink-muted',
         className
       )}
     >
@@ -626,8 +667,25 @@ function TabBarButton({
       )}
       {/* 판은 배경이라 글자·아이콘이 그 위에 와야 한다 */}
       <Icon className="relative size-[22px]" />
-      <span className="relative text-[10px] font-medium">{label}</span>
+      <span className={cn('relative text-[10px]', active ? 'font-semibold' : 'font-medium')}>
+        {label}
+      </span>
     </button>
+  );
+}
+
+function SearchIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <circle cx="10.5" cy="10.5" r="6" />
+      <path d="m15 15 5 5" strokeLinecap="round" />
+    </svg>
   );
 }
 
