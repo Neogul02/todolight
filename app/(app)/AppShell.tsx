@@ -10,6 +10,8 @@ import { createSupabaseBrowserClient } from '@/lib/supabase-browser';
 import { respondToInvite } from '@/app/actions/orgs';
 import { reads } from '@/lib/api-read';
 import { useActiveOrg } from '@/hooks/useActiveOrg';
+import { useBoardCache } from '@/hooks/useBoardCache';
+import { clearBoardCache } from '@/lib/board-cache';
 import { useDismissKeyboardOnOutsideTouch } from '@/hooks/useDismissKeyboardOnOutsideTouch';
 import { applyTheme } from '@/app/providers';
 import { applyLocale, readLocaleCookie } from '@/lib/locale-client';
@@ -104,6 +106,8 @@ export default function AppShell({
 
   const orgIds = useMemo(() => orgs.map(o => o.id), [orgs]);
   const [activeOrgId, selectOrg] = useActiveOrg(orgIds);
+  // 마지막 보드를 먼저 그리고, 바뀔 때마다 적어 둔다(lib/board-cache.ts)
+  useBoardCache(userId, activeOrgId);
   const [menuOpen, setMenuOpen] = useState(false);
 
   /*
@@ -251,6 +255,7 @@ export default function AppShell({
 
   async function signOut() {
     const supabase = createSupabaseBrowserClient();
+    clearBoardCache();
     await supabase.auth.signOut();
     router.replace('/login');
     router.refresh();

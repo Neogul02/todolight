@@ -5,6 +5,8 @@ import { fetchOrgTodos } from '@/app/actions/todos';
 import { fetchOrgEvents } from '@/app/actions/events';
 import { boardKeys, eventKeys } from '@/lib/query-keys';
 import ViewPager from '../ViewPager';
+import { getAuthUser } from '@/app/actions/_base';
+import { BOARD_CACHE_COOKIE } from '@/lib/board-cache';
 
 const ACTIVE_ORG_COOKIE = 'todolight_active_org';
 
@@ -28,6 +30,11 @@ export default async function BoardPage() {
 
   // 첫 방문 등 쿠키가 없으면 prefetch를 건너뛴다 — 클라이언트가 평소대로 첫 조직을 불러온다.
   if (!orgId) return <ViewPager />;
+
+  // 브라우저에 마지막 보드가 있으면 그걸로 먼저 그린다 — 서버가 읽기를 기다려 HTML을 늦출 이유가 없다
+  // (lib/board-cache.ts, (app)/layout.tsx와 같은 판단)
+  const user = await getAuthUser();
+  if (user && cookieStore.get(BOARD_CACHE_COOKIE)?.value === user.id) return <ViewPager />;
 
   const queryClient = new QueryClient();
 
