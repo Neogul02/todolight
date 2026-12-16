@@ -21,6 +21,7 @@ import { showMsg } from '@/lib/toast';
 import { cn, formatRelativeDay } from '@/lib/utils';
 import type { Locale } from '@/lib/locales';
 import type { Profile } from '@/types/db';
+import { SearchSheet } from './SearchSheet';
 import { AppContextProvider, parseAppView, type AppView, type OrgWithRole } from './OrgContext';
 
 /** 패널 주소. 보드는 기본값이라 쿼리를 붙이지 않는다 — 주소가 깔끔한 쪽이 공유하기 좋다 */
@@ -52,6 +53,7 @@ export default function AppShell({
   const t = useTranslations('appshell');
   const tToast = useTranslations('toast');
   const tMe = useTranslations('me');
+  const tSearch = useTranslations('search');
 
   /*
     조직 목록·내 프로필을 클라이언트 쿼리로 들고 있는다.
@@ -105,6 +107,7 @@ export default function AppShell({
   const orgIds = useMemo(() => orgs.map(o => o.id), [orgs]);
   const [activeOrgId, selectOrg] = useActiveOrg(orgIds);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   /*
     지금 보이는 패널.
@@ -199,6 +202,29 @@ export default function AppShell({
   useEffect(() => {
     if (profile?.theme) applyTheme(profile.theme);
   }, [profile?.theme]);
+
+  /*
+    PC 단축키 — ⌘K / Ctrl+K는 어디서든, `/`는 입력칸 밖에서만 검색을 연다.
+    탭바 버튼과 조건이 같다(보드 화면 + 조직이 있을 때).
+  */
+  const canSearch = showViewSwitch && hasOrgs && !!activeOrgId;
+  useEffect(() => {
+    if (!canSearch) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.isComposing) return;
+      const mod = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+      const target = e.target as HTMLElement | null;
+      const typing =
+        !!target &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+      if (mod || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canSearch]);
 
   // 로그인 직후 등 쿠키가 아직 없거나(기본 'ko') 다른 기기에서 바꾼 값과 어긋날 때만 맞춘다 —
   // 매번 새로고침하면 정상 케이스에서도 깜빡인다.
@@ -425,6 +451,24 @@ export default function AppShell({
               )}
 
               {/*
+                검색도 프로필처럼 **시트를 연다** — 그래서 구분선 오른쪽, 프로필 옆이다.
+                패널이 아니므로 활성 판(layoutId)도 붙지 않는다.
+              */}
+              {canSearch && (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label={tSearch('title')}
+                  aria-haspopup="dialog"
+                  aria-keyshortcuts="Meta+K Control+K /"
+                  className="relative flex w-16 flex-col items-center gap-0.5 rounded-full py-1.5 text-ink-muted transition-transform active:scale-[0.92]"
+                >
+                  <SearchIcon className="size-[22px]" />
+                  <span className="text-[10px] font-medium">{tSearch('tabLabel')}</span>
+                </button>
+              )}
+
+              {/*
                 **`active` 판(layoutId)이 붙지 않는다.** 저 판은 "지금 보고 있는 패널"을
                 가리키는 표시인데 프로필은 패널이 아니라 시트라, 눌러도 보고 있는 화면은
                 그대로다. 판이 여기로 미끄러지면 보드에서 벗어난 것처럼 보인다.
@@ -468,6 +512,17 @@ export default function AppShell({
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* 할 일 검색 — 조직을 바꾸면 검색어·사람 필터도 새로 시작한다 */}
+      {activeOrgId && (
+        <SearchSheet
+          key={activeOrgId}
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          orgId={activeOrgId}
+          userId={userId}
+        />
+      )}
 
       {/* 프로필 메뉴 : 받은 초대 · 조직 전환 · 관리 · 로그아웃을 한 시트에 모았다 */}
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t('menuTitle')}>
@@ -623,6 +678,21 @@ function TabBarButton({
       <Icon className="relative size-[22px]" />
       <span className="relative text-[10px] font-medium">{label}</span>
     </button>
+  );
+}
+
+function SearchIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <circle cx="10.5" cy="10.5" r="6" />
+      <path d="m15 15 5 5" strokeLinecap="round" />
+    </svg>
   );
 }
 
