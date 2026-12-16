@@ -99,6 +99,28 @@ struct DecodingTests {
         #expect(BoardRules.notLoadedDoneCount(doneTotal: 56, loadedDone: 20) == 36)
     }
 
+    /// 앱을 열 때 한 번 — 목록·초대·프로필·보드·멤버가 한 응답에 온다. 조직을 못 읽었으면 board·members가 null
+    @Test("시작 묶음 응답을 읽는다")
+    func bootstrap() throws {
+        let json = Data("""
+        {"orgs":[{"id":"daf30159-873b-4d06-957e-a69d8e9a3321","name":"팀","owner_id":"baa3a094-9908-40ec-9bed-43e543cad6aa",
+                  "image_url":null,"created_at":"2026-08-14T01:27:05.499777+00:00","role":"owner","member_count":3}],
+         "invites":[],
+         "profile":{"id":"baa3a094-9908-40ec-9bed-43e543cad6aa","email":"a@b.c","display_name":"진","avatar_color":null,
+                    "avatar_url":null,"theme":"system","locale":"ko","show_done":true,"show_ledger":true,
+                    "member_order":{},"created_at":"2026-08-14T01:27:05.499777+00:00"},
+         "orgId":"daf30159-873b-4d06-957e-a69d8e9a3321",
+         "board":{"todos":[\(Self.realTodo)],"doneTotals":{}},
+         "members":null}
+        """.utf8)
+        let b = try decoder.decode(Bootstrap.self, from: json)
+        #expect(b.orgs.first?.memberCount == 3)
+        #expect(b.profile.displayName == "진")
+        #expect(b.orgId == "daf30159-873b-4d06-957e-a69d8e9a3321")
+        #expect(b.board?.todos.count == 1)
+        #expect(b.members == nil)
+    }
+
     /// 원 단위 정수다. Double로 받으면 합계에 오차가 쌓인다.
     @Test("가계부 금액은 Int64로 정확히 들어온다")
     func ledgerAmount() throws {

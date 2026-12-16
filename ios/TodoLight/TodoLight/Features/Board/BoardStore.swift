@@ -156,10 +156,17 @@ final class BoardStore {
         let startedAt = writeGeneration
         let orderStartedAt = memberOrderGeneration
         do {
-            async let board = api.fetchBoard(orgId: orgId)
-            async let list = api.fetchMembers(orgId: orgId)
-            async let profile = api.fetchMyProfile()
-            let (b, m, p) = try await (board, list, profile)
+            let (b, m, p): (BoardPayload, [MemberSummary], Profile)
+            // 앱을 열고 처음 한 번은 조직 목록과 같은 요청 하나로 받는다(LaunchBootstrap)
+            if let first = await LaunchBootstrap.shared.takeBoard(orgId: orgId),
+               let board = first.board, let members = first.members {
+                (b, m, p) = (board, members, first.profile)
+            } else {
+                async let board = api.fetchBoard(orgId: orgId)
+                async let list = api.fetchMembers(orgId: orgId)
+                async let profile = api.fetchMyProfile()
+                (b, m, p) = try await (board, list, profile)
+            }
             // 출발한 뒤 쓰기가 있었거나 아직 날아다니면 목록은 낡았다 — 그 쓰기가 끝날 때 다시 읽는다
             // 아직 못 보낸 쓰기가 있으면 서버 목록은 그걸 모른다 — 덮으면 오프라인에서 한 체크가 풀린다
             if writeGeneration == startedAt && pending.isEmpty && queue.isEmpty {
@@ -469,12 +476,32 @@ final class BoardStore {
     func addNote(_ todo: Todo, content: String) {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        // 메모는 작성자 이름·아바타 조인이 필요해서 낙관적으로 그리지 않는다
+        /*
+          메모도 **먼저 그린다**(웹 useTodoMutations.addNote와 같다). 예전엔 보내고 → 보드 전체를 다시 읽은 뒤에야
+          메모가 떠서 1초 가까이 걸렸다. 작성자 이름·사진은 멤버 목록에 이미 있다.
+          id는 서버가 정하므로 임시 id로 그렸다가 응답이 오면 진짜 행으로 바꾼다.
+        */
+        let me = self.me
+        let temp = TodoNote(
+            id: "pending-\(UUID().uuidString.lowercased())", todoId: todo.id, authorId: userId,
+            content: trimmed, createdAt: Date(),
+            authorName: me?.displayName, authorColor: me?.avatarColor, authorAvatarUrl: me?.avatarUrl
+        )
+        resyncTask?.cancel()
+        writeGeneration += 1
+        update(todo.id, in: &todos) { $0.notes = $0.noteList + [temp] }
+        pending[todo.id, default: 0] += 1
+        let api = api
         Task {
-            do { _ = try await api.addNote(todoId: todo.id, content: trimmed) } catch {
+            do {
+                let saved = try await api.addNote(todoId: todo.id, content: trimmed)
+                update(todo.id, in: &todos) { $0.notes = $0.notes?.map { $0.id == temp.id ? saved : $0 } }
+            } catch {
+                update(todo.id, in: &todos) { $0.notes = $0.notes?.filter { $0.id != temp.id } }
                 banner = Banner(message: Self.message(error))
             }
-            await load()
+            if let n = pending[todo.id], n > 1 { pending[todo.id] = n - 1 } else { pending[todo.id] = nil }
+            resyncSoon()
         }
     }
 

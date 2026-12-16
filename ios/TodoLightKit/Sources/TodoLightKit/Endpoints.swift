@@ -1,7 +1,7 @@
 import Foundation
 
 /*
-  엔드포인트 42개를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
+  엔드포인트 43개를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
   오타가 런타임까지 살아남고, 본문 키 하나가 틀리면 "필수 항목이 없어요"로만 돌아온다.
 
   요청 본문의 키는 **서버 액션의 파라미터 이름**이라 camelCase다(DB 컬럼이 아니다).
@@ -10,6 +10,13 @@ import Foundation
   표와 계약의 근거는 `docs/api-v1.md` 하나다.
 */
 extension APIClient {
+
+    // MARK: - bootstrap
+
+    /// 앱을 열 때 한 번. - Parameter orgId: 마지막으로 보던 조직(없으면 nil)
+    public func bootstrap(orgId: String?) async throws -> Bootstrap {
+        try await call("bootstrap", body: BootstrapBody(orgId: orgId))
+    }
 
     // MARK: - todos
 
@@ -399,4 +406,8 @@ struct UpdateProfileBody: Encodable, Sendable {
         try c.encodeIfPresent(notifyTeamTodos, forKey: .notifyTeamTodos)
         try c.encodePatch(avatarUrl, forKey: .avatarUrl)
     }
+}
+
+private struct BootstrapBody: Encodable, Sendable {
+    let orgId: String?
 }

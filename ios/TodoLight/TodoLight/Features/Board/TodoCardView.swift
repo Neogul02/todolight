@@ -199,7 +199,8 @@ private struct TodoCardOpenContent: View {
     }
 
     @ViewBuilder private func noteRow(_ n: TodoNote) -> some View {
-        let mine = n.authorId == store.userId
+        // 아직 서버 id를 못 받은 메모(먼저 그린 것)는 고치기·지우기를 감춘다 — 곧 진짜 행으로 바뀐다
+        let mine = n.authorId == store.userId && !n.isPending
         if editingNoteId == n.id {
             VStack(spacing: 6) {
                 TextField("", text: $noteDraft)

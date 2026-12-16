@@ -613,6 +613,8 @@ realtime-js가 하트비트마다 토큰을 다시 물어본다. 로그인·갱�
 - iOS는 앱이 비켜 있으면(`scenePhase != .active`) 흐린 판 + 로고로 덮는다(`PrivacyCover`) —
   앱 전환기 스냅샷에 팀의 할 일·가계부 금액이 남지 않게.
 - iOS는 조직 목록도 캐시로 먼저 그린다 — 서버가 잠들어 있으면 앱을 열 때마다 몇 초씩 회색 상자였다.
+- iOS는 앱을 열고 **처음 한 번은 `/api/v1/bootstrap` 하나로** 조직 목록·초대·프로필·보드·멤버를 받는다
+  (`LaunchBootstrap`). 요청 다섯 개가 잠든 서버를 여러 번 깨웠다. 그 뒤의 새로고침은 예전 경로다.
 
 **시트는 `document.body`로 포털한다**(`BottomSheet`). `position: fixed`는 조상에 `transform`이
 있으면 뷰포트가 아니라 **그 조상** 기준으로 배치된다 — 트랙에 `translateX`가 상시 걸려 있어서,
