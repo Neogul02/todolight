@@ -301,7 +301,7 @@ private struct TodoCardOpenContent: View {
             }
             HStack(spacing: 6) {
                 AvatarView(member: store.member(n.authorId), size: 16)
-                Text("\(n.authorName ?? tr("알 수 없음", "Unknown", "不明", "未知")) · \(Due.relative(Due.format(n.createdAt))) \(n.createdAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(AppLang.locale)))")
+                Text("\(n.authorName ?? tr("알 수 없음", "Unknown", "不明", "未知")) · \(Due.relative(Due.format(n.createdAt))) \(n.createdAt.formatted(.dateTime.hour().minute().locale(AppLang.locale)))")
                     .font(.tl(11)).foregroundStyle(tk.inkFaint)
             }
         }
