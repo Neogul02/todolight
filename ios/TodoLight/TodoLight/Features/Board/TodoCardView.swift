@@ -140,20 +140,15 @@ struct TodoCardView: View {
 
     @ViewBuilder private var badges: some View {
         let titleTypers = (store.presence.typers[todo.id] ?? []).filter { $0.field == .title }
-        let hasAny = todo.dueDate != nil || todo.isGivenByOther || todo.isRequestedByOther
+        let hasAny = Due.showsBadge(todo.dueDate) || todo.isGivenByOther || todo.isRequestedByOther
             || (done && todo.isHandledByOther && !awaitingAck) || !todo.noteList.isEmpty || !todo.participants.isEmpty
             || !titleTypers.isEmpty
         if hasAny {
             FlowLayout(spacing: 6) {
                 if !titleTypers.isEmpty { BadgeView(typingText(titleTypers)) }
-                if let due = todo.dueDate {
-                    // 끝낸 일은 늦었다고 하지 않는다 — 마감은 회색 날짜로만 남긴다
-                    let tone: BadgeView<EmptyView>.Tone = switch done ? .none : Due.state(due) {
-                    case .overdue: .danger
-                    case .today: .warning
-                    default: .neutral
-                    }
-                    BadgeView(done ? Due.relative(due) : Due.label(due), tone: tone)
+                // 지난 마감은 띄우지 않는다(Due.showsBadge) — 끝낸 일도 마찬가지
+                if let due = todo.dueDate, Due.showsBadge(due) {
+                    BadgeView(Due.relative(due), tone: !done && Due.state(due) == .today ? .warning : .neutral)
                 }
                 // "이거 왜 내 목록에 있지"를 카드에서 바로 — 넘김이 부탁보다 우선(넘긴 사람에게 물어야 한다)
                 if todo.isGivenByOther {

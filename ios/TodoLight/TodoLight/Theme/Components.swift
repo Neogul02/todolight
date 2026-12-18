@@ -383,13 +383,17 @@ enum Due {
         return due < today ? .overdue : due == today ? .today : .upcoming
     }
 
-    /// 웹 `formatDueDay` — 마감 표시. 지난 마감은 이틀부터 "N일 지남"(잠금화면 위젯과 같은 말)
+    /// 웹 `showDueBadge` — 카드에는 오늘·앞으로의 마감만 띄운다. 지난 마감("어제"·"N일 지남")은
+    /// 못 한 사정이 있는 일에 꾸중처럼 읽혔다. 지난 마감은 정렬(컬럼 맨 위)로만 드러난다.
+    static func showsBadge(_ due: String?) -> Bool {
+        guard let due else { return false }
+        return due >= today()
+    }
+
+    /// 웹 `formatDueDay` — 마감 알약(고치는 버튼)의 글자. 지난 마감은 늦었다고 말하지 않고 날짜만("12월 14일")
     static func label(_ day: String) -> String {
-        if let target = date(day), let now = date(today()),
-           let late = kst.dateComponents([.day], from: target, to: now).day, late >= 2 {
-            return tr("\(late)일 지남", late == 1 ? "1 day overdue" : "\(late) days overdue", "\(late)日超過", "已逾期 \(late) 天")
-        }
-        return relative(day)
+        guard day < today(), let target = date(day) else { return relative(day) }
+        return Formatters.monthDay(AppLang.current).string(from: target)
     }
 
     /// 웹 `formatRelativeDay` — 7일 안은 "오늘·내일·모레·3일 전", 그 밖은 "2026. 10. 25."
@@ -411,6 +415,7 @@ enum Due {
         private let lock = NSLock()
         private var relatives: [AppLang: RelativeDateTimeFormatter] = [:]
         private var absolutes: [AppLang: DateFormatter] = [:]
+        private var monthDays: [AppLang: DateFormatter] = [:]
 
         static func relative(_ lang: AppLang) -> RelativeDateTimeFormatter {
             shared.lock.withLock {
@@ -420,6 +425,19 @@ enum Due {
                 f.dateTimeStyle = .named
                 f.calendar = kst
                 shared.relatives[lang] = f
+                return f
+            }
+        }
+
+        static func monthDay(_ lang: AppLang) -> DateFormatter {
+            shared.lock.withLock {
+                if let f = shared.monthDays[lang] { return f }
+                let f = DateFormatter()
+                f.locale = AppLang.locale
+                f.calendar = kst
+                f.timeZone = kst.timeZone
+                f.setLocalizedDateFormatFromTemplate("MMMd")
+                shared.monthDays[lang] = f
                 return f
             }
         }
@@ -458,9 +476,9 @@ struct DuePillView: View {
     var body: some View {
         let state = Due.state(value)
         let label = value.map(Due.label) ?? tr("마감 없음", "No due date", "期限なし", "无截止日期")
-        // 지난 마감만 색으로 알린다. 오늘·나중은 기본값에 가까워서 색을 주면 경고처럼 읽힌다
+        // 지난 마감도 색으로 다그치지 않는다 — 날짜만 적힌 보통 알약(웹 DuePill과 같다)
         let (bg, fg, border): (Color, Color, Color) = switch state {
-        case .overdue: (tk.dangerSoft, tk.danger, tk.danger.opacity(0.4))
+        case .overdue: (tk.surface, tk.inkSecondary, tk.hairlineStrong)
         case .none: (.clear, tk.inkFaint, tk.hairlineStrong)
         default: (tk.surface, tk.ink, tk.hairlineStrong)
         }
