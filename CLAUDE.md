@@ -1034,8 +1034,11 @@ iOS는 `ThemedRoot`(`.id(lang)` 바깥이라 트리를 새로 만들어도 안 �
   드래그로 닫기와 엉킨다
 - 토스트는 sonner의 `richColors`를 쓰지 않는다 — 자체 팔레트라 잉크 블랙에서 흰 박스로 튄다.
   `toastOptions.classNames`로 시맨틱 토큰을 직접 입힌다
-- sonner 기본 폭은 356px 고정이라 393px 화면에서 좌우 여백까지 더하면 넘친다.
-  `globals.css`에서 `[data-sonner-toaster]`의 `--width`를 좁힌다(미디어 쿼리 불필요)
+- sonner 기본 폭은 356px 고정이라 393px 화면에서 좌우 여백까지 더하면 넘친다. 토스트는 내용만큼만
+  차지하는 알약이고, `globals.css`가 토스터를 화면 양옆 1rem 띠로 고정한 뒤 토스트를
+  `left/right: 0 + fit-content + margin auto`로 가운데에 둔다. sonner의 가운데 정렬(PC `left: 50%`,
+  폰 `width: 100%`)은 고정 폭 전제라 그대로 두면 한쪽으로 쏠린다.
+  **`offset`·`mobileOffset`은 `{ bottom }` 객체로 줄 것** — 문자열은 네 변 모두에 들어가 좌우까지 민다
 - 크롬 UI(헤더·툴바·버튼)에는 `no-select`를 붙이되, 할 일 제목·메모는 복사할 수 있어야 하므로
   `body` 전체에 `user-select: none`을 걸지 말 것
 
