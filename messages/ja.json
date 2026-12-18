@@ -291,8 +291,7 @@
     "today": "今日",
     "tomorrow": "明日",
     "yesterday": "昨日",
-    "changeDue": "期限 {date} · タップして変更",
-    "overdueDays": "{count}日超過"
+    "changeDue": "期限 {date} · タップして変更"
   },
   "toast": {
     "todoDeleted": "タスクを削除しました。",

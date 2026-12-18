@@ -111,17 +111,20 @@ export function daysFromToday(date: string): number {
 }
 
 /**
- * 마감 표시 — 지난 마감은 이틀부터 "N일 지남"으로 센다.
- * 상대 날짜("5일 전")는 마감에선 "5일 전에 만든 것"처럼 읽히고, 일주일을 넘기면 절대 날짜로 바뀌어
- * 얼마나 늦었는지가 안 보였다. 잠금화면 위젯도 같은 말을 쓴다.
+ * 마감 알약(고치는 버튼)의 글자. 지나간 마감은 "어제"·"N일 지남"처럼 늦었다고 말하지 않고
+ * 날짜("12월 14일")만 적는다 — 못 한 사정이 있는 일에 꾸중처럼 읽혔다(사용자 컴플레인).
+ * 카드에는 지난 마감을 아예 띄우지 않는다(`showDueBadge`).
  */
-export function formatDueDay(
-  date: string,
-  locale: Locale,
-  overdue: (days: number) => string
-): string {
-  const late = -daysFromToday(date);
-  return late >= 2 ? overdue(late) : formatRelativeDay(`${date}T00:00:00Z`, locale);
+export function formatDueDay(date: string, locale: Locale): string {
+  if (daysFromToday(date) >= 0) return formatRelativeDay(`${date}T00:00:00Z`, locale);
+  return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`)
+  );
+}
+
+/** 카드에 마감 배지를 띄울지 — 오늘·앞으로의 마감만. 지난 마감은 정렬로만 위에 올린다 */
+export function showDueBadge(dueDate: string | null): dueDate is string {
+  return !!dueDate && dueDate >= todayKST();
 }
 
 /** 마감일 상태 — 컬럼 배지 색 결정용 */
