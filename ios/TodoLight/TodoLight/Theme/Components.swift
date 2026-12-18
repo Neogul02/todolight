@@ -177,6 +177,8 @@ struct CheckBox: View {
     /// 체크 표시를 그린 정도. **이 칸에서 방금 끝냈을 때만** 0에서 그린다 —
     /// 이미 끝난 카드가 화면에 올라올 때마다 그리면 보드를 열 때마다 완료 목록이 번쩍인다
     @State private var drawn: CGFloat
+    /// 방금 체크했을 때 한 번 톡 튀어 오른다 — 햅틱의 "퐁"과 같은 박자
+    @State private var pops = 0
 
     init(checked: Bool, round: Bool = false, awaiting: Bool = false) {
         self.checked = checked
@@ -203,9 +205,20 @@ struct CheckBox: View {
                 }
             }
             .frame(width: 20, height: 20)
+            .keyframeAnimator(initialValue: CGFloat(1), trigger: pops) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                // 살짝 눌렸다가 크게 튀고(0.11초 — 햅틱의 둘째 박자 "퐁") 제자리로 출렁
+                KeyframeTrack {
+                    CubicKeyframe(0.88, duration: 0.05)
+                    SpringKeyframe(1.22, duration: 0.1, spring: .snappy)
+                    SpringKeyframe(1, duration: 0.3, spring: .bouncy(duration: 0.3, extraBounce: 0.15))
+                }
+            }
             .animation(.easeOut(duration: 0.15), value: filled)
             .onChange(of: checked) { _, now in
                 guard now, !reduce else { drawn = now ? 1 : 0; return }
+                pops += 1
                 drawn = 0
                 withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.22)) { drawn = 1 }
             }

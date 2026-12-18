@@ -37,8 +37,6 @@ struct TodoCardView: View {
                 .accessibilityLabel(awaitingAck
                     ? tr("확인했어요 — 아래로 내리기", "Got it — move down", "確認しました — 下へ移す", "知道了 — 移到下方")
                     : done ? tr("완료 취소", "Mark not done", "完了を取り消す", "取消完成") : tr("완료", "Mark done", "完了にする", "完成"))
-                .sensoryFeedback(.impact(weight: .light), trigger: done) { _, now in now }
-                .sensoryFeedback(.impact(weight: .light), trigger: awaitingAck) { was, now in was && !now }
 
                 Button(action: onToggleOpen) {
                     VStack(alignment: .leading, spacing: 6) {
