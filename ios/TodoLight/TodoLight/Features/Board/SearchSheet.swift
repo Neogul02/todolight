@@ -61,7 +61,7 @@ struct SearchSheet: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .padding([.horizontal, .top], 20)
-        .presentationBackground(tk.glassBgStrong)
+        .presentationBackground { tk.glassBgStrong.background(.regularMaterial) }
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(24)
         .presentationDetents([.large])

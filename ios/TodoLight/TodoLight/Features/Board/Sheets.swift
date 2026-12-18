@@ -16,7 +16,7 @@ private struct SheetScaffold<Content: View>: View {
             .padding(20)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationBackground(tk.glassBgStrong)
+        .presentationBackground { tk.glassBgStrong.background(.regularMaterial) }
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(24)
     }

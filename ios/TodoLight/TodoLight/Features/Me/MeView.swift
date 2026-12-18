@@ -477,7 +477,7 @@ private struct DeleteAccountSheet: View {
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.medium, .large])
-        .presentationBackground(tk.glassBgStrong)
+        .presentationBackground { tk.glassBgStrong.background(.regularMaterial) }
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(deleting)
     }
