@@ -219,7 +219,9 @@ struct BoardView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
-        .ignoresSafeArea(edges: .bottom)
+        // 탭바 밑까지는 내려가되 키보드 자리는 비켜 준다. `edges: .bottom`만 주면 키보드 영역까지
+        // 무시해서 컬럼이 줄지 않았고, 아래쪽 카드의 메모·편집 칸이 키보드 뒤에 깔렸다(1.0부터)
+        .ignoresSafeArea(.container, edges: .bottom)
         // 다른 사람으로 넘어가면 펼친 카드를 접는다
         .onChange(of: page) { old, _ in
             store.openTodoId = nil

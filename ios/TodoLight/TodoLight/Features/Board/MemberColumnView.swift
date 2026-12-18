@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import TodoLightKit
 
 /// 한 사람의 컬럼 — 웹 `MemberColumn.tsx`. 머리(아바타·이름·남은 개수) → 추가 칸(+마감 알약) →
@@ -18,6 +19,8 @@ struct MemberColumnView: View {
     /// 꾹 눌러 끄는 할 일 순서 바꾸기(같은 마감일 그룹 안에서만)
     @State private var reorder = ReorderState(axis: .vertical)
     @FocusState private var adding: Bool
+    /// 키보드가 떠 있는 동안엔 탭바가 키보드 뒤로 숨으므로 그 자리(96)를 비워 둘 이유가 없다
+    @State private var keyboardUp = false
 
     /// 완료는 최근 몇 개만 펼친다. 나머지는 "+N개 더 보기"(받아 둔 것만 센다)
     private static let visibleDone = 3
@@ -81,7 +84,7 @@ struct MemberColumnView: View {
             }
             // 하단 탭바 알약이 콘텐츠 위에 뜬다 — 마지막 카드가 그 밑에 갇히지 않게(웹 pb-tabbar).
             // 안쪽 패딩이 아니라 스크롤 영역의 여백으로 둬야 scrollTo가 "탭바 위까지 보이게"로 계산한다
-            .safeAreaPadding(.bottom, 96)
+            .safeAreaPadding(.bottom, keyboardUp ? 12 : 96)
             .refreshable { await store.load() }
             .scrollDismissesKeyboard(.interactively)
             .scrollDisabled(reorder.dragging != nil)
@@ -93,6 +96,14 @@ struct MemberColumnView: View {
                     try? await Task.sleep(for: .milliseconds(180))
                     Motion.run(Motion.quick, reduce: reduce) { proxy.scrollTo(id) }
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
+            // 펼친 카드의 메모·편집 칸에 포커스가 가면 그 카드 아래 끝(입력 줄·버튼)이 키보드 위로 오게 민다.
+            // 컬럼 높이가 화면과 비슷하면 ScrollView가 스스로 따라가지 않았다. 추가 칸은 맨 위라 해당 없음
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                guard !adding, let id = store.openTodoId, cards.contains(where: { $0.id == id }) else { return }
+                Motion.run(Motion.quick, reduce: reduce) { proxy.scrollTo(id, anchor: .bottom) }
             }
             }
         }
