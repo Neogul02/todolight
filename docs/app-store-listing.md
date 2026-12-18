@@ -49,29 +49,13 @@
 
 **설명**
 ```
-todolight는 팀이 서로의 할 일을 한 화면에서 보는 공유 투두 보드예요.
+todolight는 팀이 서로의 할 일을 한 화면에서 보는 투두 보드예요.
 
-방장이 팀원을 초대하고, 수락하면 같은 조직이 돼요. 그때부터 모두의 할 일 목록이 옆으로 나란히 놓이고, 누가 무엇을 들고 있는지 좌우로 밀며 한눈에 볼 수 있어요.
-
-■ 서로의 보드를 공유
-· 멤버별 컬럼 — 내 할 일이 늘 첫 번째
-· 지난 마감 → 오늘 → 나중 순으로 급한 것부터
-· 바뀌는 즉시 모든 기기에 실시간으로 반영
-
-■ 대신 처리하고, 넘기고, 같이하기
-· 팀원의 할 일을 대신 끝내고 메모 한 줄 남기기
-· 내 할 일을 팀원에게 넘기기
-· 한 할 일을 여럿이 같이하기
-· 실수로 지워도 바로 되돌리기
-
-■ 찾고, 자주 하는 일은 한 번에
-· 끝낸 일까지 제목·메모에서 검색
-· 자주 하는 일은 추가 칸에서 바로 골라 넣기
-· 팀원이 대신 끝낸 내 할 일은 확인할 때까지 맨 위에
-
-■ 위젯과 알림
-· 홈 화면·잠금화면 위젯으로 앱을 열지 않고 확인
-· 내 할 일이 바뀌거나 오늘 마감이 있으면 알림
+· 팀원 초대 → 서로의 할 일을 나란히 보기
+· 팀원 일을 대신 끝내고 메모 한 줄 남기기
+· 내 할 일 넘기기, 여럿이 같이하기
+· 끝낸 일까지 검색
+· 홈 화면·잠금화면 위젯과 알림
 
 이용약관: https://todolight.vercel.app/legal/terms
 개인정보 처리방침: https://todolight.vercel.app/legal/privacy
@@ -105,29 +89,13 @@ Everyone's to-dos on one screen. Finish a teammate's task, leave a note, and the
 
 **Description**
 ```
-todolight is a shared to-do board where your team sees everyone's tasks on one screen.
+todolight is a to-do board where your team sees everyone's tasks on one screen.
 
-The owner invites teammates, and once they accept, you're in the same team. From then on everyone's list sits side by side — swipe to see who's holding what.
-
-■ Share each other's boards
-· One column per member — yours always comes first
-· Sorted by urgency: overdue → today → later
-· Every change syncs to every device in real time
-
-■ Handle, hand off, do it together
+· Invite teammates and see each other's lists side by side
 · Finish a teammate's task for them and leave a note
-· Hand your task off to someone else
-· Work on one task together
-· Deleted by mistake? Undo right away
-
-■ Find it fast
-· Search titles and notes, finished tasks included
-· Pick tasks you do often right from the add field
-· Tasks a teammate finished for you stay on top until you check them
-
-■ Widgets and notifications
-· Check your list from Home Screen and Lock Screen widgets
-· Get notified when your tasks change or something is due today
+· Hand off a task, or do it together
+· Search everything, finished tasks included
+· Home Screen and Lock Screen widgets, plus notifications
 
 Terms of Use: https://todolight.vercel.app/legal/terms
 Privacy Policy: https://todolight.vercel.app/legal/privacy
@@ -161,29 +129,13 @@ todo,tasks,team,shared,checklist,collaboration,planner,search,notes,widget,famil
 
 **説明**
 ```
-todolightは、チームのみんなのタスクを一つの画面で見られる共有ToDoボードです。
+todolightは、チームのタスクを一つの画面で見られるToDoボードです。
 
-オーナーがメンバーを招待し、承認すると同じチームになります。それからは全員のタスクが横に並び、左右にスワイプして誰が何を抱えているかひと目でわかります。
-
-■ お互いのボードを共有
-・メンバーごとの列 — 自分のタスクがいつも最初
-・期限切れ → 今日 → あとで の順に急ぐものから
-・変更はすべての端末にリアルタイムで反映
-
-■ 代わりに対応・渡す・一緒にやる
+・メンバーを招待して、お互いのタスクを並べて表示
 ・メンバーのタスクを代わりに終わらせてメモを残す
-・自分のタスクをメンバーに渡す
-・一つのタスクを何人かで一緒にやる
-・間違えて消してもすぐに元に戻せる
-
-■ すぐに見つける
-・完了したタスクも含めてタイトル・メモから検索
-・よくやるタスクは追加欄からすぐに選べる
-・メンバーが代わりに完了した自分のタスクは、確認するまで一番上に
-
-■ ウィジェットと通知
-・ホーム画面・ロック画面のウィジェットでアプリを開かずに確認
-・自分のタスクが変わったときや今日が期限のときに通知
+・タスクを渡す、一緒にやる
+・完了したタスクも検索
+・ホーム画面・ロック画面のウィジェットと通知
 
 利用規約: https://todolight.vercel.app/legal/terms
 プライバシーポリシー: https://todolight.vercel.app/legal/privacy
@@ -217,29 +169,13 @@ ToDo,タスク,チーム,共有,チェックリスト,共同作業,検索,ウィ
 
 **描述**
 ```
-todolight 是一个共享待办看板，让团队在一个页面上看到每个人的待办。
+todolight 是一个待办看板，让团队在一个页面上看到每个人的待办。
 
-所有者邀请成员，接受后就进入同一个团队。从那时起，所有人的待办并排显示，左右滑动就能一眼看出谁在做什么。
-
-■ 共享彼此的看板
-· 每位成员一列 — 你自己的永远在第一列
-· 按紧急程度排序：已逾期 → 今天 → 以后
-· 所有更改实时同步到每台设备
-
-■ 代为处理、转交、一起做
+· 邀请成员，并排查看彼此的待办
 · 替成员完成待办并留下备注
-· 把自己的待办转交给其他成员
-· 几个人一起做同一件事
-· 误删了也能立即撤销
-
-■ 快速查找
-· 按标题和备注搜索，已完成的待办也能找到
-· 常做的待办在添加栏里一键选取
-· 成员代你完成的待办会置顶，直到你确认
-
-■ 小组件和通知
-· 通过主屏幕和锁定屏幕小组件，不打开应用也能查看
-· 你的待办有变化或今天截止时收到通知
+· 转交待办，或一起做
+· 搜索所有待办，包括已完成的
+· 主屏幕和锁定屏幕小组件，以及通知
 
 服务条款：https://todolight.vercel.app/legal/terms
 隐私政策：https://todolight.vercel.app/legal/privacy
