@@ -22,8 +22,6 @@ struct MeView: View {
     @State private var name = ""
     @State private var savedName = ""
     @State private var showDone = true
-    @State private var showLedger = true
-    @State private var showCalendar = true
     @State private var notifyMy = true
     @State private var notifyOrg = true
     @State private var notifyTeam = false
@@ -156,7 +154,7 @@ struct MeView: View {
                     let next = notifyMy
                     Task { await save { try await api.updateProfile(notifyMyTodos: next) } onFail: { notifyMy = !next } }
                 }
-                settingToggle(tr("조직 일정·새 멤버", "Org events and new members", "チームの予定・新しいメンバー", "团队日程·新成员"), isOn: notifyOrg) {
+                settingToggle(tr("새 멤버·조직 소식", "New members and org updates", "新しいメンバー・チームのお知らせ", "新成员·团队动态"), isOn: notifyOrg) {
                     notifyOrg.toggle()
                     let next = notifyOrg
                     Task { await save { try await api.updateProfile(notifyOrg: next) } onFail: { notifyOrg = !next } }
@@ -179,16 +177,6 @@ struct MeView: View {
                     showDone.toggle()
                     let next = showDone
                     Task { await save { try await api.updateProfile(showDone: next) } onFail: { showDone = !next } }
-                }
-                settingToggle(tr("달력 쓰기", "Use the calendar", "カレンダーを使う", "使用日历"), isOn: showCalendar) {
-                    showCalendar.toggle()
-                    let next = showCalendar
-                    Task { await save { try await api.updateProfile(showCalendar: next) } onFail: { showCalendar = !next } }
-                }
-                settingToggle(tr("가계부 쓰기", "Use the ledger", "支出を使う", "使用支出"), isOn: showLedger) {
-                    showLedger.toggle()
-                    let next = showLedger
-                    Task { await save { try await api.updateProfile(showLedger: next) } onFail: { showLedger = !next } }
                 }
             }
             .padding(.top, 12)
@@ -339,8 +327,6 @@ struct MeView: View {
         name = p.displayName
         savedName = p.displayName
         showDone = p.showDone
-        showLedger = p.showLedger
-        showCalendar = p.showCalendar ?? true
         notifyMy = p.notifyMyTodos ?? true
         notifyOrg = p.notifyOrg ?? true
         notifyTeam = p.notifyTeamTodos ?? false
@@ -465,8 +451,8 @@ private struct DeleteAccountSheet: View {
                 ForEach([
                     tr("로그인 정보와 이름·이메일·프로필 사진을 지워요. 다시 로그인할 수 없어요.", "Your sign-in details, name, email, and profile photo are deleted. You will not be able to sign in again.", "ログイン情報と名前・メールアドレス・プロフィール写真を削除します。再びログインすることはできません。", "将删除登录信息以及名字、邮箱和头像，之后无法再登录。"),
                     tr("방장으로 있는 조직은 남은 멤버 중 먼저 들어온 관리자에게 방장을 넘겨요.", "Orgs you own are handed to the longest-standing admin among the remaining members.", "オーナーを務めているチームは、残ったメンバーのうち最も早く参加した管理者にオーナーを引き継ぎます。", "你担任所有者的团队，会把所有者转交给剩余成员中最早加入的管理员。"),
-                    tr("나 혼자인 조직은 그 조직의 할 일·일정·가계부와 함께 지워요.", "Orgs where you are the only member are deleted, along with their to-dos, events, and ledger.", "自分しかいないチームは、そのチームのタスク・予定・支出と一緒に削除します。", "只有你一个人的团队，会连同其中的待办·日程·支出一起删除。"),
-                    tr("팀에 남긴 할 일과 메모, 가계부 기록은 이름 없이 남아요 — 팀의 장부가 나 때문에 바뀌면 안 되니까요.", "To-dos, notes, and ledger entries you left with your team stay, without your name — your team's books shouldn't change because you left.", "チームに残したタスクやメモ、支出の記録は名前なしで残ります。自分が抜けたことでチームの記録が変わってはいけないからです。", "你在团队中留下的待办、备注和支出记录会以匿名方式保留 — 团队的账本不应因为你离开而改变。"),
+                    tr("나 혼자인 조직은 그 조직의 할 일과 함께 지워요.", "Orgs where you are the only member are deleted, along with their to-dos.", "自分しかいないチームは、そのチームのタスクと一緒に削除します。", "只有你一个人的团队，会连同其中的待办一起删除。"),
+                    tr("팀에 남긴 할 일과 메모는 이름 없이 남아요 — 팀의 기록이 나 때문에 바뀌면 안 되니까요.", "To-dos and notes you left with your team stay, without your name — your team's records shouldn't change because you left.", "チームに残したタスクやメモは名前なしで残ります。自分が抜けたことでチームの記録が変わってはいけないからです。", "你在团队中留下的待办和备注会以匿名方式保留 — 团队的记录不应因为你离开而改变。"),
                 ], id: \.self) { Text($0).font(.tlBodySm).foregroundStyle(tk.ink) }
             }
             .padding(14)

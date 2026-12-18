@@ -4,7 +4,8 @@ import TodoLightKit
 /// 멤버별 컬럼을 좌우로 미는 보드 — 한 화면에 한 명, **내 컬럼이 항상 첫 번째**.
 ///
 /// 웹 모바일 보드와 같은 구조: 위에는 헤더 없이 멤버 칩 줄, 아래에는 떠 있는 알약 하나
-/// (보드 · 달력 · 가계부 | 프로필). 조직 바꾸기·로그아웃은 프로필 시트 안에 모여 있다.
+/// (검색 | 메뉴). 조직 바꾸기·로그아웃은 메뉴 시트 안에 모여 있다.
+/// 1.1부터 달력·가계부는 없다 — 앱이 할 일 하나에 집중한다(서버 엔드포인트는 1.0 앱 때문에 남아 있다).
 struct BoardView: View {
     let org: OrganizationSummary
     let orgs: [OrganizationSummary]
@@ -12,7 +13,7 @@ struct BoardView: View {
     let onOpen: (AppRoute) -> Void
     let invites: [OrgInvite]
     let onRespond: (OrgInvite, Bool) async -> String?
-    /// 설정·조직 화면에서 돌아올 때마다 바뀐다 — 그 화면들이 바꾼 값(가계부 쓰기·완료 보기·멤버)을 다시 읽는 신호
+    /// 설정·조직 화면에서 돌아올 때마다 바뀐다 — 그 화면들이 바꾼 값(완료 보기·멤버)을 다시 읽는 신호
     let refreshToken: Int
     @Environment(\.scenePhase) private var scenePhase
 
@@ -29,13 +30,6 @@ struct BoardView: View {
     @State private var givingTodo: Todo?
     @State private var menuOpen = false
     @State private var searchOpen = false
-    /// 보드 · 달력 · 가계부는 라우트가 아니라 한 화면의 패널이다(웹 ViewPager) — 바꿔도 상태가 남는다
-    @State private var pane: AppPane = .board
-    @State private var paneWidth: CGFloat = 0
-    /// 처음 열릴 때 마운트하고 그 뒤로는 유지한다 — 한 번도 안 본 패널은 쿼리도 안 돈다
-    @State private var mounted: Set<AppPane> = [.board]
-    @State private var calendar: CalendarStore?
-    @State private var ledger: LedgerStore?
 
     init(org: OrganizationSummary, orgs: [OrganizationSummary], userId: String, invites: [OrgInvite],
          refreshToken: Int,
@@ -67,46 +61,14 @@ struct BoardView: View {
                     .frame(maxHeight: .infinity)
                 case .ready:
                     if store.offline { offlineStrip }
-                    ZStack {
-                        VStack(spacing: 0) {
-                            chips
-                            pager
-                        }
-                        .paneSlot(.board, current: pane, width: paneWidth, reduce: reduce)
-                        if mounted.contains(.calendar), let calendar {
-                            Group {
-                                if store.showCalendar {
-                                    CalendarView(board: store, store: calendar, onHandoff: { handoffTodo = $0 })
-                                } else {
-                                    PanelOffNotice(title: tr("달력을 꺼 두셨어요", "The calendar is turned off", "カレンダーをオフにしています", "你已关闭日历")) { onOpen(.me) }
-                                }
-                            }
-                            .paneSlot(.calendar, current: pane, width: paneWidth, reduce: reduce)
-                        }
-                        if mounted.contains(.ledger), let ledger {
-                            Group {
-                                if store.showLedger {
-                                    LedgerView(board: store, store: ledger)
-                                } else {
-                                    PanelOffNotice(title: tr("가계부를 꺼 두셨어요", "The ledger is turned off", "支出をオフにしています", "你已关闭支出")) { onOpen(.me) }
-                                }
-                            }
-                            .paneSlot(.ledger, current: pane, width: paneWidth, reduce: reduce)
-                        }
-                    }
-                    // 웹 ViewPager와 같은 가로 트랙 — 세 패널이 나란히 서 있고 미는 건 위치뿐이다.
-                    // 탭바의 스프링 대신 웹과 같은 곡선으로 민다(두 앱 손맛을 맞춘다)
-                    .animation(reduce ? Motion.quick : Motion.paneSlide, value: pane)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { paneWidth = $0 }
-                    .clipped()
+                    chips
+                    pager
                 }
             }
 
             VStack(spacing: 8) {
                 banner
-                // 가계부를 끄면 칸이 사라진다 — 다만 보고 있는 동안에는 남긴다(다른 기기에서 끄면 나갈 길이 없어진다)
-                TabBar(pane: pane, onSelect: show, me: store.me, showCalendar: store.showCalendar || pane == .calendar,
-                       showLedger: store.showLedger || pane == .ledger,
+                TabBar(me: store.me,
                        hasInvites: !invites.isEmpty,
                        onSearch: { searchOpen = true },
                        onProfile: { menuOpen = true })
@@ -117,24 +79,20 @@ struct BoardView: View {
         }
         .task { await start() }
         .onDisappear {
-            Task {
-                await store.stopRealtime()
-                await ledger?.stopRealtime()
-            }
+            Task { await store.stopRealtime() }
         }
         .onChange(of: refreshToken) { _, _ in Task { await store.load() } }
         // 앱이 비켜 있던 사이(위젯 체크·웹·팀원) 바뀐 건 소켓이 잠들어 있어 안 온다 — 돌아오면 한 번 맞춘다
         .onChange(of: scenePhase) { old, now in
             if now == .active && old != .active { Task { await store.load() } }
         }
-        // 잠금화면 "할 일 추가" — 다른 패널·다른 사람 컬럼을 보고 있었어도 내 컬럼으로(추가 칸은 그 컬럼이 연다)
-        // 알림을 눌러 열렸을 때 — 일정이면 달력, 초대면 메뉴, 나머지는 보드
+        // 잠금화면 "할 일 추가" — 다른 사람 컬럼을 보고 있었어도 내 컬럼으로(추가 칸은 그 컬럼이 연다)
+        // 알림을 눌러 열렸을 때 — 초대면 메뉴, 나머지는 보드 그대로
         // 조직을 바꾸며 새로 그려졌으면 onChange가 안 불리므로 나타날 때도 본다
         .onChange(of: Push.shared.pending) { _, route in openFromPush(route) }
         .onAppear { openFromPush(Push.shared.pending) }
         .onChange(of: QuickAdd.shared.pending) { _, now in
             guard now else { return }
-            pane = .board
             page = store.userId
         }
         // 연결이 돌아오는 순간 쌓아 둔 쓰기를 보내고 서버 상태로 맞춘다(load가 먼저 보낸다)
@@ -143,8 +101,6 @@ struct BoardView: View {
         .onChange(of: store.localePreference) { _, pref in
             if let pref, let next = AppLang(rawValue: pref), next != lang.lang { lang.lang = next }
         }
-        // 탭바가 아닌 길(알림·잠금화면)로 바뀐 경우의 안전망 — 탭바는 `show`가 미리 마운트한다
-        .onChange(of: pane) { _, next in prepare(next) }
         .sheet(item: $handoffTodo) { todo in
             HandoffSheet(todo: todo, ownerName: store.member(todo.ownerId)?.displayName ?? tr("팀원", "Teammate", "メンバー", "成员")) {
                 store.handOff(todo, note: $0)
@@ -327,28 +283,16 @@ private struct MemberChip: View {
 }
 
 /// 하단 탭바 — 알약 하나만 뜨고 그 좌우로는 화면이 그대로 보인다.
-/// 활성 판은 칸마다 그리지 않고 **하나를 옮긴다**(웹 layoutId → matchedGeometryEffect).
-/// 프로필 칸에는 판이 붙지 않는다 — 패널이 아니라 시트를 연다.
+/// 1.1부터 패널이 보드 하나뿐이라 고를 칸이 없다 — 시트를 여는 두 칸(검색 · 메뉴)만 남는다.
 private struct TabBar: View {
     @Environment(\.tokens) private var tk
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Namespace private var ns
-    let pane: AppPane
-    let onSelect: (AppPane) -> Void
     let me: MemberSummary?
-    let showCalendar: Bool
-    let showLedger: Bool
     let hasInvites: Bool
     let onSearch: () -> Void
     let onProfile: () -> Void
 
     var body: some View {
         HStack(spacing: 4) {
-            item(.board, tr("보드", "Board", "ボード", "看板"), icon: "rectangle.split.2x1")
-            if showCalendar { item(.calendar, tr("달력", "Calendar", "カレンダー", "日历"), icon: "calendar") }
-            if showLedger { item(.ledger, tr("가계부", "Ledger", "支出", "支出"), icon: "wonsign.circle") }
-            Rectangle().fill(tk.hairlineStrong).frame(width: 1, height: 28).padding(.horizontal, 2)
-            // 검색도 프로필처럼 **시트를 연다** — 그래서 구분선 오른쪽, 프로필 옆이다. 활성 판도 붙지 않는다
             Button(action: onSearch) {
                 VStack(spacing: 2) {
                     Image(systemName: "magnifyingglass").font(.system(size: 19)).frame(height: 22)
@@ -360,6 +304,7 @@ private struct TabBar: View {
             }
             .buttonStyle(PressScale(scale: 0.92))
             .accessibilityLabel(tr("검색", "Search", "検索", "搜索"))
+            Rectangle().fill(tk.hairlineStrong).frame(width: 1, height: 28).padding(.horizontal, 2)
             Button(action: onProfile) {
                 VStack(spacing: 2) {
                     AvatarView(member: me, size: 24).frame(height: 22)
@@ -386,28 +331,6 @@ private struct TabBar: View {
         .overlay(Capsule().strokeBorder(tk.glassBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.08), radius: 12, y: 8)
         .padding(.bottom, 12)
-    }
-
-    private func item(_ key: AppPane, _ label: String, icon: String) -> some View {
-        let on = pane == key
-        return Button {
-            onSelect(key)
-        } label: {
-            VStack(spacing: 2) {
-                Image(systemName: icon).font(.system(size: 19)).frame(height: 22)
-                Text(label).font(.tl(10, on ? .semibold : .medium))
-            }
-            .foregroundStyle(on ? tk.ink : tk.inkMuted)
-            .frame(width: 64)
-            .padding(.vertical, 6)
-            .background {
-                if on {
-                    Capsule().fill(tk.accentSoft).matchedGeometryEffect(id: "tabbar-active", in: ns)
-                }
-            }
-        }
-        .buttonStyle(PressScale(scale: 0.92))
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -437,77 +360,11 @@ struct BoardSkeleton: View {
     }
 }
 
-enum AppPane: Hashable {
-    case board, calendar, ledger
-
-    /// 탭바에 놓인 순서 = 트랙 위 자리
-    var order: Int {
-        switch self {
-        case .board: 0
-        case .calendar: 1
-        case .ledger: 2
-        }
-    }
-}
-
-extension View {
-    /// 패널 하나의 자리 — 보고 있는 패널 기준으로 왼쪽·오른쪽 화면 밖에 세워 둔다(웹 ViewPager의 translateX).
-    /// 언마운트하지 않으니 스크롤 위치·적다 만 글이 남는다. 손가락과 VoiceOver는 안 보이는 패널에
-    /// 닿지 않게 막는다(웹 `inert`). 모션 줄이기면 밀지 않고 겹쳐 둔 채 투명도만 바꾼다.
-    func paneSlot(_ me: AppPane, current: AppPane, width: CGFloat, reduce: Bool) -> some View {
-        let visible = me == current
-        return offset(x: reduce ? 0 : CGFloat(me.order - current.order) * width)
-            .opacity(reduce && !visible ? 0 : 1)
-            .allowsHitTesting(visible)
-            .accessibilityHidden(!visible)
-    }
-}
-
-
 extension BoardView {
-    /// 패널을 처음 열 때 쓸 저장소를 만들고 트랙에 올린다(애니메이션 없이 — 화면 밖 제자리에 선다)
-    func prepare(_ next: AppPane) {
-        guard !mounted.contains(next) else { return }
-        var t = Transaction()
-        t.disablesAnimations = true
-        withTransaction(t) {
-            if next == .calendar && calendar == nil {
-                calendar = CalendarStore(orgId: org.id) { [store] b in store.banner = b }
-            }
-            if next == .ledger && ledger == nil {
-                ledger = LedgerStore(orgId: org.id) { [store] b in store.banner = b }
-            }
-            mounted.insert(next)
-        }
-    }
-
-    /// 탭바에서 패널 고르기.
-    ///
-    /// 예전엔 `pane`을 먼저 바꾸고 `onChange`에서 패널을 마운트했다 — 미는 도중에 달력·가계부 전체를
-    /// 새로 만들고(+ `.move` 전환까지 겹쳐) 첫 프레임들이 끊겼다. 지금은 처음 여는 패널이면 **먼저 화면 밖에
-    /// 세워 두고 한 프레임 뒤에** 민다. 이미 있는 패널은 위치만 바뀌므로 바로 민다.
-    func show(_ next: AppPane) {
-        guard next != pane else { return }
-        let fresh = !mounted.contains(next)
-        prepare(next)
-        guard fresh else {
-            Motion.run(Motion.tabSpring, reduce: reduce) { pane = next }
-            return
-        }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(32))
-            Motion.run(Motion.tabSpring, reduce: reduce) { pane = next }
-        }
-    }
-
-    /// 알림을 눌러 열렸을 때 — 일정이면 달력, 초대면 메뉴, 나머지는 보드
+    /// 알림을 눌러 열렸을 때 — 초대면 메뉴를 연다. 나머지는 보드가 이미 그 조직을 보여 준다
     func openFromPush(_ route: Push.Route?) {
         guard let route, route.orgId == nil || route.orgId == org.id || route.kind == "invited" else { return }
         _ = Push.shared.consume()
-        switch route.kind {
-        case "eventNew", "eventChanged": pane = store.showCalendar ? .calendar : .board
-        case "invited": menuOpen = true
-        default: pane = .board
-        }
+        if route.kind == "invited" { menuOpen = true }
     }
 }

@@ -494,8 +494,8 @@ private struct DeleteOrgSheet: View {
                 Text(org.name).font(.tlTitle).foregroundStyle(tk.ink)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("이 조직의 할 일·메모·일정·가계부가 전부 사라져요. 할 일 지우기와 달리 되살릴 수 없어요.",
-                        "Every to-do, note, event, and ledger entry in this org is gone. Unlike deleting a to-do, this cannot be restored.", "このチームのタスク・メモ・予定・支出がすべて消えます。タスクの削除とは違い、元に戻せません。", "此团队的待办·备注·日程·支出将全部删除。与删除待办不同，无法恢复。"))
+                Text(tr("이 조직의 할 일과 메모가 전부 사라져요. 할 일 지우기와 달리 되살릴 수 없어요.",
+                        "Every to-do and note in this org is gone. Unlike deleting a to-do, this cannot be restored.", "このチームのタスクとメモがすべて消えます。タスクの削除とは違い、元に戻せません。", "此团队的待办和备注将全部删除。与删除待办不同，无法恢复。"))
                 Text(tr("멤버 \(org.memberCount)명이 이 조직에서 나가게 돼요. 다시 모으려면 조직을 새로 만들어 초대해야 해요.",
                         "\(org.memberCount == 1 ? "The 1 member loses" : "All \(org.memberCount) members lose") access. Bringing them back means creating a new org and inviting them again.", "メンバー\(org.memberCount)人がこのチームから外れます。また集まるには、チームを新しく作って招待し直す必要があります。", "\(org.memberCount) 名成员将离开此团队。如需重新聚集，需要新建团队并重新邀请。"))
             }

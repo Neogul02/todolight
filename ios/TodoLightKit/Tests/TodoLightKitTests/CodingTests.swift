@@ -120,20 +120,6 @@ struct DecodingTests {
         #expect(b.board?.todos.count == 1)
         #expect(b.members == nil)
     }
-
-    /// 원 단위 정수다. Double로 받으면 합계에 오차가 쌓인다.
-    @Test("가계부 금액은 Int64로 정확히 들어온다")
-    func ledgerAmount() throws {
-        let json = Data("""
-        {"id":"a","org_id":"b","payer_id":"c","amount":999999999999,"title":"t",
-         "spent_on":"2026-09-01","created_by":"c",
-         "created_at":"2026-09-01T00:00:00+00:00","updated_at":"2026-09-01T00:00:00+00:00",
-         "deleted_at":null}
-        """.utf8)
-        let entry = try decoder.decode(LedgerEntry.self, from: json)
-        #expect(entry.amount == 999_999_999_999)
-        #expect(entry.spentOn == "2026-09-01")
-    }
 }
 
 @Suite("요청 인코딩")

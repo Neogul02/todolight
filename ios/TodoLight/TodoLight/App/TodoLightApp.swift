@@ -39,7 +39,7 @@ struct RootView: View {
             LoginView()
         case .signedIn(let userId):
             BoardRootView(userId: userId)
-                // 앱 전환기·제어 센터를 열면 iOS가 지금 화면을 찍어 둔다 — 팀의 할 일과 가계부 금액이
+                // 앱 전환기·제어 센터를 열면 iOS가 지금 화면을 찍어 둔다 — 팀의 할 일과 메모가
                 // 거기 그대로 남지 않게 흐린 판과 로고로 덮는다. 돌아오면 바로 걷는다.
                 .overlay {
                     if phase != .active {

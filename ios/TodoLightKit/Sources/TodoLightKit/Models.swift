@@ -312,38 +312,6 @@ public struct Bootstrap: Decodable, Sendable {
     public let members: [MemberSummary]?
 }
 
-public struct OrgEvent: Decodable, Sendable, Identifiable {
-    public let id: String
-    public let orgId: String
-    public let title: String
-    /// 색 **키**다. 실제 색값은 클라이언트가 갖는다(웹의 `lib/event-colors.ts`와 같은 표).
-    public let color: String
-    /// `YYYY-MM-DD`
-    public let startDate: String
-    /// 하루짜리면 `startDate`와 같다.
-    public let endDate: String
-    public let createdBy: String
-    public let createdAt: Date
-    public let updatedAt: Date
-    public let deletedAt: Date?
-}
-
-public struct LedgerEntry: Decodable, Sendable, Identifiable {
-    public let id: String
-    public let orgId: String
-    /// 돈을 낸 사람. 남 대신 적어 줄 수 있어서 `createdBy`와 다를 수 있다.
-    public let payerId: String
-    /// **원 단위 정수.** Double로 받지 말 것 — 합계에 오차가 쌓인다.
-    public let amount: Int64
-    public let title: String
-    /// 쓴 날 (`YYYY-MM-DD`, KST). `createdAt`과 다르다 — 어제 쓴 걸 오늘 적는 게 정상이다.
-    public let spentOn: String
-    public let createdBy: String
-    public let createdAt: Date
-    public let updatedAt: Date
-    public let deletedAt: Date?
-}
-
 /// `orgs/respondToInvite`의 응답. 수락이면 그 조직으로 바로 전환하라는 뜻이다.
 public struct InviteResponse: Decodable, Sendable {
     public let orgId: String?
@@ -360,11 +328,6 @@ public struct HandoffResult: Decodable, Sendable {
 public struct GiveResult: Decodable, Sendable {
     public let todo: Todo
     public let note: TodoNote?
-}
-
-/// `ledger/delete`의 응답.
-public struct DeletedId: Decodable, Sendable {
-    public let id: String
 }
 
 // MARK: - todolight Pro

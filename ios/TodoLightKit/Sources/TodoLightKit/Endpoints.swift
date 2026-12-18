@@ -1,7 +1,7 @@
 import Foundation
 
 /*
-  엔드포인트 46개를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
+  엔드포인트를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
   오타가 런타임까지 살아남고, 본문 키 하나가 틀리면 "필수 항목이 없어요"로만 돌아온다.
 
   요청 본문의 키는 **서버 액션의 파라미터 이름**이라 camelCase다(DB 컬럼이 아니다).
@@ -194,59 +194,6 @@ extension APIClient {
         let _: Empty = try await call("orgs/revokeInvite", body: ["inviteId": inviteId])
     }
 
-    // MARK: - events
-
-    public func fetchEvents(orgId: String) async throws -> [OrgEvent] {
-        try await call("events/list", body: ["orgId": orgId])
-    }
-
-    /// 시작·끝을 거꾸로 넣어도 막지 않는다 — 서버가 뒤집어서 저장한다.
-    public func createEvent(orgId: String, title: String, color: String,
-                            startDate: String, endDate: String) async throws -> OrgEvent {
-        try await call("events/create", body: CreateEventBody(
-            orgId: orgId, title: title, color: color, startDate: startDate, endDate: endDate
-        ))
-    }
-
-    public func updateEvent(eventId: String, title: String? = nil, color: String? = nil,
-                            startDate: String? = nil, endDate: String? = nil) async throws -> OrgEvent {
-        try await call("events/update", body: UpdateEventBody(
-            eventId: eventId,
-            patch: .init(title: title, color: color, startDate: startDate, endDate: endDate)
-        ))
-    }
-
-    public func deleteEvent(eventId: String) async throws {
-        let _: Empty = try await call("events/delete", body: ["eventId": eventId])
-    }
-
-    public func restoreEvent(eventId: String) async throws {
-        let _: Empty = try await call("events/restore", body: ["eventId": eventId])
-    }
-
-    // MARK: - ledger
-
-    /// - Parameter month: `YYYY-MM`. 범위가 없으면 합계가 영원히 커지기만 해서 의미를 잃는다.
-    public func fetchLedger(orgId: String, month: String) async throws -> [LedgerEntry] {
-        try await call("ledger/list", body: ["orgId": orgId, "month": month])
-    }
-
-    /// - Parameter amount: **원 단위 정수.** 0·음수 불가, 상한 1조.
-    public func createLedgerEntry(orgId: String, amount: Int64, title: String,
-                                  spentOn: String, payerId: String? = nil) async throws -> LedgerEntry {
-        try await call("ledger/create", body: CreateLedgerBody(
-            orgId: orgId, amount: amount, title: title, spentOn: spentOn, payerId: payerId
-        ))
-    }
-
-    public func deleteLedgerEntry(id: String) async throws -> DeletedId {
-        try await call("ledger/delete", body: ["id": id])
-    }
-
-    public func restoreLedgerEntry(id: String) async throws -> LedgerEntry {
-        try await call("ledger/restore", body: ["id": id])
-    }
-
     // MARK: - profile / account
 
     public func fetchMyProfile() async throws -> Profile {
@@ -365,33 +312,6 @@ struct MemberRoleBody: Encodable, Sendable {
 struct RespondInviteBody: Encodable, Sendable {
     let inviteId: String
     let accept: Bool
-}
-
-struct CreateEventBody: Encodable, Sendable {
-    let orgId: String
-    let title: String
-    let color: String
-    let startDate: String
-    let endDate: String
-}
-
-struct UpdateEventBody: Encodable, Sendable {
-    struct Patch: Encodable, Sendable {
-        let title: String?
-        let color: String?
-        let startDate: String?
-        let endDate: String?
-    }
-    let eventId: String
-    let patch: Patch
-}
-
-struct CreateLedgerBody: Encodable, Sendable {
-    let orgId: String
-    let amount: Int64
-    let title: String
-    let spentOn: String
-    let payerId: String?
 }
 
 struct UpdateProfileBody: Encodable, Sendable {
