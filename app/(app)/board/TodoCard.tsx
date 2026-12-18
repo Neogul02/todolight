@@ -63,7 +63,7 @@ export default function TodoCard({
   open: boolean;
   onToggleOpen: () => void;
   onHandoff: (todo: Todo) => void;
-  /** 넘기기 시트를 연다 — 시트는 카드 바깥(ViewPager)에서 그린다 */
+  /** 넘기기 시트를 연다 — 시트는 카드 바깥(BoardPane)에서 그린다 */
   onGive: (todo: Todo) => void;
   /** 지금 이 할 일의 제목/메모를 입력 중인 다른 멤버들 */
   typingUsers?: TypingUser[];

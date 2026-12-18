@@ -24,12 +24,10 @@
     },
     "viewTitle": "表示",
     "showDone": "完了したタスクも表示",
-    "showCalendar": "カレンダーを使う",
-    "showLedger": "支出を使う",
     "notify": {
       "title": "通知",
       "my": "自分のタスクのお知らせ",
-      "org": "チームの予定・新しいメンバー",
+      "org": "新しいメンバー・チームのお知らせ",
       "team": "メンバーが追加したタスク"
     },
     "legalTitle": "規約",
@@ -48,17 +46,14 @@
     "deletingAccount": "削除中…",
     "deleteEffectLogin": "ログイン情報と名前・メールアドレス・プロフィール写真を削除します。再びログインすることはできません。",
     "deleteEffectOwnedOrg": "オーナーを務めているチームは、残ったメンバーのうち最も早く参加した管理者にオーナーを引き継ぎます。",
-    "deleteEffectSoloOrg": "自分しかいないチームは、そのチームのタスク・予定・支出と一緒に削除します。",
-    "deleteEffectRecords": "チームに残したタスクやメモ、支出の記録は名前なしで残ります。自分が抜けたことでチームの記録が変わってはいけないからです。",
+    "deleteEffectSoloOrg": "自分しかいないチームは、そのチームのタスクと一緒に削除します。",
+    "deleteEffectRecords": "チームに残したタスクやメモは名前なしで残ります。自分が抜けたことでチームの記録が変わってはいけないからです。",
     "deleteIrreversible": "この操作は元に戻せません。"
   },
   "appshell": {
     "boardBack": "ボードへ",
     "menu": "メニュー",
     "menuTitle": "メニュー",
-    "viewBoard": "ボード",
-    "viewCalendar": "カレンダー",
-    "viewLedger": "支出",
     "pendingInvitesAria": "届いた招待 {count}件",
     "receivedInvites": "届いた招待 {count}",
     "unnamedOrg": "名前のないチーム",
@@ -177,56 +172,6 @@
     "invitedTitle": "招待が届いています",
     "openInvites": "届いた招待を見る（{count}）"
   },
-  "ledger": {
-    "loadingAria": "支出を読み込み中",
-    "prevMonth": "前の月",
-    "nextMonth": "次の月",
-    "totalLabel": "使ったお金",
-    "entryCount": "{count}件",
-    "amountPlaceholder": "金額",
-    "titlePlaceholder": "何に使いましたか",
-    "addEntry": "追加",
-    "empty": "記録した支出はありません",
-    "unknownMember": "不明",
-    "disabledTitle": "支出をオフにしています"
-  },
-  "calendar": {
-    "prevMonth": "前の月",
-    "nextMonth": "次の月",
-    "today": "今日",
-    "gridLabel": "{month}のカレンダー",
-    "remainingCount": "残りのタスク {count}件",
-    "eventsList": "予定 {list}",
-    "newEvent": "予定を追加",
-    "emptyDay": "この日は何もありません",
-    "noDueDate": "期限なし · {count}件",
-    "selectedSummary": "{date}",
-    "resizePanel": "リストの大きさを調整",
-    "loadingAria": "カレンダーを読み込み中",
-    "selectedCounts": "予定 {events} · タスク {todos}",
-    "disabledTitle": "カレンダーをオフにしています"
-  },
-  "event": {
-    "editTitle": "予定を編集",
-    "newTitle": "予定を追加",
-    "nameLabel": "名前",
-    "namePlaceholder": "例）ポップアップの準備期間",
-    "colorLabel": "色",
-    "startLabel": "開始",
-    "endLabel": "終了",
-    "delete": "削除",
-    "add": "追加",
-    "colors": {
-      "slate": "スレート",
-      "red": "レッド",
-      "orange": "オレンジ",
-      "amber": "アンバー",
-      "green": "グリーン",
-      "teal": "ティール",
-      "blue": "ブルー",
-      "violet": "バイオレット"
-    }
-  },
   "team": {
     "noOrgTitle": "チームがありません",
     "createOrg": "チームを作る",
@@ -254,7 +199,7 @@
     "deleteOrg": "チームを削除",
     "deleteOrgConfirm": "削除する",
     "deletingOrg": "削除中…",
-    "deleteOrgEffectAll": "このチームのタスク・メモ・予定・支出がすべて消えます。タスクの削除とは違い、元に戻せません。",
+    "deleteOrgEffectAll": "このチームのタスクとメモがすべて消えます。タスクの削除とは違い、元に戻せません。",
     "deleteOrgEffectMembers": "メンバー{count}人がこのチームから外れます。また集まるには、チームを新しく作って招待し直す必要があります。",
     "deleteOrgIrreversible": "この操作は元に戻せません。",
     "inviteNoEmailNotice": "招待メールは送られません。まだ登録していない人には、直接知らせてください。",
@@ -296,10 +241,6 @@
   },
   "toast": {
     "todoDeleted": "タスクを削除しました。",
-    "eventCreated": "予定を追加しました。",
-    "eventUpdated": "予定を変更しました。",
-    "eventDeleted": "予定を削除しました。",
-    "ledgerEntryDeleted": "支出を削除しました。",
     "inviteAccepted": "チームに参加しました。",
     "inviteDeclined": "招待を断りました。",
     "handledForMember": "代わりに対応しました。",
@@ -335,8 +276,7 @@
     "cancel": "キャンセル",
     "undo": "元に戻す",
     "saved": "保存しました。",
-    "delete": "削除",
-    "goToSettings": "設定へ"
+    "delete": "削除"
   },
   "errors": {
     "unauthorized": "ログインが必要です。",

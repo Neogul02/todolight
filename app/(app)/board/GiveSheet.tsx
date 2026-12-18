@@ -15,7 +15,7 @@ import type { MemberSummary, Todo } from '@/types/db';
  * 바로 되돌릴 수 있는 동작에 확인 창을 한 번 더 두면 손만 늘어난다.
  * 그래서 메모 칸이 목록 **위에** 있다: 쓰고 나서 사람을 누르는 순서라야 한다.
  *
- * 트랙 바깥(ViewPager)에서 그린다 — 카드 안에서 열면 시트(body로 포털됨) 안의 클릭이
+ * 카드 바깥(BoardPane)에서 그린다 — 카드 안에서 열면 시트(body로 포털됨) 안의 클릭이
  * 카드 입장에서 "바깥 클릭"이라 카드가 접히며 시트까지 함께 언마운트된다.
  */
 export default function GiveSheet({

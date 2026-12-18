@@ -1,5 +1,3 @@
-import type { fetchLedgerEntries } from '@/app/actions/ledger';
-import type { fetchOrgEvents } from '@/app/actions/events';
 import type { fetchMyInvites, fetchMyOrgs, fetchOrgMembers } from '@/app/actions/orgs';
 import type { fetchMyProfile } from '@/app/actions/profile';
 import type { fetchOrgTodos } from '@/app/actions/todos';
@@ -41,7 +39,4 @@ export const reads = {
   myInvites: () => read<Result<typeof fetchMyInvites>>('orgs/myInvites'),
   orgMembers: (orgId: string) => read<Result<typeof fetchOrgMembers>>('orgs/members', { orgId }),
   orgTodos: (orgId: string) => read<Result<typeof fetchOrgTodos>>('todos/list', { orgId }),
-  orgEvents: (orgId: string) => read<Result<typeof fetchOrgEvents>>('events/list', { orgId }),
-  ledger: (orgId: string, month: string) =>
-    read<Result<typeof fetchLedgerEntries>>('ledger/list', { orgId, month }),
 };
