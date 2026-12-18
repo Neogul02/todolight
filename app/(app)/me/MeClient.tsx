@@ -22,6 +22,7 @@ import { EditablePhoto } from '@/components/EditablePhoto';
 import { Button, Card, Input } from '@/components/ui';
 import { showMsg } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import { patchMyIdentity } from '@/lib/my-identity-cache';
 import { useApp } from '../OrgContext';
 import { useIsClient } from '@/hooks/useIsClient';
 
@@ -118,10 +119,13 @@ export default function MeClient() {
         savedName.current = before;
         setName(before);
       });
-      if (ok) router.refresh();
+      if (ok) {
+        patchMyIdentity(queryClient, userId, { display_name: next });
+        router.refresh();
+      }
     }, NAME_SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [name, router, save]);
+  }, [name, router, save, queryClient, userId]);
 
   function pickTheme(key: string) {
     const before = theme;
@@ -189,6 +193,7 @@ export default function MeClient() {
       const res = await updateMyProfile({ avatarUrl: url });
       if (!res.success) throw new Error(res.error);
       setPhoto(url);
+      patchMyIdentity(queryClient, userId, { avatar_url: url });
       showMsg(tToast('photoChanged'), 'success');
       router.refresh();
     } catch (err) {
@@ -206,6 +211,7 @@ export default function MeClient() {
       const res = await updateMyProfile({ avatarUrl: null });
       if (!res.success) throw new Error(res.error);
       setPhoto(null);
+      patchMyIdentity(queryClient, userId, { avatar_url: null });
       showMsg(tToast('photoRemoved'), 'success');
       router.refresh();
     } catch (err) {
