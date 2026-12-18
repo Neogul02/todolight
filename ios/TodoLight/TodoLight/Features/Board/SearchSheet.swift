@@ -191,7 +191,7 @@ struct SearchSheet: View {
         let status: String = if done, let at = todo.completedAt {
             tr("완료 · \(Due.relative(Due.format(at)))", "Done · \(Due.relative(Due.format(at)))", "完了 · \(Due.relative(Due.format(at)))", "已完成 · \(Due.relative(Due.format(at)))")
         } else if let due = todo.dueDate {
-            tr("마감 \(Due.relative(due))", "Due \(Due.relative(due))", "期限 \(Due.relative(due))", "截止 \(Due.relative(due))")
+            tr("마감 \(Due.label(due))", "Due \(Due.label(due))", "期限 \(Due.label(due))", "截止 \(Due.label(due))")
         } else {
             tr("남은 일", "Open", "未完了", "未完成")
         }

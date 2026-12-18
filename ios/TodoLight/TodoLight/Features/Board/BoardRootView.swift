@@ -14,8 +14,9 @@ struct BoardRootView: View {
     @State private var invites: [OrgInvite] = []
     /// 푸시한 화면에서 보드로 돌아올 때마다 올린다 — BoardView가 그 신호로 다시 읽는다
     @State private var refreshToken = 0
-    /// 언어를 바꾸면 루트가 새로 만들어진다 — 내 설정에서 바꿨으면 거기로 돌아와야 한다
-    @SceneStorage("route") private var savedRoute = ""
+    /// 언어를 바꾸면 루트가 새로 만들어진다 — 내 설정에서 바꿨으면 거기로 돌아와야 한다.
+    /// `@SceneStorage`로 두면 앱을 새로 켤 때도 복원돼서 보드 대신 설정 화면으로 열렸다 — 메모리에만 둔다
+    @MainActor private static var savedRoute = ""
 
     private var activeOrg: OrganizationSummary? {
         orgs?.first { $0.id == storedOrgId } ?? orgs?.first
@@ -25,9 +26,9 @@ struct BoardRootView: View {
         NavigationStack(path: $path) {
             content
                 .toolbar(.hidden, for: .navigationBar)
-                .onAppear { if savedRoute == "me", path.isEmpty { path = [.me] } }
+                .onAppear { if Self.savedRoute == "me", path.isEmpty { path = [.me] } }
                 .onChange(of: path) { old, p in
-                    savedRoute = p.last == .me ? "me" : ""
+                    Self.savedRoute = p.last == .me ? "me" : ""
                     if p.isEmpty && !old.isEmpty { refreshToken += 1 }
                 }
                 .navigationDestination(for: AppRoute.self) { route in

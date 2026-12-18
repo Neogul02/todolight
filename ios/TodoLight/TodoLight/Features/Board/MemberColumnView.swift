@@ -39,7 +39,7 @@ struct MemberColumnView: View {
         let cards = awaiting + open + shownDone
 
         VStack(spacing: 0) {
-            header(openCount: open.count, doneTotal: max(store.doneTotals[member.userId] ?? 0, allDone.count))
+            header(openCount: open.count, doneTotal: store.doneTotal(for: member.userId))
             addField(open: open)
                 // 추천은 목록을 밀어내지 않고 그 위에 뜬다 — 추가 칸은 높이가 변하지 않게 만든 것이다
                 .overlay(alignment: .bottom) { suggestionsPanel(open: open).alignmentGuide(.bottom) { $0[.top] - 2 } }

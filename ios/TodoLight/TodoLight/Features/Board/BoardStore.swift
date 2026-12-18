@@ -26,6 +26,8 @@ final class BoardStore {
     private(set) var members: [MemberSummary] = []
     private(set) var todos: [Todo] = []
     private(set) var doneTotals: [String: Int] = [:]
+    /// 서버 총수를 받은 순간 손에 든 완료 개수 — 그 뒤 체크·풀기만큼 총수를 바로 따라 움직이게 한다
+    @ObservationIgnored private var doneLoadedAtTotals: [String: Int] = [:]
     private(set) var showDone = true
     /// 사람 id → 자주 하는 일(`todos/frequent`). 추가 칸의 추천 칩이 읽는다
     private(set) var frequent: [String: [FrequentTodo]] = [:]
@@ -93,6 +95,7 @@ final class BoardStore {
         if let snap = OfflineCache.load(BoardSnapshot.self, key: "board-\(orgId)") {
             todos = snap.todos
             doneTotals = snap.doneTotals
+            doneLoadedAtTotals = Self.doneCounts(todos)
             members = snap.members
             // 첫 load 전에 칩을 옮겼다 실패해도 이름순이 아니라 지금 보이던 순서로 되돌아가게
             savedMemberOrder = snap.members.map(\.userId).filter { $0 != userId }
@@ -159,6 +162,18 @@ final class BoardStore {
     var isManager: Bool { me?.role == .owner || me?.role == .admin }
 
     /// 이 사람 컬럼에 놓일 할 일. 같이하기로 참여한 남의 할 일도 내 컬럼에 함께 뜬다(웹과 같다).
+    /// 컬럼 머리의 "완료 N" — 서버 총수(안 실려 온 옛 완료 포함)에 그 뒤 손으로 바꾼 만큼을 더한다.
+    /// 서버 총수만 보면 체크를 푼 직후 다음 재조회까지 1초쯤 옛 숫자가 남았다
+    func doneTotal(for userId: String) -> Int {
+        let now = todos.reduce(0) { $0 + ($1.ownerId == userId && $1.status == .done ? 1 : 0) }
+        let base = doneTotals[userId] ?? 0
+        return max(now, base + now - (doneLoadedAtTotals[userId] ?? now))
+    }
+
+    private static func doneCounts(_ todos: [Todo]) -> [String: Int] {
+        todos.reduce(into: [:]) { if $1.status == .done { $0[$1.ownerId, default: 0] += 1 } }
+    }
+
     func column(for memberId: String) -> (open: [Todo], done: [Todo]) {
         let list = todos.filter { $0.ownerId == memberId || $0.participants.contains(memberId) }
         guard !settling.isEmpty else { return BoardRules.split(list) }
@@ -230,6 +245,7 @@ final class BoardStore {
             if writeGeneration == startedAt && pending.isEmpty && queue.isEmpty {
                 todos = b.todos
                 doneTotals = b.doneTotals
+                doneLoadedAtTotals = Self.doneCounts(todos)
             }
             showDone = p.showDone
             themePreference = p.theme
