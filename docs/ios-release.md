@@ -90,7 +90,7 @@ Vercel 환경 변수(Production):
 > 칸마다 붙여 넣을 문구(4개 언어 설명·키워드·구독 현지화·App Privacy·Review Notes·스크린샷 캡션)는 **`docs/app-store-listing.md`**에 있다.
 
 - **스크린샷**: 6.9인치 iPhone 세트가 필수다. 시뮬레이터에서 ⌘S로 찍으면 해상도가 맞는다.
-  보드 · 달력 · 할 일 펼침 · 위젯 4~5장.
+  보드 · 할 일 펼침 · 검색 · 위젯 4~5장.
 - **개인정보 처리방침 URL · 지원 URL**: 위 표의 주소. 지원 URL은 <https://todolight.vercel.app/support>.
 - **App Privacy 설문** — `PrivacyInfo.xcprivacy`와 같아야 한다. 추적은 **안 함**, 전부 「계정에 연결됨 · 앱 기능」:
   이메일 · 이름 · 사진 · 기타 사용자 콘텐츠(할 일·메모·일정) · 사용자 ID · 구입 내역.

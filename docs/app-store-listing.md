@@ -31,7 +31,7 @@
 | 분류 | 항목 |
 |---|---|
 | 연락처 정보 | 이메일 주소, 이름 |
-| 사용자 콘텐츠 | 사진 또는 비디오(프로필 사진·조직 아이콘), 기타 사용자 콘텐츠(할 일·메모·일정·가계부) |
+| 사용자 콘텐츠 | 사진 또는 비디오(프로필 사진·조직 아이콘), 기타 사용자 콘텐츠(할 일·메모) |
 | 식별자 | 사용자 ID |
 | 구입 항목 | 구입 내역 |
 
@@ -64,9 +64,10 @@ todolight는 팀이 서로의 할 일을 한 화면에서 보는 공유 투두 �
 · 한 할 일을 여럿이 같이하기
 · 실수로 지워도 바로 되돌리기
 
-■ 달력과 가계부
-· 달력에서 언제 일이 몰려 있는지 보고 팀 일정 함께 적기
-· 팀이 쓴 돈을 달마다 적고 합계 보기
+■ 찾고, 자주 하는 일은 한 번에
+· 끝낸 일까지 제목·메모에서 검색
+· 자주 하는 일은 추가 칸에서 바로 골라 넣기
+· 팀원이 대신 끝낸 내 할 일은 확인할 때까지 맨 위에
 
 ■ 위젯과 알림
 · 홈 화면·잠금화면 위젯으로 앱을 열지 않고 확인
@@ -78,12 +79,16 @@ todolight는 팀이 서로의 할 일을 한 화면에서 보는 공유 투두 �
 
 **키워드**
 ```
-투두,할일,팀,공유,협업,체크리스트,업무,일정,달력,가계부,위젯,가족,동아리,메모,플래너
+투두,할일,팀,공유,협업,체크리스트,업무,할일목록,검색,위젯,가족,동아리,메모,플래너
 ```
 
 **이번 버전의 새로운 기능**
 ```
-todolight 첫 버전이에요.
+· 할 일 검색 — 끝낸 일까지 제목·메모에서 찾아요
+· 자주 하는 일 추천 — 추가 칸에서 바로 골라 넣어요
+· 팀원이 대신 끝낸 내 할 일은 확인할 때까지 맨 위에 보여요
+· 더 밝고 가벼워진 새 디자인
+· 할 일에 집중하려고 달력과 가계부를 뺐어요
 ```
 
 ---
@@ -115,9 +120,10 @@ The owner invites teammates, and once they accept, you're in the same team. From
 · Work on one task together
 · Deleted by mistake? Undo right away
 
-■ Calendar and expenses
-· See when work piles up and add team events
-· Log what the team spends each month and see the total
+■ Find it fast
+· Search titles and notes, finished tasks included
+· Pick tasks you do often right from the add field
+· Tasks a teammate finished for you stay on top until you check them
 
 ■ Widgets and notifications
 · Check your list from Home Screen and Lock Screen widgets
@@ -129,12 +135,16 @@ Privacy Policy: https://todolight.vercel.app/legal/privacy
 
 **Keywords**
 ```
-todo,tasks,team,shared,checklist,collaboration,planner,calendar,expense,widget,family,group,list
+todo,tasks,team,shared,checklist,collaboration,planner,search,notes,widget,family,group,list
 ```
 
 **What's New in This Version**
 ```
-The first release of todolight.
+· Search your to-dos, finished ones included, by title or note
+· Suggestions for tasks you do often, right in the add field
+· Tasks a teammate finished for you stay on top until you check them
+· A brighter, lighter new design
+· Calendar and expenses are gone so the app can focus on to-dos
 ```
 
 ---
@@ -166,9 +176,10 @@ todolightは、チームのみんなのタスクを一つの画面で見られ�
 ・一つのタスクを何人かで一緒にやる
 ・間違えて消してもすぐに元に戻せる
 
-■ カレンダーと支出
-・カレンダーで仕事が集中する日を確認し、チームの予定も記録
-・チームが使ったお金を月ごとに記録して合計を確認
+■ すぐに見つける
+・完了したタスクも含めてタイトル・メモから検索
+・よくやるタスクは追加欄からすぐに選べる
+・メンバーが代わりに完了した自分のタスクは、確認するまで一番上に
 
 ■ ウィジェットと通知
 ・ホーム画面・ロック画面のウィジェットでアプリを開かずに確認
@@ -180,12 +191,16 @@ todolightは、チームのみんなのタスクを一つの画面で見られ�
 
 **キーワード**
 ```
-ToDo,タスク,チーム,共有,チェックリスト,共同作業,予定,カレンダー,支出,ウィジェット,家族,メモ
+ToDo,タスク,チーム,共有,チェックリスト,共同作業,検索,ウィジェット,家族,メモ,やること
 ```
 
 **このバージョンの新機能**
 ```
-todolightの最初のバージョンです。
+・タスク検索 — 完了したタスクもタイトル・メモから探せます
+・よくやるタスクのおすすめ — 追加欄からすぐに選べます
+・メンバーが代わりに完了した自分のタスクは、確認するまで一番上に表示されます
+・明るく軽やかな新しいデザイン
+・タスクに集中するため、カレンダーと支出をなくしました
 ```
 
 ---
@@ -217,9 +232,10 @@ todolight 是一个共享待办看板，让团队在一个页面上看到每个�
 · 几个人一起做同一件事
 · 误删了也能立即撤销
 
-■ 日历和支出
-· 在日历上查看工作集中在哪几天，并记录团队日程
-· 按月记录团队支出并查看合计
+■ 快速查找
+· 按标题和备注搜索，已完成的待办也能找到
+· 常做的待办在添加栏里一键选取
+· 成员代你完成的待办会置顶，直到你确认
 
 ■ 小组件和通知
 · 通过主屏幕和锁定屏幕小组件，不打开应用也能查看
@@ -231,12 +247,16 @@ todolight 是一个共享待办看板，让团队在一个页面上看到每个�
 
 **关键词**
 ```
-待办,任务,团队,共享,清单,协作,日程,日历,支出,小组件,家庭,备忘,计划
+待办,任务,团队,共享,清单,协作,搜索,小组件,家庭,备忘,计划
 ```
 
 **此版本的新内容**
 ```
-todolight 的第一个版本。
+· 待办搜索 — 已完成的也能按标题和备注找到
+· 常做待办推荐 — 在添加栏里直接选取
+· 成员代你完成的待办会置顶，直到你确认
+· 更明亮轻盈的新设计
+· 为了专注待办，移除了日历和支出
 ```
 
 ---
@@ -276,11 +296,11 @@ todolight 的第一个版本。
 Thank you for reviewing todolight.
 
 DEMO ACCOUNT
-The demo account (Alex Kim) owns a team called "Demo Team" with two other members (Jordan Lee, Sam Park). It already has to-dos, notes, calendar events and expenses, so every screen has content.
+The demo account (Alex Kim) owns a team called "Demo Team" with two other members (Jordan Lee, Sam Park). It already has to-dos and notes, so every screen has content.
 
 WHAT TO TRY
 - Board: swipe left/right to move between members' columns. Tap a card to open notes and actions (hand off, do it together). Checking a teammate's task asks for a short note — that is "handle it for them", the core feature.
-- Bottom bar: switch between Board, Calendar and Expenses. The last item (avatar) opens the menu with team switching and Settings.
+- Bottom bar: Search finds to-dos (finished ones too) by title or note. The avatar opens the menu with team switching and Settings.
 - Widgets: long-press the Home Screen → + → todolight → "My to-dos". It lists your top to-dos; tap a row to check it off without opening the app. Lock Screen widgets are also available.
 
 INVITES
@@ -302,5 +322,5 @@ Settings → scroll to the bottom → Delete account.
 | 1 | 보드(Alex 컬럼, 카드 하나 펼침) | 팀의 할 일을 한 화면에서 | Your team's to-dos, one screen | チームのタスクを一つの画面で | 团队待办，一屏尽览 |
 | 2 | 보드를 밀어 Jordan 컬럼 | 밀어서 팀원의 보드로 | Swipe to a teammate's board | スワイプでメンバーのボードへ | 滑动查看成员看板 |
 | 3 | 대신 처리 시트(메모 입력) | 대신 끝내고 한 줄 남기기 | Finish it for them, leave a note | 代わりに終わらせてひと言 | 替TA完成，留句备注 |
-| 4 | 달력(기간 일정 띠가 보이게) | 언제 몰려 있는지 달력으로 | See when work piles up | 忙しい日をカレンダーで | 在日历上看忙碌时段 |
+| 4 | 검색 시트(결과 몇 줄) | 끝낸 일까지 바로 찾기 | Find any task, even done ones | 完了したタスクもすぐ検索 | 已完成的待办也能搜到 |
 | 5 | 홈 화면 위젯 | 앱을 열지 않고 위젯으로 | Check it from your widget | ウィジェットでさっと確認 | 小组件随时查看 |
