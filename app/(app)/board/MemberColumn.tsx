@@ -7,6 +7,7 @@ import { useTodoMutations } from '@/hooks/useTodoMutations';
 import { useFrequentTodos } from '@/hooks/useOrgBoard';
 import { frequentKey } from '@/lib/frequent-todos';
 import { showMsg } from '@/lib/toast';
+import { isAwaitingOwner } from '@/lib/todo-ack';
 import { cn, todayKST } from '@/lib/utils';
 import { DuePill } from '@/components/DuePill';
 import { Avatar } from '@/components/Avatar';
@@ -90,7 +91,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
     마감이 같으면 나중에 넣은 것이 위로 온다(position은 새 할 일일수록 작다).
     완료한 일은 맨 아래에 최근 끝낸 순으로 쌓는다 — 방금 뭘 끝냈는지가 먼저 보여야 한다.
   */
-  const { open, done } = useMemo(() => {
+  const { open, done, awaiting } = useMemo(() => {
     const openList = todos
       .filter(t => t.status !== 'done')
       .sort((a, b) => {
@@ -107,8 +108,23 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
       .filter(t => t.status === 'done')
       .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''));
 
-    return { open: openList, done: doneList };
-  }, [todos]);
+    /*
+      남이 대신 끝냈는데 내가 아직 확인 안 한 내 할 일은 **맨 위**에 고정한다 — 미완료보다도 위.
+      푸시를 놓치고 다시 들어오면 완료 구역 어딘가에 묻혀 해결된 줄도 모른다.
+      내 컬럼에서만이다(같이하기로 남의 컬럼에도 뜨지만, 확인은 주인이 하는 것이다).
+      완료 숨김 설정과 무관하게 보인다 — 확인 전에는 숨기면 안 되는 카드다.
+    */
+    const awaitingList = isMine
+      ? doneList.filter(t => t.owner_id === currentUserId && isAwaitingOwner(t))
+      : [];
+    const awaitingIds = new Set(awaitingList.map(t => t.id));
+
+    return {
+      open: openList,
+      done: doneList.filter(t => !awaitingIds.has(t.id)),
+      awaiting: awaitingList,
+    };
+  }, [todos, isMine, currentUserId]);
 
   /*
     기본 정렬은 날짜순(open)이지만, 꾹 눌러 드래그하면 그 순간만은 이 손끝 순서가
@@ -172,7 +188,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
     펼칠 수 있는 것이 아니다. 둘을 더해 한 버튼에 적으면 눌러도 그만큼 안 나온다.
     그래서 버튼은 펼칠 수 있는 것만 세고, 나머지는 눌리지 않는 한 줄로 사실만 적는다.
   */
-  const notLoadedDone = Math.max(0, doneTotal - done.length);
+  const notLoadedDone = Math.max(0, doneTotal - done.length - awaiting.length);
   /*
     자주 하는 일 추천 — 이 컬럼 주인이 3번 이상 끝낸 일.
     지금 남아 있는 일은 뺀다(이미 목록에 있는 걸 또 추가하라고 할 이유가 없다).
@@ -198,11 +214,13 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
     완료 목록에 들어가 있는데 `doneTotal`은 다음 재조회 때 따라온다 — 그동안 "완료 5"라고
     적으면서 카드는 6장 보이는 순간이 생긴다.
   */
-  const doneTotalShown = Math.max(doneTotal, done.length);
+  const doneTotalShown = Math.max(doneTotal, done.length + awaiting.length);
   const hiddenDone = showDone && !showAllDone ? Math.max(0, done.length - VISIBLE_DONE) : 0;
-  const visible = showDone
-    ? [...orderedOpen, ...(showAllDone ? done : done.slice(0, VISIBLE_DONE))]
-    : orderedOpen;
+  const visible = [
+    ...awaiting,
+    ...orderedOpen,
+    ...(showDone ? (showAllDone ? done : done.slice(0, VISIBLE_DONE)) : []),
+  ];
 
   /*
     입력칸은 서버를 기다리지 않고 바로 비운다. 카드는 낙관적으로 이미 컬럼 맨 위에 있고,

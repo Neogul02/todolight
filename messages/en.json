@@ -143,6 +143,9 @@
       "markUndone": "Mark not done",
       "requestedBy": "Requested by {name}",
       "handledByOther": "Handled by {name}",
+      "acknowledge": "Got it — move down",
+      "awaitingAck": "{name} finished this for you",
+      "awaitingAckHint": "Check to move it down",
       "notesCount": "{count, plural, one {# note} other {# notes}}",
       "deleteAria": "Delete to-do",
       "edit": "Edit",
@@ -395,7 +398,8 @@
     "giveSameOwner": "It already belongs to them.",
     "cannotEditTodo": "Only the owner, the creator, or an admin can edit this.",
     "handoffNoteRequired": "To finish someone else's to-do, handle it for them with a note.",
-    "alreadyDone": "This to-do is already done."
+    "alreadyDone": "This to-do is already done.",
+    "onlyOwnerCanAcknowledge": "Only the owner can mark this as seen."
   },
   "legal": {
     "backHome": "Home",

@@ -143,6 +143,9 @@
       "markUndone": "取消完成",
       "requestedBy": "{name} 委托",
       "handledByOther": "{name} 代为处理",
+      "acknowledge": "知道了 — 移到下方",
+      "awaitingAck": "{name} 已代你完成",
+      "awaitingAckHint": "勾选后移到下方",
       "notesCount": "备注 {count}",
       "deleteAria": "删除待办",
       "edit": "编辑",
@@ -395,7 +398,8 @@
     "giveSameOwner": "已经是对方的待办了。",
     "cannotEditTodo": "只有待办的负责人、创建者或所有者·管理员可以修改。",
     "handoffNoteRequired": "代为处理他人的待办时请附上备注。",
-    "alreadyDone": "该待办已完成。"
+    "alreadyDone": "该待办已完成。",
+    "onlyOwnerCanAcknowledge": "只有待办的所有者可以确认。"
   },
   "legal": {
     "backHome": "返回首页",

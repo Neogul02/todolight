@@ -10,6 +10,7 @@ import { type ActionT, getActionT } from '@/lib/server-i18n';
 import { type FrequentTodo, FREQUENT_WINDOW_DAYS, groupFrequentTodos } from '@/lib/frequent-todos';
 import type { ApiResponse } from '@/types/api';
 import type { MemberRole, Todo, TodoNote, TodoStatus } from '@/types/db';
+import { isAwaitingOwner } from '@/lib/todo-ack';
 
 const titleSchema = (t: ActionT) => z.string().trim().min(1, t('todoTitleRequired')).max(500);
 const noteSchema = (t: ActionT) => z.string().trim().min(1, t('noteRequired')).max(1000);
@@ -24,7 +25,7 @@ const dueSchema = (t: ActionT) =>
     .optional();
 
 const TODO_COLUMNS =
-  'id, org_id, owner_id, title, status, due_date, position, created_by, given_by, handled_by, completed_at, created_at, updated_at, deleted_at';
+  'id, org_id, owner_id, title, status, due_date, position, created_by, given_by, handled_by, owner_seen_at, completed_at, created_at, updated_at, deleted_at';
 
 /**
  * 한 사람의 컬럼에 실어 보낼 **완료한 할 일**의 최대 개수.
@@ -523,6 +524,34 @@ export async function restoreTodo(todoId: string): Promise<ApiResponse<null>> {
       .eq('id', todo.id);
     if (restoreError) throw new Error(restoreError.message);
     return null;
+  });
+}
+
+/**
+ * 남이 대신 끝낸 내 할 일을 **확인했다고** 표시한다 — 컬럼 맨 위 고정이 풀리고 완료 구역으로 내려간다.
+ *
+ * 주인만 할 수 있다. "주인이 봤다"를 남이 대신 찍으면 고정하는 의미가 없다.
+ * 이미 확인했거나 확인할 거리가 아니면 아무것도 바꾸지 않고 지금 행을 돌려준다 —
+ * 두 기기에서 거의 동시에 눌러도 오류 토스트가 뜨지 않게.
+ */
+export async function acknowledgeHandled(todoId: string): Promise<ApiResponse<Todo>> {
+  return wrap(async () => {
+    const user = await requireAuth();
+    const t = await getActionT();
+    const id = idSchema(t).parse(todoId);
+    const { todo } = await loadTodoForMember(id, user.id);
+    if (todo.owner_id !== user.id) throw new Error(t('onlyOwnerCanAcknowledge'));
+    if (!isAwaitingOwner(todo)) return todo;
+
+    const { data, error } = await getSupabaseAdmin()
+      .from('todos')
+      .update({ owner_seen_at: new Date().toISOString() })
+      .eq('id', todo.id)
+      .is('owner_seen_at', null)
+      .select(TODO_COLUMNS)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as Todo | null) ?? todo;
   });
 }
 
