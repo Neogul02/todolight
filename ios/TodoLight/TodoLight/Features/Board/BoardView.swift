@@ -77,7 +77,10 @@ struct BoardView: View {
             // 메모 고치기의 저장 버튼처럼 바로 위의 입력 줄을 덮는다.
             .ignoresSafeArea(.keyboard, edges: .bottom)
         }
-        .task { await start() }
+        .task {
+            Haptics.shared.prepare()
+            await start()
+        }
         .onDisappear {
             Task { await store.stopRealtime() }
         }
@@ -215,7 +218,11 @@ struct BoardView: View {
         .scrollPosition(id: $page)
         .ignoresSafeArea(edges: .bottom)
         // 다른 사람으로 넘어가면 펼친 카드를 접는다
-        .onChange(of: page) { _, _ in store.openTodoId = nil }
+        .onChange(of: page) { old, _ in
+            store.openTodoId = nil
+            // 한 사람 넘어갈 때마다 톡 — 화면을 안 보고도 몇 명 넘겼는지 안다(처음 자리 잡을 때는 빼고)
+            if old != nil { Haptics.shared.play(.select) }
+        }
     }
 
     /// 토스트 — 웹 sonner 자리. 시맨틱 토큰으로 칠한다(richColors의 흰 박스는 어두운 테마에서 튄다).

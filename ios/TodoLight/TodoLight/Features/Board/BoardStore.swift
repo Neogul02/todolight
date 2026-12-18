@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import Supabase
 import TodoLightKit
 import WidgetKit
@@ -46,6 +47,10 @@ final class BoardStore {
     let presence: PresenceStore
     /// 화면 아래에 띄울 알림(에러·실행취소)
     var banner: Banner?
+    /// 방금 체크한 할 일 — 잠깐(`settleDelay`) 제자리에 둔다. 바로 완료 구역으로 미끄러지면
+    /// 체크가 그려지고 튀는 순간을 손끝 아래가 아니라 컬럼 저 아래에서 하게 된다.
+    private(set) var settling: Set<String> = []
+    static let settleDelay: Duration = .milliseconds(450)
 
     struct Banner: Identifiable {
         let id = UUID()
@@ -138,7 +143,16 @@ final class BoardStore {
 
     /// 이 사람 컬럼에 놓일 할 일. 같이하기로 참여한 남의 할 일도 내 컬럼에 함께 뜬다(웹과 같다).
     func column(for memberId: String) -> (open: [Todo], done: [Todo]) {
-        BoardRules.split(todos.filter { $0.ownerId == memberId || $0.participants.contains(memberId) })
+        let list = todos.filter { $0.ownerId == memberId || $0.participants.contains(memberId) }
+        guard !settling.isEmpty else { return BoardRules.split(list) }
+        // 방금 끝낸 건 미완료 자리에 그대로 세운다(정렬도 미완료 규칙으로) — 카드 자체는 완료 상태 그대로
+        let split = BoardRules.split(list.map { t in
+            var t = t
+            if settling.contains(t.id) && t.status == .done { t.status = .todo }
+            return t
+        })
+        let real = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return (split.open.map { real[$0.id] ?? $0 }, split.done)
     }
 
     /// 남이 대신 끝냈는데 내가 아직 못 본 **내** 할 일 — 내 컬럼 맨 위(미완료보다 위)에 고정한다.
@@ -375,6 +389,7 @@ final class BoardStore {
                 }
             } catch {
                 todos = snapshot
+                Haptics.shared.play(.error)
                 banner = Banner(message: Self.message(error))
             }
             if let n = pending[id], n > 1 { pending[id] = n - 1 } else { pending[id] = nil }
@@ -395,6 +410,7 @@ final class BoardStore {
             title: trimmed, dueDate: dueDate, position: top - 1, createdBy: userId
         )
         let api = api, orgId = orgId
+        Haptics.shared.play(.add)
         mutate(todo.id, queued: .create(id: todo.id, orgId: orgId, title: trimmed, ownerId: ownerId, dueDate: dueDate),
                optimistic: { $0.append(todo) }) {
             _ = try await api.createTodo(orgId: orgId, title: trimmed, ownerId: ownerId, dueDate: dueDate, id: todo.id)
@@ -427,6 +443,19 @@ final class BoardStore {
         let done = todo.status != .done
         let next: TodoStatus = done ? .done : .todo
         let api = api, userId = userId
+        // 이게 그 컬럼의 마지막 남은 일이면 한 번 더 크게 — 화면엔 숫자를 띄우지 않고 손으로만 알린다
+        if done {
+            let last = column(for: todo.ownerId).open.allSatisfy { $0.id == todo.id || settling.contains($0.id) }
+            Haptics.shared.play(last ? .completeLast : .complete)
+            settling.insert(todo.id)
+            Task { [weak self] in
+                try? await Task.sleep(for: Self.settleDelay)
+                withAnimation(Motion.quick) { _ = self?.settling.remove(todo.id) }
+            }
+        } else {
+            settling.remove(todo.id)
+            Haptics.shared.play(.uncheck)
+        }
         mutate(todo.id, queued: .setStatus(todoId: todo.id, status: next), optimistic: { list in
             update(todo.id, in: &list) {
                 $0.status = next
@@ -446,6 +475,7 @@ final class BoardStore {
     /// 남이 끝낸 내 할 일 확인 — 맨 위 고정을 풀고 완료 구역으로 내린다. 체크처럼 누르는 동작이라 낙관적으로.
     func acknowledge(_ todo: Todo) {
         let api = api
+        Haptics.shared.play(.acknowledge)
         mutate(todo.id, optimistic: { list in
             update(todo.id, in: &list) {
                 $0.ownerSeenAt = Date()
@@ -458,6 +488,7 @@ final class BoardStore {
 
     func remove(_ todo: Todo) {
         let api = api
+        Haptics.shared.play(.delete)
         mutate(todo.id, queued: .delete(todoId: todo.id), optimistic: { $0.removeAll { $0.id == todo.id } }, request: {
             try await api.deleteTodo(todoId: todo.id)
         }, onSuccess: { [weak self] in
@@ -468,6 +499,7 @@ final class BoardStore {
 
     private func restore(_ todo: Todo) {
         banner = nil
+        Haptics.shared.play(.undo)
         Task {
             do { try await api.restoreTodo(todoId: todo.id) } catch { banner = Banner(message: Self.message(error)) }
             await load()
@@ -476,6 +508,7 @@ final class BoardStore {
 
     func handOff(_ todo: Todo, note: String) {
         let api = api, userId = userId
+        Haptics.shared.play(.send)
         mutate(todo.id, optimistic: { list in
             update(todo.id, in: &list) {
                 $0.status = .done
@@ -497,6 +530,7 @@ final class BoardStore {
         let from = todo.ownerId
         let top = todos.filter { $0.ownerId == member.userId && $0.id != todo.id }.map(\.position).min() ?? 1
         openTodoId = nil
+        Haptics.shared.play(isUndo ? .undo : .send)
         mutate(todo.id, optimistic: { list in
             update(todo.id, in: &list) {
                 $0.ownerId = member.userId
