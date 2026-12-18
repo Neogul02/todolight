@@ -98,6 +98,11 @@ export interface Todo {
   given_by?: string | null;
   /** 남이 대신 처리한 경우 그 사람의 id (본인 처리면 owner_id와 같음) */
   handled_by: string | null;
+  /**
+   * 남이 대신 끝낸 걸 주인이 확인한 시각. 확인 전에는 주인 컬럼 맨 위에 고정된다(`lib/todo-ack.ts`).
+   * 완료가 풀리거나 새로 완료되면 DB 트리거가 null로 되돌린다. 옛 응답에는 없을 수 있다.
+   */
+  owner_seen_at?: string | null;
   completed_at: string | null;
   created_at: string;
   updated_at: string;

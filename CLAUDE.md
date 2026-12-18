@@ -140,7 +140,7 @@ org_invites     id, org_id, email, invited_by, status('pending'|'accepted'|'decl
                 created_at, responded_at
                 — (org_id, lower(email)) WHERE status='pending' 부분 유니크 인덱스
 todos           id, org_id, owner_id, title, status('todo'|'doing'|'done'), due_date,
-                position(double), created_by, given_by, handled_by, completed_at, deleted_at,
+                position(double), created_by, given_by, handled_by, owner_seen_at, completed_at, deleted_at,
                 created_at, updated_at
 todo_notes      id, todo_id, author_id, content, created_at
 org_events      id, org_id, title, color, start_date, end_date, created_by,
@@ -824,6 +824,19 @@ Tailwind v4 preflight는 버튼 커서를 `default`로 되돌린다. 터치에�
   바꿀 수 있었다.
 - 시트는 카드 안이 아니라 `ViewPager`에서 그린다 — body로 포털된 시트 안의 클릭이 카드
   입장에선 바깥 클릭이라, 카드가 접히며 시트까지 언마운트된다.
+
+### 남이 끝낸 내 할 일 — 주인이 확인할 때까지 맨 위
+
+남이 내 할 일을 대신 처리하면 예전엔 푸시 한 번이 전부였다. 놓치면 그 카드는 완료 구역에 묻혀
+"해결된 줄도 모르는" 상태가 된다. 그래서 **주인이 확인할 때까지 주인 컬럼 맨 위**(미완료보다 위)에
+고정하고, 처리한 사람·남긴 메모를 보여 준다. 체크를 한 번 더 누르면(`acknowledgeHandled`) 내려간다.
+
+- 확인 대기 = `status='done' and handled_by <> owner_id and owner_seen_at is null`(`lib/todo-ack.ts`).
+- `owner_seen_at`은 **DB 트리거가 정리한다** — 완료가 풀리거나 새로 완료되면 null.
+  액션마다 챙기지 않는 이유: iOS 1.0은 이 컬럼을 모르는 채로 같은 액션을 부른다.
+- `fetch_org_board`는 확인 대기를 "완료 최근 20개" 밖이어도 늘 싣는다.
+- 주인 본인 화면에서만 고정한다. 남들에게는 여느 완료 카드다. 완료 숨김 설정과 무관하게 보인다.
+- 확인 대기 카드의 체크는 "봤다"이지 완료 취소가 아니다. 그다음 체크부터 예전처럼 되돌리기다.
 
 ### 편집 중 실시간 충돌
 

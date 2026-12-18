@@ -143,6 +143,9 @@
       "markUndone": "완료 취소",
       "requestedBy": "{name} 부탁",
       "handledByOther": "{name} 대신 처리",
+      "acknowledge": "확인했어요 — 아래로 내리기",
+      "awaitingAck": "{name} 대신 끝냈어요",
+      "awaitingAckHint": "체크하면 아래로 내려가요",
       "notesCount": "메모 {count}",
       "deleteAria": "할 일 지우기",
       "edit": "편집",
@@ -395,7 +398,8 @@
     "giveSameOwner": "이미 그 사람의 할 일이에요.",
     "cannotEditTodo": "본인 할 일이거나 만든 사람, 방장·관리자만 고칠 수 있어요.",
     "handoffNoteRequired": "남의 할 일은 메모와 함께 대신 처리해 주세요.",
-    "alreadyDone": "이미 끝난 할 일이에요."
+    "alreadyDone": "이미 끝난 할 일이에요.",
+    "onlyOwnerCanAcknowledge": "남이 끝내 준 내 할 일만 확인할 수 있어요."
   },
   "legal": {
     "backHome": "홈으로",

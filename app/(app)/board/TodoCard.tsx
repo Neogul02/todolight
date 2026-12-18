@@ -15,6 +15,7 @@ import {
   subjectParticle,
 } from '@/lib/utils';
 import { getAvatarColor } from '@/lib/avatar';
+import { isAwaitingOwner } from '@/lib/todo-ack';
 import { vibrateTick } from '@/lib/haptics';
 import { Avatar } from '@/components/Avatar';
 import { DuePill } from '@/components/DuePill';
@@ -81,13 +82,23 @@ export default function TodoCard({
   // 체크 표시를 "그리는" 건 이 카드에서 방금 끝냈을 때뿐이다 — 이미 끝난 카드가 화면에
   // 올라올 때마다 체크가 일제히 그려지면 보드를 열 때마다 완료 목록이 번쩍인다.
   const [justDone, setJustDone] = useState(false);
-  const { toggleStatus, remove } = useTodoMutations(todo.org_id);
-  const busy = toggleStatus.isPending || remove.isPending;
+  const { toggleStatus, remove, acknowledge } = useTodoMutations(todo.org_id);
+  const busy = toggleStatus.isPending || remove.isPending || acknowledge.isPending;
   const participantIds = todo.participant_ids ?? [];
 
   const done = todo.status === 'done';
   const handler = todo.handled_by ? members.find(m => m.user_id === todo.handled_by) : null;
   const handledByOther = done && todo.handled_by && todo.handled_by !== todo.owner_id;
+  /*
+    남이 대신 끝냈는데 내가 아직 못 본 내 할 일 — 컬럼 맨 위에 고정돼 있다(MemberColumn).
+    푸시를 놓치면 해결된 줄도 모르니, 체크를 한 번 더 눌러 "봤다"를 남겨야 내려간다.
+    주인 본인 화면에서만이다 — 남들에게는 여느 완료 카드다.
+  */
+  const awaitingAck = isMine && isAwaitingOwner(todo);
+  /** 대신 처리할 때 남긴 메모(필수다) — 무엇을 어떻게 했는지가 여기 있다 */
+  const handlerNote = awaitingAck
+    ? [...(todo.notes ?? [])].reverse().find(n => n.author_id === todo.handled_by)
+    : undefined;
   /*
     주인이 직접 넣은 게 아니면 누가 부탁한 것이다.
     "이거 왜 내 목록에 있지"를 카드에서 바로 알 수 있어야 한다 — 추가할 때 뜬 토스트는
@@ -110,6 +121,10 @@ export default function TodoCard({
     locale === 'ko' ? `${name}${subjectParticle(name)} 부탁` : t('card.requestedBy', { name });
   const givenByText = (name: string) =>
     locale === 'ko' ? `${name}${subjectParticle(name)} 넘김` : t('card.givenBy', { name });
+  const awaitingAckText = (name: string) =>
+    locale === 'ko'
+      ? `${name}${subjectParticle(name)} 대신 끝냈어요`
+      : t('card.awaitingAck', { name });
   const handledByText = (name: string) =>
     locale === 'ko'
       ? `${name}${subjectParticle(name)} 대신 처리`
@@ -123,6 +138,12 @@ export default function TodoCard({
   const canRemove = isMine || todo.created_by === currentUserId || isManager;
 
   function toggleDone() {
+    // 확인 대기 카드의 체크는 "봤다" — 완료를 풀지 않는다. 그 뒤의 체크부터 예전처럼 되돌리기다.
+    if (awaitingAck) {
+      vibrateTick();
+      acknowledge.mutate(todo);
+      return;
+    }
     // 남의 할 일을 완료로 바꾸는 건 "대신 처리" — 메모를 반드시 받는다.
     if (!done && !isMine) {
       onHandoff(todo);
@@ -244,8 +265,10 @@ export default function TodoCard({
   // backdrop-filter를 못 쓰거나 투명도 줄이기를 켠 환경은 globals.css가 불투명으로 떨어뜨린다.
   const cardClassName = cn(
     'relative rounded-2xl px-3.5 py-2 transition-colors',
-    // 남은 일만 그림자로 뜬다. 끝낸 일은 레인에 가라앉아 시선이 남은 일에 먼저 간다
-    done ? 'glass-card-alt' : 'glass-card shadow-level-1',
+    // 남은 일만 그림자로 뜬다. 끝낸 일은 레인에 가라앉아 시선이 남은 일에 먼저 간다.
+    // 확인 대기(남이 끝낸 내 일)는 끝났어도 남은 일처럼 띄우고 초록 테를 두른다
+    done && !awaitingAck ? 'glass-card-alt' : 'glass-card shadow-level-1',
+    awaitingAck && 'ring-2 ring-success/70',
     isDragging && 'shadow-level-2 z-20 scale-[1.02]'
   );
 
@@ -288,12 +311,27 @@ export default function TodoCard({
         그 패딩이 곧 터치 영역이기도 하다 (아이콘 20px + 상하 8px = 36px).
         음수 마진으로 위치를 미세 조정하지 말 것 — 폰트가 바뀌면 바로 어긋난다.
       */}
+      {awaitingAck && (
+        <p className="flex flex-wrap items-center gap-x-1.5 pt-1.5 text-caption no-select">
+          <span className="inline-flex items-center gap-1 font-semibold text-success">
+            <PersonDot member={handler ?? undefined} fallbackId={todo.handled_by!} />
+            {awaitingAckText(handlerName)}
+          </span>
+          <span className="text-ink-faint">{t('card.awaitingAckHint')}</span>
+        </p>
+      )}
       <div className="flex items-start">
         <button
           type="button"
           onClick={toggleDone}
           disabled={busy}
-          aria-label={done ? t('card.markUndone') : t('card.markDone')}
+          aria-label={
+            awaitingAck
+              ? t('card.acknowledge')
+              : done
+                ? t('card.markUndone')
+                : t('card.markDone')
+          }
           className="shrink-0 py-2 pr-2.5 transition-transform active:scale-90"
         >
           {/*
@@ -304,12 +342,15 @@ export default function TodoCard({
           <span
             className={cn(
               'grid size-5 place-items-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-150',
-              done
-                ? 'border-accent bg-accent text-accent-ink'
-                : 'border-hairline-strong bg-surface pointer-fine:hover:border-ink-muted'
+              // 확인 대기는 빈 칸으로 그린다 — "한 번 더 눌러야 하는 칸"이 눈에 보여야 한다
+              awaitingAck
+                ? 'border-success bg-success-soft pointer-fine:hover:border-ink-muted'
+                : done
+                  ? 'border-accent bg-accent text-accent-ink'
+                  : 'border-hairline-strong bg-surface pointer-fine:hover:border-ink-muted'
             )}
           >
-            {done && (
+            {done && !awaitingAck && (
               <svg
                 viewBox="0 0 12 12"
                 className="size-3"
@@ -345,11 +386,20 @@ export default function TodoCard({
           <p
             className={cn(
               'text-body-sm break-words',
-              done ? 'text-ink-faint line-through' : 'text-ink'
+              awaitingAck
+                ? 'text-ink-secondary line-through'
+                : done
+                  ? 'text-ink-faint line-through'
+                  : 'text-ink'
             )}
           >
             {todo.title}
           </p>
+          {handlerNote && (
+            <p className="mt-1 line-clamp-2 break-words text-caption text-ink-secondary">
+              “{handlerNote.content}”
+            </p>
+          )}
 
           {(todo.due_date ||
             askedByOther ||
@@ -379,7 +429,7 @@ export default function TodoCard({
                   {givenByText(giver?.display_name ?? t('someone'))}
                 </Badge>
               )}
-              {handledByOther && (
+              {handledByOther && !awaitingAck && (
                 <Badge tone="success" className="pl-0.5">
                   <PersonDot member={handler ?? undefined} fallbackId={todo.handled_by!} />
                   {handledByText(handlerName)}
