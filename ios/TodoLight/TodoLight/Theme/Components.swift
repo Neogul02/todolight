@@ -316,7 +316,7 @@ struct AvatarView: View {
         let name = member?.displayName ?? "?"
         Group {
             if let url = member?.avatarUrl.flatMap(URL.init(string:)) {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { initial(name) }
+                RemoteImage(url: url) { initial(name) }
             } else {
                 initial(name)
             }
@@ -744,5 +744,66 @@ struct EditablePhoto<Photo: View>: View {
         func body(content: Content) -> some View {
             if active { content.skeletonPulse() } else { content }
         }
+    }
+}
+
+// MARK: - 원격 사진 (아바타·조직 아이콘)
+
+/// `AsyncImage` 대신 쓴다. AsyncImage는 받은 그림을 기억하지 않아서 다시 그려질 때마다 첫 글자로
+/// 돌아갔다가 다시 받고, 받는 도중 뷰가 다시 만들어지면(보드는 실시간·낙관적 반영으로 자주 그렇다)
+/// 요청이 취소된 채 **실패 상태로 굳어** 앱을 다시 켤 때까지 첫 글자만 보였다.
+/// 여기서는 주소별로 메모리에 들고(`ImageMemo`), 주소가 바뀌면 `task(id:)`가 새로 받고,
+/// 취소로 끝났으면 다음에 나타날 때 다시 받는다.
+struct RemoteImage<Placeholder: View>: View {
+    let url: URL
+    @ViewBuilder var placeholder: () -> Placeholder
+    @State private var loaded: (url: URL, image: UIImage)?
+
+    var body: some View {
+        let image = loaded?.url == url ? loaded?.image : ImageMemo.shared.image(for: url)
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: url) {
+            guard ImageMemo.shared.image(for: url) == nil else { return }
+            if let image = await ImageMemo.shared.load(url), !Task.isCancelled { loaded = (url, image) }
+        }
+    }
+}
+
+/// 주소 → 그림. 사진 주소 끝에 `?v=시각`이 붙어 있어 바뀐 사진은 늘 새 주소다 — 무효화할 일이 없다.
+@MainActor
+final class ImageMemo {
+    static let shared = ImageMemo()
+    private let cache = NSCache<NSURL, UIImage>()
+    private var inFlight: [URL: Task<UIImage?, Never>] = [:]
+
+    init() { cache.countLimit = 200 }
+
+    func image(for url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }
+
+    /// 방금 올린 사진처럼 이미 손에 든 그림 — 내려받기를 건너뛰고 바로 그린다
+    func put(_ image: UIImage, for url: URL) { cache.setObject(image, forKey: url as NSURL) }
+
+    /// 같은 주소를 여러 칸이 동시에 부르면 요청은 하나만 나간다.
+    /// 요청 자체는 부른 뷰와 따로 돈다 — 뷰가 사라져도 끝까지 받아 두어 다음에 바로 그린다.
+    func load(_ url: URL) async -> UIImage? {
+        if let hit = image(for: url) { return hit }
+        if let running = inFlight[url] { return await running.value }
+        let task = Task<UIImage?, Never> {
+            guard let (data, response) = try? await URLSession.shared.data(from: url),
+                  (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true,
+                  let image = UIImage(data: data) else { return nil }
+            return image
+        }
+        inFlight[url] = task
+        let image = await task.value
+        inFlight[url] = nil
+        if let image { cache.setObject(image, forKey: url as NSURL) }
+        return image
     }
 }

@@ -134,6 +134,23 @@ final class BoardStore {
 
     var me: MemberSummary? { members.first { $0.userId == userId } }
     func member(_ id: String?) -> MemberSummary? { members.first { $0.userId == id } }
+
+    /// 내 설정에서 바꾼 사진·이름을 서버 읽기를 기다리지 않고 보드에 바로 — 칩·컬럼·탭바·내 메모가 다 이 값을 본다
+    func applyMyProfile(_ change: MyProfileChange.Change) {
+        guard let i = members.firstIndex(where: { $0.userId == userId }) else { return }
+        let old = members[i]
+        guard old.displayName != change.displayName || old.avatarUrl != change.avatarUrl else { return }
+        members[i] = MemberSummary(userId: old.userId, role: old.role, displayName: change.displayName,
+                                   avatarColor: old.avatarColor, avatarUrl: change.avatarUrl, email: old.email)
+        for t in todos.indices where todos[t].notes?.contains(where: { $0.authorId == userId }) == true {
+            todos[t].notes = todos[t].notes?.map { n in
+                guard n.authorId == userId else { return n }
+                return TodoNote(id: n.id, todoId: n.todoId, authorId: n.authorId, content: n.content, createdAt: n.createdAt,
+                                authorName: change.displayName, authorColor: n.authorColor, authorAvatarUrl: change.avatarUrl)
+            }
+        }
+        saveSnapshot()
+    }
     var isManager: Bool { me?.role == .owner || me?.role == .admin }
 
     /// 이 사람 컬럼에 놓일 할 일. 같이하기로 참여한 남의 할 일도 내 컬럼에 함께 뜬다(웹과 같다).
@@ -177,6 +194,7 @@ final class BoardStore {
     }
 
     func load() async {
+        let loadStartedAt = Date()
         loadFrequentIfStale()
         await flush()
         let startedAt = writeGeneration
@@ -205,6 +223,8 @@ final class BoardStore {
             // 출발한 뒤 칩 순서를 바꿨으면 이 프로필은 그걸 모른다
             if memberOrderGeneration == orderStartedAt && memberOrderSaving == 0 { savedMemberOrder = p.memberOrder[orgId] ?? [] }
             members = Self.order(m, me: userId, saved: savedMemberOrder)
+            // 출발한 뒤 내 설정에서 사진·이름을 바꿨으면 이 목록은 그걸 모른다
+            if let change = MyProfileChange.shared.latest, change.at > loadStartedAt { applyMyProfile(change) }
             phase = .ready
             offline = false
             saveSnapshot()

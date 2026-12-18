@@ -543,7 +543,7 @@ struct OrgIconView: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
         Group {
             if let url = imageUrl.flatMap(URL.init(string:)) {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { initial }
+                RemoteImage(url: url) { initial }
             } else {
                 initial
             }

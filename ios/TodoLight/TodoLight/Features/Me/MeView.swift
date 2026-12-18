@@ -346,6 +346,7 @@ struct MeView: View {
             savedName = before
             name = before
         }
+        if let profile, profile.displayName == next { MyProfileChange.shared.publish(profile) }
     }
 
     private func pickLang(_ next: AppLang) {
@@ -390,8 +391,12 @@ struct MeView: View {
             try await storage.upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg", upsert: true))
             // 경로가 늘 같아 브라우저·AsyncImage가 옛 사진을 캐시한다 — 주소 끝을 바꿔 무효화한다
             let url = try storage.getPublicURL(path: path).absoluteString + "?v=\(Int(Date().timeIntervalSince1970 * 1000))"
-            profile = try await api.updateProfile(avatarUrl: .set(url))
+            // 올린 그림을 그 주소로 먼저 들고 있는다 — 탭바·보드가 다시 내려받는 동안 첫 글자로 깜빡이지 않게
+            if let image = UIImage(data: jpeg), let key = URL(string: url) { ImageMemo.shared.put(image, for: key) }
+            let saved = try await api.updateProfile(avatarUrl: .set(url))
+            profile = saved
             photoURL = url
+            MyProfileChange.shared.publish(saved)
             toast = tr("사진을 바꿨어요", "Photo updated", "写真を変更しました", "已更换照片")
         } catch {
             toast = error is CancellationError ? tr("사진을 읽지 못했어요", "Couldn't read that photo", "写真を読み込めませんでした", "无法读取这张照片") : BoardStore.message(error)
@@ -403,8 +408,10 @@ struct MeView: View {
         defer { uploading = false }
         do {
             _ = try await Backend.shared.supabase.storage.from("avatars").remove(paths: ["\(userId)/avatar.webp"])
-            profile = try await api.updateProfile(avatarUrl: .clear)
+            let saved = try await api.updateProfile(avatarUrl: .clear)
+            profile = saved
             photoURL = nil
+            MyProfileChange.shared.publish(saved)
             toast = tr("사진을 지웠어요", "Photo removed", "写真を削除しました", "已删除照片")
         } catch {
             toast = BoardStore.message(error)

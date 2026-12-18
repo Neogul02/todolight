@@ -82,6 +82,9 @@ struct BoardView: View {
             Task { await store.stopRealtime() }
         }
         .onChange(of: refreshToken) { _, _ in Task { await store.load() } }
+        // 내 설정에서 사진·이름을 바꾸면 돌아오기 전에 이미 바뀌어 있게(돌아와서 다시 읽는 건 그다음)
+        .onChange(of: MyProfileChange.shared.latest) { _, change in if let change { store.applyMyProfile(change) } }
+        .onAppear { if let change = MyProfileChange.shared.latest { store.applyMyProfile(change) } }
         // 앱이 비켜 있던 사이(위젯 체크·웹·팀원) 바뀐 건 소켓이 잠들어 있어 안 온다 — 돌아오면 한 번 맞춘다
         .onChange(of: scenePhase) { old, now in
             if now == .active && old != .active { Task { await store.load() } }
