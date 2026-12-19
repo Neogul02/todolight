@@ -10,6 +10,8 @@ import { Button, Card, Input, Spinner } from '@/components/ui';
 import { focusNextOnEnter } from '@/lib/forms';
 import { authErrorKey } from '@/lib/auth-errors';
 import { cn, safeNextPath } from '@/lib/utils';
+import { normalizeHandle } from '@/lib/handle';
+import { HandleInput } from '@/components/HandleInput';
 
 type Mode = 'signin' | 'signup';
 
@@ -17,7 +19,8 @@ export default function LoginForm() {
   const params = useSearchParams();
   const locale = useLocale();
   const t = useTranslations('auth.login');
-  // 회원가입: 이름 → 이메일 → 비밀번호 → 제출. iOS 키보드의 "다음"이 실제로 다음 칸을 연다.
+  // 회원가입: 이름 → 아이디 → 이메일 → 비밀번호 → 제출. iOS 키보드의 "다음"이 실제로 다음 칸을 연다.
+  const handleRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const tToast = useTranslations('toast');
@@ -27,6 +30,8 @@ export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [handle, setHandle] = useState('');
+  const handleValid = normalizeHandle(handle) !== null;
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -45,7 +50,9 @@ export default function LoginForm() {
           // handle_new_user 트리거가 기본값 'ko'로 만들고, 로그인 직후 AppShell의 쿠키 동기화가
           // 그 'ko'를 다시 진실로 취급해 모처럼 맞은 언어를 되돌려 버린다.
           options: {
-            data: { display_name: displayName.trim() || email.split('@')[0], locale },
+            // handle: 트리거가 형식을 다시 보고, 그새 누가 가져갔으면 비워 둔 채 가입시킨다 —
+            // 그때는 로그인 뒤 「아이디 정하기」가 다시 묻는다(AppShell)
+            data: { display_name: displayName.trim() || email.split('@')[0], locale, handle },
             /*
               **이메일 확인을 켜면 이 링크로 돌아온다.** 지금은 Supabase에서 확인이 꺼져
               있어(가입 즉시 세션이 나온다) 이 값이 쓰이지 않지만, 없는 채로 확인을 켜면
@@ -128,9 +135,26 @@ export default function LoginForm() {
               placeholder={t('namePlaceholder')}
               autoComplete="name"
               enterKeyHint="next"
-              onKeyDown={e => focusNextOnEnter(e, emailRef.current)}
+              onKeyDown={e => focusNextOnEnter(e, handleRef.current)}
               maxLength={30}
             />
+          </label>
+        )}
+
+        {/* @아이디 — 방장이 이걸로 초대한다. iOS 가입 화면과 같이 필수 */}
+        {mode === 'signup' && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-caption font-medium text-ink-secondary">{t('handleLabel')}</span>
+            <HandleInput
+              ref={handleRef}
+              value={handle}
+              onChange={setHandle}
+              placeholder={t('handlePlaceholder')}
+              enterKeyHint="next"
+              onKeyDown={e => focusNextOnEnter(e, emailRef.current)}
+              required
+            />
+            <span className="text-caption text-ink-muted">{t('handleHint')}</span>
           </label>
         )}
 
@@ -174,7 +198,7 @@ export default function LoginForm() {
           type="submit"
           size="lg"
           className="mt-2"
-          disabled={busy || !email.trim() || password.length < 6}
+          disabled={busy || !email.trim() || password.length < 6 || (mode === 'signup' && !handleValid)}
         >
           {busy ? <Spinner className="border-accent-ink/40 border-t-transparent" /> : null}
           {mode === 'signup' ? t('signUp') : t('signIn')}

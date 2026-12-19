@@ -48,7 +48,10 @@
     "deleteEffectOwnedOrg": "オーナーを務めているチームは、残ったメンバーのうち最も早く参加した管理者にオーナーを引き継ぎます。",
     "deleteEffectSoloOrg": "自分しかいないチームは、そのチームのタスクと一緒に削除します。",
     "deleteEffectRecords": "チームに残したタスクやメモは名前なしで残ります。自分が抜けたことでチームの記録が変わってはいけないからです。",
-    "deleteIrreversible": "この操作は元に戻せません。"
+    "deleteIrreversible": "この操作は元に戻せません。",
+    "handleLabel": "ID",
+    "handleEmpty": "まだありません — 決めるとIDで招待を受けられます",
+    "handleHint": "オーナーはこのIDでチームに招待します。英小文字・数字・_・. で3〜20文字です。"
   },
   "appshell": {
     "boardBack": "ボードへ",
@@ -82,7 +85,10 @@
       "passwordLabel": "パスワード",
       "passwordPlaceholder": "6文字以上",
       "forgotPassword": "パスワードをお忘れですか？",
-      "consent": "登録すると<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>に同意したことになります。"
+      "consent": "登録すると<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>に同意したことになります。",
+      "handleLabel": "ID",
+      "handlePlaceholder": "招待されるときのID",
+      "handleHint": "英小文字・数字・_・. で3〜20文字です。"
     },
     "resetRequest": {
       "title": "パスワードの再設定",
@@ -202,12 +208,13 @@
     "deleteOrgEffectAll": "このチームのタスクとメモがすべて消えます。タスクの削除とは違い、元に戻せません。",
     "deleteOrgEffectMembers": "メンバー{count}人がこのチームから外れます。また集まるには、チームを新しく作って招待し直す必要があります。",
     "deleteOrgIrreversible": "この操作は元に戻せません。",
-    "inviteNoEmailNotice": "招待メールは送られません。まだ登録していない人には、直接知らせてください。",
+    "inviteNoEmailNotice": "@IDで招待すると相手の画面にすぐ表示されます。招待メールは送られないので、まだ登録していない人には直接知らせてください。",
     "inviteUnregisteredHint": "まだ登録していません",
     "inviteShare": "知らせる",
     "seatsFullOwner": "チームは{limit}人までです。",
     "seatsFull": "チームは{limit}人までです。",
-    "inviteShareMessage": "{org}に招待しました。\n{email} で登録すると招待が表示されます。\n{url}"
+    "inviteShareMessage": "{org}に招待しました。\n{email} で登録すると招待が表示されます。\n{url}",
+    "invitePlaceholder": "@IDまたはメール"
   },
   "landing": {
     "login": "ログイン",
@@ -382,5 +389,13 @@
     "noNotes": "メモはありません",
     "unknown": "不明",
     "limitNote": "最新の{count}件まで表示しています。キーワードを足してみてください。"
+  },
+  "handleSheet": {
+    "titleNew": "IDを決めてください",
+    "titleChange": "IDを変更",
+    "body": "オーナーはこのIDでチームに招待します。英小文字・数字・_・. で3〜20文字です。",
+    "save": "保存",
+    "later": "あとで",
+    "saved": "IDを決めました。"
   }
 }

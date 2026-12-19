@@ -383,8 +383,10 @@ export default function TeamClient() {
                 }}
                 className="mt-3 flex gap-2"
               >
+                {/* @아이디 또는 이메일 — 칸 하나가 둘 다 받는다(가운데 @가 있으면 이메일).
+                    type="email"이면 브라우저가 @아이디를 형식 오류로 막는다 */}
                 <Input
-                  type="email"
+                  type="text"
                   inputMode="email"
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -392,7 +394,7 @@ export default function TeamClient() {
                   enterKeyHint="send"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="teammate@company.com"
+                  placeholder={t('invitePlaceholder')}
                   required
                 />
                 <Button type="submit" disabled={invite.isPending}>

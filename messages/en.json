@@ -48,7 +48,10 @@
     "deleteEffectOwnedOrg": "Orgs you own are handed to the longest-standing admin among the remaining members.",
     "deleteEffectSoloOrg": "Orgs where you are the only member are deleted, along with their to-dos.",
     "deleteEffectRecords": "To-dos and notes you left with your team stay, without your name — your team's records shouldn't change because you left.",
-    "deleteIrreversible": "This cannot be undone."
+    "deleteIrreversible": "This cannot be undone.",
+    "handleLabel": "ID",
+    "handleEmpty": "Not set — set one so you can be invited by ID",
+    "handleHint": "Org owners invite you with this ID. 3–20 characters: lowercase letters, numbers, _ or ."
   },
   "appshell": {
     "boardBack": "Back to board",
@@ -82,7 +85,10 @@
       "passwordLabel": "Password",
       "passwordPlaceholder": "6+ characters",
       "forgotPassword": "Forgot your password?",
-      "consent": "By signing up, you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>."
+      "consent": "By signing up, you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
+      "handleLabel": "ID",
+      "handlePlaceholder": "Teammates invite you with this",
+      "handleHint": "3–20 characters: lowercase letters, numbers, _ or ."
     },
     "resetRequest": {
       "title": "Reset your password",
@@ -202,12 +208,13 @@
     "deleteOrgEffectAll": "Every to-do and note in this org is gone. Unlike deleting a to-do, this cannot be restored.",
     "deleteOrgEffectMembers": "{count, plural, one {The # member loses} other {All # members lose}} access. Bringing them back means creating a new org and inviting them again.",
     "deleteOrgIrreversible": "This cannot be undone.",
-    "inviteNoEmailNotice": "No invite email is sent. Let people who haven't signed up know yourself.",
+    "inviteNoEmailNotice": "Invite by @ID and it shows up for them right away. No invite email is sent, so let people who haven’t signed up know yourself.",
     "inviteUnregisteredHint": "Has not signed up yet",
     "inviteShare": "Send it yourself",
     "seatsFullOwner": "Orgs can have up to {limit} people.",
     "seatsFull": "Orgs can have up to {limit} people.",
-    "inviteShareMessage": "You are invited to {org}.\nSign up with {email} and the invitation will be waiting.\n{url}"
+    "inviteShareMessage": "You are invited to {org}.\nSign up with {email} and the invitation will be waiting.\n{url}",
+    "invitePlaceholder": "@ID or email"
   },
   "landing": {
     "login": "Sign in",
@@ -382,5 +389,13 @@
     "noNotes": "No notes",
     "unknown": "Unknown",
     "limitNote": "Showing the latest {count}. Try a more specific search."
+  },
+  "handleSheet": {
+    "titleNew": "Choose your ID",
+    "titleChange": "Change your ID",
+    "body": "Org owners invite you with this ID. 3–20 characters: lowercase letters, numbers, _ or .",
+    "save": "Save",
+    "later": "Later",
+    "saved": "Your ID is set."
   }
 }
