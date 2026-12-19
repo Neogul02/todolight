@@ -68,6 +68,7 @@ todolight는 팀이 서로의 할 일을 한 화면에서 보는 투두 보드�
 
 **이번 버전의 새로운 기능**
 ```
+· @아이디로 팀원 초대 — 이메일 없이 아이디만 알면 돼요
 · 할 일 검색 — 끝낸 일까지 제목·메모에서 찾아요
 · 자주 하는 일 추천 — 추가 칸에서 바로 골라 넣어요
 · 팀원이 대신 끝낸 내 할 일은 확인할 때까지 맨 위에 보여요
@@ -108,6 +109,7 @@ todo,tasks,team,shared,checklist,collaboration,planner,search,notes,widget,famil
 
 **What's New in This Version**
 ```
+· Invite teammates by @ID, no email needed
 · Search your to-dos, finished ones included, by title or note
 · Suggestions for tasks you do often, right in the add field
 · Tasks a teammate finished for you stay on top until you check them
@@ -148,6 +150,7 @@ ToDo,タスク,チーム,共有,チェックリスト,共同作業,検索,ウィ
 
 **このバージョンの新機能**
 ```
+・@IDでメンバーを招待 — メールアドレスは不要です
 ・タスク検索 — 完了したタスクもタイトル・メモから探せます
 ・よくやるタスクのおすすめ — 追加欄からすぐに選べます
 ・メンバーが代わりに完了した自分のタスクは、確認するまで一番上に表示されます
@@ -188,6 +191,7 @@ todolight 是一个待办看板，让团队在一个页面上看到每个人的�
 
 **此版本的新内容**
 ```
+· 用 @ID 邀请成员 — 无需邮箱
 · 待办搜索 — 已完成的也能按标题和备注找到
 · 常做待办推荐 — 在添加栏里直接选取
 · 成员代你完成的待办会置顶，直到你确认
