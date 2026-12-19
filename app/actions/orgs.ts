@@ -9,6 +9,7 @@ import { notify, orgMemberIds } from '@/lib/push';
 import { requireAuth, wrap } from './_base';
 import { assertMembers, requireManager, requireMembership } from '@/lib/guards';
 import { isOwnStorageUrl } from '@/lib/storage-url';
+import { inviteLabel, looksLikeEmail, normalizeHandle } from '@/lib/handle';
 import { type ActionT, getActionT } from '@/lib/server-i18n';
 import type { ApiResponse } from '@/types/api';
 import type { MemberRole, MemberSummary, OrgInvite, Organization } from '@/types/db';
@@ -183,35 +184,58 @@ export type OrgInviteView = OrgInvite & { registered: boolean };
 
 export async function inviteMember(
   orgId: string,
-  email: string
+  /** 이메일 또는 `@아이디`(앞의 @는 없어도 된다) */
+  target: string
 ): Promise<ApiResponse<OrgInviteView>> {
   return wrap(async () => {
     const user = await requireAuth();
     await requireManager(orgId, user.id);
     const t = await getActionT();
-    const target = emailSchema(t).parse(email);
+    const admin = getSupabaseAdmin();
 
-    if (target === user.email?.toLowerCase()) throw new Error(t('cannotInviteSelf'));
+    /*
+      받는 사람을 정한다. 이메일이면 그 주소로 가입한 계정이 있는지 보고(있으면 invitee_id도 채운다),
+      아이디면 그 아이디의 계정이 **반드시** 있어야 한다 — 아이디는 가입한 사람만 갖는다.
+      아이디는 정확히 일치할 때만 찾는다(부분 검색 없음 — 사람 목록을 훑는 길이 되지 않게).
+    */
+    let email: string | null = null;
+    let invitee: { id: string; handle: string | null } | null = null;
+    if (looksLikeEmail(target)) {
+      email = emailSchema(t).parse(target);
+      if (email === user.email?.toLowerCase()) throw new Error(t('cannotInviteSelf'));
+      const { data } = await admin
+        .from('profiles')
+        .select('id, handle')
+        .eq('email', email)
+        .is('deleted_at', null)
+        .maybeSingle();
+      invitee = data;
+    } else {
+      const handle = normalizeHandle(target);
+      if (!handle) throw new Error(t('handleInvalid'));
+      const { data } = await admin
+        .from('profiles')
+        .select('id, handle')
+        .eq('handle', handle)
+        .is('deleted_at', null)
+        .maybeSingle();
+      if (!data) throw new Error(t('handleNotFound'));
+      invitee = data;
+    }
+    if (invitee?.id === user.id) throw new Error(t('cannotInviteSelf'));
 
-    // 이미 멤버인 이메일인지 확인
-    const { data: existingProfile } = await getSupabaseAdmin()
-      .from('profiles')
-      .select('id')
-      .eq('email', target)
-      .maybeSingle();
-
-    if (existingProfile) {
-      const { data: already } = await getSupabaseAdmin()
+    if (invitee) {
+      const { data: already } = await admin
         .from('org_members')
         .select('id')
         .eq('org_id', orgId)
-        .eq('user_id', existingProfile.id)
+        .eq('user_id', invitee.id)
         .maybeSingle();
       if (already) throw new Error(t('alreadyMember'));
     }
 
     // 무료 조직은 FREE_ORG_SEATS명까지 — 방장이 Pro면 제한이 없다
-    const { data: org } = await getSupabaseAdmin()
+    const { data: org } = await admin
       .from('organizations')
       .select('owner_id')
       .eq('id', orgId)
@@ -226,23 +250,35 @@ export async function inviteMember(
       );
     }
 
-    const { data, error } = await getSupabaseAdmin()
+    const { data, error } = await admin
       .from('org_invites')
-      .insert({ org_id: orgId, email: target, invited_by: user.id, status: 'pending' })
-      .select('id, org_id, email, invited_by, status, created_at, responded_at')
+      .insert({
+        org_id: orgId,
+        email,
+        invitee_id: invitee?.id ?? null,
+        invited_by: user.id,
+        status: 'pending',
+      })
+      .select('id, org_id, email, invitee_id, invited_by, status, created_at, responded_at')
       .single();
     if (error) {
+      // 같은 이메일 또는 같은 사람에게 대기 중인 초대가 이미 있다(부분 유니크 인덱스 둘)
       if (error.code === '23505') throw new Error(t('inviteAlreadySent'));
       throw new Error(error.message);
     }
 
     // 이미 가입한 사람이면 앱으로 바로 알린다(아직 안 했으면 받을 기기가 없다)
-    if (existingProfile) {
-      after(() => notify({ kind: 'invited', to: [existingProfile.id], actorId: user.id, orgId }));
+    if (invitee) {
+      const to = invitee.id;
+      after(() => notify({ kind: 'invited', to: [to], actorId: user.id, orgId }));
     }
 
     // 위에서 이미 읽은 값이다 — 이 사실 하나가 "따로 알려 줘야 하나"를 가른다
-    return { ...(data as OrgInvite), registered: !!existingProfile };
+    return {
+      ...(data as OrgInvite),
+      email: inviteLabel(data.email, invitee?.handle),
+      registered: !!invitee,
+    };
   });
 }
 
@@ -254,13 +290,13 @@ export async function fetchOrgInvites(orgId: string): Promise<ApiResponse<OrgInv
 
     const { data, error } = await getSupabaseAdmin()
       .from('org_invites')
-      .select('id, org_id, email, invited_by, status, created_at, responded_at')
+      .select('id, org_id, email, invitee_id, invited_by, status, created_at, responded_at')
       .eq('org_id', orgId)
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
     if (error) throw new Error(error.message);
 
-    const invites = (data ?? []) as OrgInvite[];
+    const invites = (data ?? []) as (Omit<OrgInvite, 'email'> & { email: string | null })[];
     if (invites.length === 0) return [];
 
     /*
@@ -270,52 +306,83 @@ export async function fetchOrgInvites(orgId: string): Promise<ApiResponse<OrgInv
       주소이고 이 조회는 그 주소들에만 답하므로, 임의의 이메일을 넣어 가입 여부를 캐내는
       용도로는 쓸 수 없다.
       탈퇴한 사람의 프로필은 email이 null이라 여기 걸리지 않는다 — 계정이 없는 게 맞다.
-    */
-    const { data: profiles } = await getSupabaseAdmin()
-      .from('profiles')
-      .select('email')
-      .in(
-        'email',
-        invites.map(i => i.email)
-      );
 
-    const registered = new Set((profiles ?? []).map(p => (p.email ?? '').toLowerCase()));
-    return invites.map(i => ({ ...i, registered: registered.has(i.email.toLowerCase()) }));
+      아이디 초대는 받는 사람이 정해져 있으니 늘 가입한 사람이다 — 화면에 적을 아이디만 읽는다.
+    */
+    const emails = invites.map(i => i.email).filter((e): e is string => !!e);
+    const inviteeIds = invites.map(i => i.invitee_id).filter((v): v is string => !!v);
+    const [{ data: byEmail }, { data: byId }] = await Promise.all([
+      emails.length
+        ? getSupabaseAdmin().from('profiles').select('email').in('email', emails)
+        : Promise.resolve({ data: [] as { email: string | null }[] }),
+      inviteeIds.length
+        ? getSupabaseAdmin().from('profiles').select('id, handle').in('id', inviteeIds)
+        : Promise.resolve({ data: [] as { id: string; handle: string | null }[] }),
+    ]);
+
+    const registered = new Set((byEmail ?? []).map(p => (p.email ?? '').toLowerCase()));
+    const handles = new Map((byId ?? []).map(p => [p.id, p.handle]));
+    return invites.map(i => ({
+      ...i,
+      email: inviteLabel(i.email, i.invitee_id ? handles.get(i.invitee_id) : null),
+      registered: !!i.invitee_id || (!!i.email && registered.has(i.email.toLowerCase())),
+    }));
   });
 }
 
-/** 나에게 온 초대 목록 (수락 대기) */
+const MY_INVITE_COLUMNS =
+  'id, org_id, email, invitee_id, invited_by, status, created_at, responded_at, organizations!inner (name), profiles!org_invites_invited_by_fkey (display_name)';
+
+type MyInviteRow = Omit<OrgInvite, 'email'> & {
+  email: string | null;
+  organizations: { name: string };
+  profiles: { display_name: string } | null;
+};
+
+/** 나에게 온 초대 목록 (수락 대기) — 내 이메일로 온 것과 내 아이디로 온 것 */
 export async function fetchMyInvites(): Promise<ApiResponse<OrgInvite[]>> {
   return wrap(async () => {
     const user = await requireAuth();
-    if (!user.email) return [];
+    const admin = getSupabaseAdmin();
 
-    const { data, error } = await getSupabaseAdmin()
-      .from('org_invites')
-      .select(
-        'id, org_id, email, invited_by, status, created_at, responded_at, organizations!inner (name), profiles!org_invites_invited_by_fkey (display_name)'
-      )
-      .eq('email', user.email.toLowerCase())
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false });
-    if (error) throw new Error(error.message);
+    // `.or()`로 합치지 않는다 — 이메일이 PostgREST 필터 문법(쉼표·괄호)과 섞이면 쿼리가 깨진다
+    const [byId, byEmail, me] = await Promise.all([
+      admin
+        .from('org_invites')
+        .select(MY_INVITE_COLUMNS)
+        .eq('invitee_id', user.id)
+        .eq('status', 'pending'),
+      user.email
+        ? admin
+            .from('org_invites')
+            .select(MY_INVITE_COLUMNS)
+            .eq('email', user.email.toLowerCase())
+            .eq('status', 'pending')
+        : Promise.resolve({ data: [], error: null }),
+      admin.from('profiles').select('handle').eq('id', user.id).maybeSingle(),
+    ]);
+    if (byId.error) throw new Error(byId.error.message);
+    if (byEmail.error) throw new Error(byEmail.error.message);
 
-    return (
-      (data ?? []) as unknown as (OrgInvite & {
-        organizations: { name: string };
-        profiles: { display_name: string } | null;
-      })[]
-    ).map(r => ({
-      id: r.id,
-      org_id: r.org_id,
-      email: r.email,
-      invited_by: r.invited_by,
-      status: r.status,
-      created_at: r.created_at,
-      responded_at: r.responded_at,
-      org_name: r.organizations?.name,
-      inviter_name: r.profiles?.display_name,
-    }));
+    const rows = new Map<string, MyInviteRow>();
+    for (const r of [...(byId.data ?? []), ...(byEmail.data ?? [])] as unknown as MyInviteRow[]) {
+      rows.set(r.id, r);
+    }
+
+    return [...rows.values()]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map(r => ({
+        id: r.id,
+        org_id: r.org_id,
+        email: inviteLabel(r.email, me.data?.handle),
+        invitee_id: r.invitee_id,
+        invited_by: r.invited_by,
+        status: r.status,
+        created_at: r.created_at,
+        responded_at: r.responded_at,
+        org_name: r.organizations?.name,
+        inviter_name: r.profiles?.display_name,
+      }));
   });
 }
 
@@ -327,18 +394,20 @@ export async function respondToInvite(
   return wrap(async () => {
     const user = await requireAuth();
     const t = await getActionT();
-    if (!user.email) throw new Error(t('noEmailForInvite'));
 
     const { data: invite, error } = await getSupabaseAdmin()
       .from('org_invites')
-      .select('id, org_id, email, status')
+      .select('id, org_id, email, invitee_id, status')
       .eq('id', inviteId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!invite) throw new Error(t('inviteNotFound'));
     if (invite.status !== 'pending') throw new Error(t('inviteAlreadyHandled'));
-    if (invite.email.toLowerCase() !== user.email.toLowerCase())
-      throw new Error(t('inviteNotYours'));
+    // 나를 가리킨 초대(아이디 초대 · 가입자에게 간 이메일 초대)이거나, 내 이메일로 온 초대
+    const mine =
+      invite.invitee_id === user.id ||
+      (!!invite.email && !!user.email && invite.email.toLowerCase() === user.email.toLowerCase());
+    if (!mine) throw new Error(t('inviteNotYours'));
 
     if (!accept) {
       await getSupabaseAdmin()

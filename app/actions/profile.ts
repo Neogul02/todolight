@@ -7,6 +7,7 @@ import { requireAuth, wrap } from './_base';
 import { isValidTheme } from '@/lib/themes';
 import { isValidLocale } from '@/lib/locales';
 import { isOwnStorageUrl } from '@/lib/storage-url';
+import { normalizeHandle } from '@/lib/handle';
 import { type ActionT, getActionT } from '@/lib/server-i18n';
 import type { ApiResponse } from '@/types/api';
 import type { Profile } from '@/types/db';
@@ -14,7 +15,7 @@ import type { Profile } from '@/types/db';
 const nameSchema = (t: ActionT) => z.string().trim().min(1, t('nameRequired')).max(30);
 
 const PROFILE_COLUMNS =
-  'id, email, display_name, avatar_color, avatar_url, theme, locale, show_done, show_ledger, show_calendar, notify_my_todos, notify_org, notify_team_todos, member_order, created_at';
+  'id, email, handle, display_name, avatar_color, avatar_url, theme, locale, show_done, show_ledger, show_calendar, notify_my_todos, notify_org, notify_team_todos, member_order, created_at';
 
 export async function fetchMyProfile(): Promise<ApiResponse<Profile>> {
   return wrap(async () => {
@@ -33,6 +34,8 @@ export async function fetchMyProfile(): Promise<ApiResponse<Profile>> {
 
 export async function updateMyProfile(patch: {
   displayName?: string;
+  /** @아이디. 비울 수는 없다 — 아이디로 받은 초대가 갈 곳을 잃는다 */
+  handle?: string;
   avatarUrl?: string | null;
   theme?: string;
   locale?: string;
@@ -49,6 +52,11 @@ export async function updateMyProfile(patch: {
 
     const update: Record<string, unknown> = {};
     if (patch.displayName !== undefined) update.display_name = nameSchema(t).parse(patch.displayName);
+    if (patch.handle !== undefined) {
+      const h = normalizeHandle(patch.handle);
+      if (!h) throw new Error(t('handleInvalid'));
+      update.handle = h;
+    }
     if (patch.avatarUrl !== undefined) {
       if (patch.avatarUrl && !isOwnStorageUrl(patch.avatarUrl, 'avatars', `${user.id}/`)) {
         throw new Error(t('invalidAvatarUrl'));
@@ -77,7 +85,11 @@ export async function updateMyProfile(patch: {
       .eq('id', user.id)
       .select(PROFILE_COLUMNS)
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      // profiles_handle_uniq — 누가 이미 쓰는 아이디
+      if (error.code === '23505') throw new Error(t('handleTaken'));
+      throw new Error(error.message);
+    }
 
     revalidatePath('/board');
     return data as Profile;
@@ -183,6 +195,8 @@ export async function deleteMyAccount(): Promise<ApiResponse<null>> {
     if (user.email) {
       await admin.from('org_invites').delete().ilike('email', user.email);
     }
+    // 아이디로 받은 초대도 — 묘비 프로필은 남으므로 cascade가 걷어 가지 않는다
+    await admin.from('org_invites').delete().eq('invitee_id', user.id);
 
     // 4. 프로필은 묘비로 — 사진 파일도 실제로 지운다(DB에서 URL만 지우면 파일은 남는다)
     await admin.storage.from('avatars').remove([`${user.id}/avatar.webp`]);
@@ -192,6 +206,8 @@ export async function deleteMyAccount(): Promise<ApiResponse<null>> {
       .update({
         display_name: t('deletedUserName'),
         email: null,
+        // 아이디는 풀어 준다 — 다른 사람이 쓸 수 있게, 그리고 탈퇴한 사람에게 초대가 가지 않게
+        handle: null,
         avatar_url: null,
         deleted_at: new Date().toISOString(),
       })

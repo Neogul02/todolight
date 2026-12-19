@@ -5,6 +5,8 @@ export type InviteStatus = 'pending' | 'accepted' | 'declined' | 'revoked';
 export interface Profile {
   id: string;
   email: string | null;
+  /** 겹치지 않는 @아이디(앞의 @ 없이 소문자). 정하지 않았으면 null — 이 값으로 초대를 받는다 */
+  handle: string | null;
   display_name: string;
   avatar_color: string | null;
   /** 업로드한 프로필 사진. 없으면 색 아바타로 떨어진다 */
@@ -60,7 +62,13 @@ export interface MemberSummary {
 export interface OrgInvite {
   id: string;
   org_id: string;
+  /**
+   * 화면에 적을 받는 사람 — 이메일 초대면 이메일, 아이디 초대면 `@아이디`(`inviteLabel`).
+   * DB 칸은 비어 있을 수 있지만 옛 iOS가 문자열로 읽으므로 응답에서는 늘 채운다.
+   */
   email: string;
+  /** 받는 사람 계정. 아이디 초대이거나, 이메일 초대인데 그 주소로 가입한 사람이 있으면 채워진다 */
+  invitee_id?: string | null;
   invited_by: string;
   status: InviteStatus;
   created_at: string;
