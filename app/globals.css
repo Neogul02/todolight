@@ -680,15 +680,24 @@ select:focus-visible {
    기본은 356px 고정 폭이라 "저장했어요" 한 줄에도 화면을 가로지른다.
    내용만큼만 차지하게 두고 가운데에 띄운다.
    ────────────────────────────────────────────────────────────── */
-[data-sonner-toaster] {
-  --width: auto;
-  max-width: calc(100vw - 2rem);
+[data-sonner-toaster][data-x-position][data-y-position] {
+  /* sonner는 가운데를 "left: 50% + translateX(-50%)"(PC) 또는 "left/right = mobile-offset +
+     width: 100%"(600px 이하)로 잡는다. 둘 다 토스트 폭이 고정이라는 전제라, 내용만큼 줄이면
+     PC에선 기준점이 어긋나고 폰에선 오른쪽으로 화면 밖까지 밀려났다.
+     양옆을 화면 끝에서 1rem씩 띄운 띠로 고정하고, 그 안에서 토스트가 스스로 가운데를 잡는다.
+     (sonner 스타일이 런타임에 뒤에 붙으므로 선택자를 더 구체적으로 둔다) */
+  left: 1rem;
+  right: 1rem;
+  width: auto;
+  transform: none;
 }
 
-[data-sonner-toast] {
-  width: auto !important;
-  max-width: calc(100vw - 2rem);
-  /* 폭이 내용마다 달라지므로 스스로 가운데를 잡아야 한다 */
+[data-sonner-toaster] [data-sonner-toast][data-x-position] {
+  /* absolute라 left·right를 둘 다 0으로 잡아야 margin auto가 가운데로 동작한다 */
+  left: 0;
+  right: 0;
+  width: fit-content !important;
+  max-width: 100%;
   margin-inline: auto;
 }
 
