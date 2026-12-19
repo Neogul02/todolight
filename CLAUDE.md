@@ -303,7 +303,7 @@ auth.users → profiles → organizations(owner_id) → 그 조직의 todos·eve
 `security definer` 함수로 정책을 쓴다 — `org_members` 정책 안에서 `org_members`를 다시
 조회하면 무한 재귀가 나기 때문이다.
 
-**클라이언트 키로는 테이블에 쓰지 못한다**(`20261219000000_lock_direct_writes.sql`). 쓰기는 전부
+**클라이언트 키로는 테이블에 쓰지 못한다**(`20261219001233_lock_direct_writes.sql`). 쓰기는 전부
 서버 액션(service_role)이 하고, 클라이언트 키가 하는 건 로그인 · Storage 업로드 · 실시간(SELECT)뿐이다.
 쓰기 권한이 열려 있던 동안에는 PostgREST로 서버 액션의 검사를 통째로 건너뛸 수 있었다 — 초대 행의
 `org_id`를 바꿔 아무 조직에나 들어가는 것까지. 아래 쓰기 정책은 남아 있지만 권한이 없어 닿지 않는다.
