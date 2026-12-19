@@ -145,11 +145,17 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
 | `orgs/removeMember` | `{ orgId, userId }` | `null` |
 | `orgs/transferOwnership` | `{ orgId, newOwnerId }` | `null` |
 | `orgs/delete` | `{ orgId }` | `null` |
-| `orgs/invite` | `{ orgId, email }` | `OrgInvite & { registered: boolean }` |
+| `orgs/invite` | `{ orgId, target }` — 이메일 또는 `@아이디`(옛 앱은 `email` 키, 둘 다 받는다) | `OrgInvite & { registered: boolean }` |
 | `orgs/invites` | `{ orgId }` | `(OrgInvite & { registered })[]` |
 | `orgs/myInvites` | `{}` | `OrgInvite[]` |
 | `orgs/respondToInvite` | `{ inviteId, accept: boolean }` | `{ orgId: string\|null }` |
 | `orgs/revokeInvite` | `{ inviteId }` | `null` |
+
+- `OrgInvite.email`은 **화면에 적을 받는 사람**이다 — 아이디 초대면 `@아이디`가 실린다(DB 칸은 비어 있다).
+  옛 앱이 이 칸을 문자열로 읽어서, 비우면 초대 목록 디코딩이 통째로 실패한다. `inviteeId`는 받는 사람 계정(없을 수 있다).
+- `Profile.handle` — 겹치지 않는 @아이디(앞의 @ 없이 소문자, 3~20자 `[a-z0-9_.]`, 첫 글자 영문·숫자). 정하지 않았으면 `null`.
+  가입할 때 `signUp`의 `data.handle`로 보내면 트리거가 넣는다 — 형식이 틀리거나 이미 쓰이면 조용히 비워 두므로,
+  앱은 로그인 뒤 `handle == null`이면 「아이디 정하기」를 띄운다. 이미 쓰이면 `profile/update`가 `handleTaken`.
 
 - **`registered`는 "이 이메일로 가입한 계정이 있는가"다.** 이 앱은 초대 메일을 보내지
   않으므로, `false`면 앱이 사용자에게 "직접 알려 주세요"를 띄우고 공유 시트를 열어 줘야 한다.
@@ -194,7 +200,7 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
 | 경로 | 본문 | `data` |
 |---|---|---|
 | `profile/me` | `{}` | `Profile` |
-| `profile/update` | `{ displayName?, avatarUrl?, theme?, locale?, showDone?, showLedger?, showCalendar?, notifyMyTodos?, notifyOrg?, notifyTeamTodos? }` | `Profile` |
+| `profile/update` | `{ displayName?, handle?, avatarUrl?, theme?, locale?, showDone?, showLedger?, showCalendar?, notifyMyTodos?, notifyOrg?, notifyTeamTodos? }` | `Profile` |
 | `devices/register` | `{ token }` (APNs 16진수) | `null` |
 | `devices/unregister` | `{ token }` | `null` |
 | `account/delete` | `{}` | `null` |

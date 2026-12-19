@@ -48,7 +48,10 @@
     "deleteEffectOwnedOrg": "방장으로 있는 조직은 남은 멤버 중 먼저 들어온 관리자에게 방장을 넘겨요.",
     "deleteEffectSoloOrg": "나 혼자인 조직은 그 조직의 할 일과 함께 지워요.",
     "deleteEffectRecords": "팀에 남긴 할 일과 메모는 이름 없이 남아요 — 팀의 기록이 나 때문에 바뀌면 안 되니까요.",
-    "deleteIrreversible": "이 동작은 되돌릴 수 없어요."
+    "deleteIrreversible": "이 동작은 되돌릴 수 없어요.",
+    "handleLabel": "아이디",
+    "handleEmpty": "아직 없어요 — 정하면 아이디로 초대받을 수 있어요",
+    "handleHint": "방장이 이 아이디로 조직에 초대해요. 영문 소문자·숫자·_·. 로 3~20자예요."
   },
   "appshell": {
     "boardBack": "보드로",
@@ -82,7 +85,10 @@
       "passwordLabel": "비밀번호",
       "passwordPlaceholder": "6자 이상",
       "forgotPassword": "비밀번호를 잊으셨나요?",
-      "consent": "가입하면 <terms>이용약관</terms>과 <privacy>개인정보 처리방침</privacy>에 동의하게 돼요."
+      "consent": "가입하면 <terms>이용약관</terms>과 <privacy>개인정보 처리방침</privacy>에 동의하게 돼요.",
+      "handleLabel": "아이디",
+      "handlePlaceholder": "초대받을 때 쓰는 아이디",
+      "handleHint": "영문 소문자·숫자·_·. 로 3~20자예요."
     },
     "resetRequest": {
       "title": "비밀번호 재설정",
@@ -202,12 +208,13 @@
     "deleteOrgEffectAll": "이 조직의 할 일과 메모가 전부 사라져요. 할 일 지우기와 달리 되살릴 수 없어요.",
     "deleteOrgEffectMembers": "멤버 {count}명이 이 조직에서 나가게 돼요. 다시 모으려면 조직을 새로 만들어 초대해야 해요.",
     "deleteOrgIrreversible": "이 동작은 되돌릴 수 없어요.",
-    "inviteNoEmailNotice": "초대 메일은 가지 않아요. 아직 가입 안 한 사람에게는 직접 알려 주세요.",
+    "inviteNoEmailNotice": "@아이디로 초대하면 상대 화면에 바로 떠요. 초대 메일은 가지 않으니, 아직 가입 안 한 사람에게는 직접 알려 주세요.",
     "inviteUnregisteredHint": "아직 가입하지 않았어요",
     "inviteShare": "알려 주기",
     "seatsFullOwner": "조직은 {limit}명까지예요.",
     "seatsFull": "조직은 {limit}명까지예요.",
-    "inviteShareMessage": "{org}에 초대했어요.\n{email} 주소로 가입하면 초대장이 떠요.\n{url}"
+    "inviteShareMessage": "{org}에 초대했어요.\n{email} 주소로 가입하면 초대장이 떠요.\n{url}",
+    "invitePlaceholder": "@아이디 또는 이메일"
   },
   "landing": {
     "login": "로그인",
@@ -379,5 +386,13 @@
     "noNotes": "메모가 없어요",
     "unknown": "알 수 없음",
     "limitNote": "최근 {count}개까지만 보여요. 검색어를 더 적어 보세요."
+  },
+  "handleSheet": {
+    "titleNew": "아이디를 정해 주세요",
+    "titleChange": "아이디 바꾸기",
+    "body": "방장이 이 아이디로 조직에 초대해요. 영문 소문자·숫자·_·. 로 3~20자예요.",
+    "save": "저장",
+    "later": "나중에",
+    "saved": "아이디를 정했어요."
   }
 }

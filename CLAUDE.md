@@ -126,7 +126,7 @@ export async function fetchXxx(): Promise<ApiResponse<T>> {
 ## DB 스키마
 
 ```
-profiles        id, email, display_name, avatar_color, avatar_url,
+profiles        id, email, handle(@아이디, UNIQUE), display_name, avatar_color, avatar_url,
                 theme, locale, show_done, show_ledger, show_calendar,
                 notify_my_todos, notify_org, notify_team_todos, member_order, deleted_at, created_at
 push_devices    token(PK), user_id, platform, updated_at
@@ -137,9 +137,10 @@ pro_subscriptions user_id(PK), source('apple'|'web'|'grant'), product_id, origin
                 — **id는 더 이상 auth.users를 참조하지 않는다.** 아래 「계정 삭제」 참고
 organizations   id, name, owner_id, image_url, created_at
 org_members     id, org_id, user_id, role('owner'|'admin'|'member'), joined_at   UNIQUE(org_id,user_id)
-org_invites     id, org_id, email, invited_by, status('pending'|'accepted'|'declined'|'revoked'),
+org_invites     id, org_id, email(null 가능), invitee_id, invited_by, status('pending'|'accepted'|'declined'|'revoked'),
                 created_at, responded_at
-                — (org_id, lower(email)) WHERE status='pending' 부분 유니크 인덱스
+                — email·invitee_id 중 하나는 있어야 한다(아이디 초대는 email이 없다)
+                — (org_id, lower(email)) · (org_id, invitee_id) WHERE status='pending' 부분 유니크 인덱스
 todos           id, org_id, owner_id, title, status('todo'|'doing'|'done'), due_date,
                 position(double), created_by, given_by, handled_by, owner_seen_at, completed_at, deleted_at,
                 created_at, updated_at
@@ -459,6 +460,13 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
   초대받고 막 가입한 사람에게 "조직 만들기"가 주 버튼이면 초대를 두고 빈 조직을 새로 만든다.
 - **공유 링크에 이메일을 싣지 않는다.** 주소창·브라우저 기록에 남을 이유가 없고, 문구에
   "이 주소로 가입하세요"라고 이미 적혀 있다.
+- **@아이디로도 초대한다**(`profiles.handle`, `lib/handle.ts`). 애플 로그인은 이메일을 릴레이 주소로
+  가려서 이메일 초대가 닿지 않고, 표시 이름은 겹치고 바뀌어 누구에게 보낼지 정할 수 없다.
+  초대 칸 하나가 둘 다 받는다(가운데 `@`가 있으면 이메일). 아이디는 **정확히 일치할 때만** 찾는다 —
+  부분 검색을 두면 사람 목록을 훑는 길이 된다. 초대 권한은 이메일과 같다(방장·관리자).
+  아이디 초대의 응답은 `email` 칸에 `@아이디`를 싣는다 — iOS 1.0·1.1이 그 칸을 문자열로 읽어서,
+  비우면 초대 목록이 통째로 안 뜬다. 가입할 때 아이디를 같이 받고(트리거가 넣되 실패해도 가입은 된다),
+  없으면 로그인 뒤 「아이디 정하기」를 띄운다(웹 `HandleSheet` · iOS `HandleSheet`, 「나중에」로 넘길 수 있다). 탈퇴하면 아이디는 풀린다.
 - 가입 여부를 알려 주는 것이 계정 열거가 되지 않는 이유: 답하는 대상이 **방장이 직접 적어
   넣은 초대장의 주소**뿐이다. 임의의 이메일을 넣어 캐낼 수 있는 경로가 아니다.
   탈퇴한 사람은 `profiles.email`이 null이라 걸리지 않는다 — 계정이 없는 게 맞다.

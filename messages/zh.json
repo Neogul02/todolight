@@ -48,7 +48,10 @@
     "deleteEffectOwnedOrg": "你担任所有者的团队，会把所有者转交给剩余成员中最早加入的管理员。",
     "deleteEffectSoloOrg": "只有你一个人的团队，会连同其中的待办一起删除。",
     "deleteEffectRecords": "你在团队中留下的待办和备注会以匿名方式保留 — 团队的记录不应因为你离开而改变。",
-    "deleteIrreversible": "此操作无法撤销。"
+    "deleteIrreversible": "此操作无法撤销。",
+    "handleLabel": "ID",
+    "handleEmpty": "尚未设置 — 设置后即可通过 ID 被邀请",
+    "handleHint": "所有者会用这个 ID 邀请你加入团队。3–20 个字符，可用小写字母、数字、_ 和 .。"
   },
   "appshell": {
     "boardBack": "返回看板",
@@ -82,7 +85,10 @@
       "passwordLabel": "密码",
       "passwordPlaceholder": "至少 6 位",
       "forgotPassword": "忘记密码？",
-      "consent": "注册即表示你同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。"
+      "consent": "注册即表示你同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。",
+      "handleLabel": "ID",
+      "handlePlaceholder": "被邀请时使用的 ID",
+      "handleHint": "3–20 个字符，可用小写字母、数字、_ 和 .。"
     },
     "resetRequest": {
       "title": "重置密码",
@@ -202,12 +208,13 @@
     "deleteOrgEffectAll": "此团队的待办和备注将全部删除。与删除待办不同，无法恢复。",
     "deleteOrgEffectMembers": "{count} 名成员将离开此团队。如需重新聚集，需要新建团队并重新邀请。",
     "deleteOrgIrreversible": "此操作无法撤销。",
-    "inviteNoEmailNotice": "不会发送邀请邮件。对尚未注册的人，请直接告诉对方。",
+    "inviteNoEmailNotice": "用 @ID 邀请会立即显示在对方的界面上。不会发送邀请邮件，对尚未注册的人请直接告诉对方。",
     "inviteUnregisteredHint": "尚未注册",
     "inviteShare": "告诉对方",
     "seatsFullOwner": "团队最多 {limit} 人。",
     "seatsFull": "团队最多 {limit} 人。",
-    "inviteShareMessage": "我邀请你加入 {org}。\n用 {email} 注册后就能看到邀请。\n{url}"
+    "inviteShareMessage": "我邀请你加入 {org}。\n用 {email} 注册后就能看到邀请。\n{url}",
+    "invitePlaceholder": "@ID 或邮箱"
   },
   "landing": {
     "login": "登录",
@@ -379,5 +386,13 @@
     "noNotes": "没有备注",
     "unknown": "未知",
     "limitNote": "仅显示最近 {count} 条，请输入更具体的关键词。"
+  },
+  "handleSheet": {
+    "titleNew": "请设置你的 ID",
+    "titleChange": "修改 ID",
+    "body": "所有者会用这个 ID 邀请你加入团队。3–20 个字符，可用小写字母、数字、_ 和 .。",
+    "save": "保存",
+    "later": "稍后",
+    "saved": "ID 已设置。"
   }
 }
