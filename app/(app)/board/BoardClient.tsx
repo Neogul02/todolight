@@ -36,7 +36,7 @@ const PRESS_SLOP_PX = 6;
  * 보드 패널 — 멤버별 컬럼을 가로 캐러셀(모바일)이나 격자(PC 대시보드)로 그린다.
  *
  * 조직 단위로 하나뿐이어야 하는 것들은 여기 없다:
- * 실시간 구독·접속 표시는 ViewPager가, 대신 처리 시트는 `onHandoff`로 올려 보낸다 —
+ * 실시간 구독·접속 표시는 BoardPane이, 대신 처리 시트는 `onHandoff`로 올려 보낸다 —
  * 달력 패널과 동시에 살아 있기 때문에 각자 열면 같은 채널이 두 번 열리고 시트가 두 벌이 된다.
  */
 export default function BoardClient({

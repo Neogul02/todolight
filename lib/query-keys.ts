@@ -21,7 +21,3 @@ export const boardKeys = {
   search: (orgId: string, query: string, ownerId: string | null) =>
     ['todo-search', orgId, query, ownerId] as const,
 };
-
-export const eventKeys = {
-  all: (orgId: string) => ['org-events', orgId] as const,
-};

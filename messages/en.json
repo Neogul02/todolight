@@ -24,12 +24,10 @@
     },
     "viewTitle": "What to show",
     "showDone": "Show completed to-dos",
-    "showCalendar": "Use the calendar",
-    "showLedger": "Use the ledger",
     "notify": {
       "title": "Notifications",
       "my": "My to-dos",
-      "org": "Org events and new members",
+      "org": "New members and org updates",
       "team": "Teammates' to-dos"
     },
     "legalTitle": "Legal",
@@ -48,17 +46,14 @@
     "deletingAccount": "Deleting…",
     "deleteEffectLogin": "Your sign-in details, name, email, and profile photo are deleted. You will not be able to sign in again.",
     "deleteEffectOwnedOrg": "Orgs you own are handed to the longest-standing admin among the remaining members.",
-    "deleteEffectSoloOrg": "Orgs where you are the only member are deleted, along with their to-dos, events, and ledger.",
-    "deleteEffectRecords": "To-dos, notes, and ledger entries you left with your team stay, without your name — your team's books shouldn't change because you left.",
+    "deleteEffectSoloOrg": "Orgs where you are the only member are deleted, along with their to-dos.",
+    "deleteEffectRecords": "To-dos and notes you left with your team stay, without your name — your team's records shouldn't change because you left.",
     "deleteIrreversible": "This cannot be undone."
   },
   "appshell": {
     "boardBack": "Back to board",
     "menu": "Menu",
     "menuTitle": "Menu",
-    "viewBoard": "Board",
-    "viewCalendar": "Calendar",
-    "viewLedger": "Ledger",
     "pendingInvitesAria": "{count, plural, one {# pending invite} other {# pending invites}}",
     "receivedInvites": "Invites ({count})",
     "unnamedOrg": "Unnamed org",
@@ -177,56 +172,6 @@
     "invitedTitle": "You've been invited",
     "openInvites": "See invites ({count})"
   },
-  "ledger": {
-    "loadingAria": "Loading the ledger",
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month",
-    "totalLabel": "Spent",
-    "entryCount": "{count, plural, one {# entry} other {# entries}}",
-    "amountPlaceholder": "Amount",
-    "titlePlaceholder": "What was it for?",
-    "addEntry": "Add",
-    "empty": "Nothing logged yet",
-    "unknownMember": "Unknown",
-    "disabledTitle": "The ledger is turned off"
-  },
-  "calendar": {
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month",
-    "today": "Today",
-    "gridLabel": "{month} calendar",
-    "remainingCount": "{count} left",
-    "eventsList": "Events: {list}",
-    "newEvent": "Add event",
-    "emptyDay": "Nothing on this day",
-    "noDueDate": "No due date · {count}",
-    "selectedSummary": "{date}",
-    "resizePanel": "Resize the list",
-    "loadingAria": "Loading the calendar",
-    "selectedCounts": "{events, plural, one {# event} other {# events}} · {todos, plural, one {# to-do} other {# to-dos}}",
-    "disabledTitle": "The calendar is turned off"
-  },
-  "event": {
-    "editTitle": "Edit event",
-    "newTitle": "New event",
-    "nameLabel": "Name",
-    "namePlaceholder": "e.g. Pop-up prep window",
-    "colorLabel": "Color",
-    "startLabel": "Start",
-    "endLabel": "End",
-    "delete": "Delete",
-    "add": "Add",
-    "colors": {
-      "slate": "Slate",
-      "red": "Red",
-      "orange": "Orange",
-      "amber": "Amber",
-      "green": "Green",
-      "teal": "Teal",
-      "blue": "Blue",
-      "violet": "Violet"
-    }
-  },
   "team": {
     "noOrgTitle": "No org yet",
     "createOrg": "Create an org",
@@ -254,7 +199,7 @@
     "deleteOrg": "Delete org",
     "deleteOrgConfirm": "Delete",
     "deletingOrg": "Deleting…",
-    "deleteOrgEffectAll": "Every to-do, note, event, and ledger entry in this org is gone. Unlike deleting a to-do, this cannot be restored.",
+    "deleteOrgEffectAll": "Every to-do and note in this org is gone. Unlike deleting a to-do, this cannot be restored.",
     "deleteOrgEffectMembers": "{count, plural, one {The # member loses} other {All # members lose}} access. Bringing them back means creating a new org and inviting them again.",
     "deleteOrgIrreversible": "This cannot be undone.",
     "inviteNoEmailNotice": "No invite email is sent. Let people who haven't signed up know yourself.",
@@ -296,10 +241,6 @@
   },
   "toast": {
     "todoDeleted": "To-do deleted.",
-    "eventCreated": "Event added.",
-    "eventUpdated": "Event updated.",
-    "eventDeleted": "Event deleted.",
-    "ledgerEntryDeleted": "Expense deleted.",
     "inviteAccepted": "Joined the org.",
     "inviteDeclined": "Declined the invite.",
     "handledForMember": "Handled it for them.",
@@ -335,8 +276,7 @@
     "cancel": "Cancel",
     "undo": "Undo",
     "saved": "Saved.",
-    "delete": "Delete",
-    "goToSettings": "Go to settings"
+    "delete": "Delete"
   },
   "errors": {
     "unauthorized": "Please sign in.",
