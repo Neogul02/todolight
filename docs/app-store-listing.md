@@ -248,7 +248,7 @@ Settings → scroll to the bottom → Delete account.
 
 ---
 
-## 스크린샷 (6.9" — iPhone 16 Pro Max 시뮬레이터, ⌘S)
+## 스크린샷 (6.9" — iPhone 17 Pro Max 시뮬레이터, 1320x2868)
 
 데모 계정으로 로그인해 찍는다. 기기 언어를 바꿔 언어마다 한 벌씩(최소 한국어·영어).
 상단 캡션을 얹을 거면 아래 문구를 쓴다.
@@ -260,3 +260,4 @@ Settings → scroll to the bottom → Delete account.
 | 3 | 대신 처리 시트(메모 입력) | 대신 끝내고 한 줄 남기기 | Finish it for them, leave a note | 代わりに終わらせてひと言 | 替TA完成，留句备注 |
 | 4 | 검색 시트(결과 몇 줄) | 끝낸 일까지 바로 찾기 | Find any task, even done ones | 完了したタスクもすぐ検索 | 已完成的待办也能搜到 |
 | 5 | 홈 화면 위젯 | 앱을 열지 않고 위젯으로 | Check it from your widget | ウィジェットでさっと確認 | 小组件随时查看 |
+| 6 | 잠금화면 위젯(동그라미 숫자 + 직사각형 목록) | 잠금화면에서도 한눈에 | At a glance on your Lock Screen | ロック画面でもひと目で | 锁屏也能一眼看到 |
