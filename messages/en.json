@@ -236,8 +236,7 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "yesterday": "Yesterday",
-    "changeDue": "Due {date} — tap to change",
-    "overdueDays": "{count, plural, one {# day} other {# days}} overdue"
+    "changeDue": "Due {date} — tap to change"
   },
   "toast": {
     "todoDeleted": "To-do deleted.",

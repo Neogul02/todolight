@@ -236,8 +236,7 @@
     "today": "今天",
     "tomorrow": "明天",
     "yesterday": "昨天",
-    "changeDue": "截止 {date} · 点击修改",
-    "overdueDays": "已逾期 {count} 天"
+    "changeDue": "截止 {date} · 点击修改"
   },
   "toast": {
     "todoDeleted": "已删除待办。",

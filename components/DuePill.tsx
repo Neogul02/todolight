@@ -24,7 +24,8 @@ import type { Locale } from '@/lib/locales';
 
 /** 지난 마감만 색으로 알린다. 오늘·나중은 기본값에 가까워서 색을 주면 경고처럼 읽힌다 */
 const TONE = {
-  overdue: 'border-danger/40 bg-danger-soft text-danger',
+  // 지난 마감도 색으로 다그치지 않는다 — 날짜만 적힌 보통 알약
+  overdue: 'border-hairline-strong bg-surface text-ink-secondary',
   today: 'border-hairline-strong bg-surface text-ink',
   upcoming: 'border-hairline-strong bg-surface text-ink',
   none: 'border-dashed border-hairline-strong bg-transparent text-ink-faint',
@@ -62,7 +63,7 @@ export function DuePill({
 
   const state = dueState(value);
   const label = value
-    ? formatDueDay(value, locale, n => t('overdueDays', { count: n }))
+    ? formatDueDay(value, locale)
     : t('noDue');
 
   return (
