@@ -75,7 +75,7 @@ struct ProSheet: View {
             .padding(20)
         }
         .presentationDetents([.large])
-        .presentationBackground(tk.glassBgStrong)
+        .presentationBackground { tk.glassBgStrong.background(.regularMaterial) }
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(busy)
         .task { await store.loadProducts() }

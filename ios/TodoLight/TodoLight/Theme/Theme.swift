@@ -119,10 +119,9 @@ extension Font {
 enum Motion {
     /// 카드 등장·퇴장·펼침 — 웹 `transition={{ duration: 0.16 }}`
     static let quick = Animation.easeOut(duration: 0.16)
-    /// 탭바 활성 판 — 웹 `{ type: 'spring', stiffness: 420, damping: 34 }`
-    static let tabSpring = Animation.interpolatingSpring(stiffness: 420, damping: 34)
-    /// 보드·달력·가계부 패널 전환 — 웹 `ViewPager`의 `240ms cubic-bezier(0.22, 0.61, 0.36, 1)` 그대로
-    static let paneSlide = Animation.timingCurve(0.22, 0.61, 0.36, 1, duration: 0.24)
+    /// 카드가 자리를 옮길 때(체크해서 완료 구역으로 내려가거나, 맨 위로 넘어올 때) — 살짝 튕기며 멈춘다.
+    /// 웹 framer-motion `layout` 스프링과 같은 손맛. 모션 줄이기에서는 호출부가 nil로 끈다
+    static let cardSpring = Animation.spring(response: 0.32, dampingFraction: 0.86)
 
     /// 모션 줄이기가 켜져 있으면 애니메이션 없이 바로 바꾼다(웹 `useReducedMotion`).
     @MainActor

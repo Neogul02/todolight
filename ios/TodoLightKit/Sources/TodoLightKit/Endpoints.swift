@@ -1,7 +1,7 @@
 import Foundation
 
 /*
-  엔드포인트 43개를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
+  엔드포인트를 타입이 붙은 함수로 감싼다. 경로 문자열을 화면 코드에 흩어 놓으면
   오타가 런타임까지 살아남고, 본문 키 하나가 틀리면 "필수 항목이 없어요"로만 돌아온다.
 
   요청 본문의 키는 **서버 액션의 파라미터 이름**이라 camelCase다(DB 컬럼이 아니다).
@@ -94,6 +94,24 @@ extension APIClient {
         return try await call("todos/give", body: body)
     }
 
+    /// 남이 대신 끝낸 내 할 일을 확인했다고 표시한다(주인만). 확인할 거리가 아니면 그대로 돌려준다.
+    public func acknowledgeTodo(todoId: String) async throws -> Todo {
+        try await call("todos/acknowledge", body: ["todoId": todoId])
+    }
+
+    /// 조직의 할 일 검색 — **끝낸 것까지** 제목과 메모에서 찾는다(최근에 바뀐 순, 50개까지).
+    /// `ownerId`만 주고 `query`를 비우면 그 사람의 최근 할 일이 온다. 둘 다 비우면 빈 배열이다.
+    public func searchTodos(orgId: String, query: String, ownerId: String?) async throws -> [TodoSearchHit] {
+        var body = ["orgId": orgId, "query": query]
+        if let ownerId { body["ownerId"] = ownerId }
+        return try await call("todos/search", body: body)
+    }
+
+    /// 사람 id → 자주 하는 일(많이 한 순, 사람당 8개까지). 조직 단위로 한 번 부른다.
+    public func fetchFrequentTodos(orgId: String) async throws -> [String: [FrequentTodo]] {
+        try await call("todos/frequent", body: ["orgId": orgId])
+    }
+
     public func joinTodo(todoId: String) async throws {
         let _: Empty = try await call("todos/join", body: ["todoId": todoId])
     }
@@ -155,8 +173,9 @@ extension APIClient {
 
     /// 초대 메일은 나가지 않는다. 결과의 `registered`가 false면 **직접 알려 주라고**
     /// 화면이 말해야 한다.
-    public func invite(orgId: String, email: String) async throws -> OrgInvite {
-        try await call("orgs/invite", body: ["orgId": orgId, "email": email])
+    /// - Parameter target: 이메일 또는 `@아이디`(서버가 가른다)
+    public func invite(orgId: String, target: String) async throws -> OrgInvite {
+        try await call("orgs/invite", body: ["orgId": orgId, "target": target])
     }
 
     public func fetchOrgInvites(orgId: String) async throws -> [OrgInvite] {
@@ -176,59 +195,6 @@ extension APIClient {
         let _: Empty = try await call("orgs/revokeInvite", body: ["inviteId": inviteId])
     }
 
-    // MARK: - events
-
-    public func fetchEvents(orgId: String) async throws -> [OrgEvent] {
-        try await call("events/list", body: ["orgId": orgId])
-    }
-
-    /// 시작·끝을 거꾸로 넣어도 막지 않는다 — 서버가 뒤집어서 저장한다.
-    public func createEvent(orgId: String, title: String, color: String,
-                            startDate: String, endDate: String) async throws -> OrgEvent {
-        try await call("events/create", body: CreateEventBody(
-            orgId: orgId, title: title, color: color, startDate: startDate, endDate: endDate
-        ))
-    }
-
-    public func updateEvent(eventId: String, title: String? = nil, color: String? = nil,
-                            startDate: String? = nil, endDate: String? = nil) async throws -> OrgEvent {
-        try await call("events/update", body: UpdateEventBody(
-            eventId: eventId,
-            patch: .init(title: title, color: color, startDate: startDate, endDate: endDate)
-        ))
-    }
-
-    public func deleteEvent(eventId: String) async throws {
-        let _: Empty = try await call("events/delete", body: ["eventId": eventId])
-    }
-
-    public func restoreEvent(eventId: String) async throws {
-        let _: Empty = try await call("events/restore", body: ["eventId": eventId])
-    }
-
-    // MARK: - ledger
-
-    /// - Parameter month: `YYYY-MM`. 범위가 없으면 합계가 영원히 커지기만 해서 의미를 잃는다.
-    public func fetchLedger(orgId: String, month: String) async throws -> [LedgerEntry] {
-        try await call("ledger/list", body: ["orgId": orgId, "month": month])
-    }
-
-    /// - Parameter amount: **원 단위 정수.** 0·음수 불가, 상한 1조.
-    public func createLedgerEntry(orgId: String, amount: Int64, title: String,
-                                  spentOn: String, payerId: String? = nil) async throws -> LedgerEntry {
-        try await call("ledger/create", body: CreateLedgerBody(
-            orgId: orgId, amount: amount, title: title, spentOn: spentOn, payerId: payerId
-        ))
-    }
-
-    public func deleteLedgerEntry(id: String) async throws -> DeletedId {
-        try await call("ledger/delete", body: ["id": id])
-    }
-
-    public func restoreLedgerEntry(id: String) async throws -> LedgerEntry {
-        try await call("ledger/restore", body: ["id": id])
-    }
-
     // MARK: - profile / account
 
     public func fetchMyProfile() async throws -> Profile {
@@ -238,6 +204,7 @@ extension APIClient {
     /// - Parameter avatarUrl: `.clear`면 프로필 사진을 지운다. 값을 넣을 때는 **우리
     ///   Storage의 `avatars/{userId}/` 아래**를 가리켜야 한다(서버가 검증한다).
     public func updateProfile(displayName: String? = nil,
+                              handle: String? = nil,
                               avatarUrl: FieldPatch<String> = .unchanged,
                               theme: String? = nil, locale: String? = nil,
                               showDone: Bool? = nil, showLedger: Bool? = nil,
@@ -245,7 +212,7 @@ extension APIClient {
                               notifyMyTodos: Bool? = nil, notifyOrg: Bool? = nil,
                               notifyTeamTodos: Bool? = nil) async throws -> Profile {
         try await call("profile/update", body: UpdateProfileBody(
-            displayName: displayName, avatarUrl: avatarUrl,
+            displayName: displayName, handle: handle, avatarUrl: avatarUrl,
             theme: theme, locale: locale, showDone: showDone, showLedger: showLedger, showCalendar: showCalendar,
             notifyMyTodos: notifyMyTodos, notifyOrg: notifyOrg, notifyTeamTodos: notifyTeamTodos
         ))
@@ -349,35 +316,9 @@ struct RespondInviteBody: Encodable, Sendable {
     let accept: Bool
 }
 
-struct CreateEventBody: Encodable, Sendable {
-    let orgId: String
-    let title: String
-    let color: String
-    let startDate: String
-    let endDate: String
-}
-
-struct UpdateEventBody: Encodable, Sendable {
-    struct Patch: Encodable, Sendable {
-        let title: String?
-        let color: String?
-        let startDate: String?
-        let endDate: String?
-    }
-    let eventId: String
-    let patch: Patch
-}
-
-struct CreateLedgerBody: Encodable, Sendable {
-    let orgId: String
-    let amount: Int64
-    let title: String
-    let spentOn: String
-    let payerId: String?
-}
-
 struct UpdateProfileBody: Encodable, Sendable {
     let displayName: String?
+    let handle: String?
     let avatarUrl: FieldPatch<String>
     let theme: String?
     let locale: String?
@@ -389,13 +330,14 @@ struct UpdateProfileBody: Encodable, Sendable {
     let notifyTeamTodos: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case displayName, avatarUrl, theme, locale, showDone, showLedger, showCalendar
+        case displayName, handle, avatarUrl, theme, locale, showDone, showLedger, showCalendar
         case notifyMyTodos, notifyOrg, notifyTeamTodos
     }
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(displayName, forKey: .displayName)
+        try c.encodeIfPresent(handle, forKey: .handle)
         try c.encodeIfPresent(theme, forKey: .theme)
         try c.encodeIfPresent(locale, forKey: .locale)
         try c.encodeIfPresent(showDone, forKey: .showDone)

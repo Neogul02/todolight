@@ -16,27 +16,42 @@ struct TodoCardView: View {
     let onGive: () -> Void
 
     private var done: Bool { todo.status == .done }
+    /// 남이 대신 끝냈는데 내가 아직 못 본 내 할 일 — 컬럼 맨 위에 고정돼 있고, 체크를 한 번 더 눌러 "봤다"를 남겨야 내려간다.
+    /// 주인 본인 화면에서만이다 — 남들에게는 여느 완료 카드다(웹 TodoCard `awaitingAck`).
+    private var awaitingAck: Bool { todo.ownerId == store.userId && todo.isAwaitingOwner }
+    /// 대신 처리할 때 남긴 메모(필수다) — 무엇을 어떻게 했는지가 여기 있다
+    private var handlerNote: TodoNote? {
+        awaitingAck ? todo.noteList.last { $0.authorId == todo.handledBy } : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if awaitingAck { awaitingLine }
             HStack(alignment: .top, spacing: 0) {
                 Button(action: onCheck) {
-                    CheckBox(checked: done)
+                    CheckBox(checked: done, round: true, awaiting: awaitingAck)
                         .padding(.vertical, 8)
                         .padding(.trailing, 10)
                 }
                 .buttonStyle(PressScale())
-                .accessibilityLabel(done ? tr("완료 취소", "Mark not done", "完了を取り消す", "取消完成") : tr("완료", "Mark done", "完了にする", "完成"))
-                .sensoryFeedback(.impact(weight: .light), trigger: done) { _, now in now }
+                .accessibilityLabel(awaitingAck
+                    ? tr("확인했어요 — 아래로 내리기", "Got it — move down", "確認しました — 下へ移す", "知道了 — 移到下方")
+                    : done ? tr("완료 취소", "Mark not done", "完了を取り消す", "取消完成") : tr("완료", "Mark done", "完了にする", "完成"))
 
                 Button(action: onToggleOpen) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(todo.title)
                             .font(.tlBodySm)
-                            .strikethrough(done, color: tk.inkFaint)
-                            .foregroundStyle(done ? tk.inkFaint : tk.ink)
+                            .strikethrough(done, color: awaitingAck ? tk.inkSecondary : tk.inkFaint)
+                            .foregroundStyle(awaitingAck ? tk.inkSecondary : done ? tk.inkFaint : tk.ink)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
+                        if let handlerNote {
+                            Text("“\(handlerNote.content)”")
+                                .font(.tlCaption).foregroundStyle(tk.inkSecondary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
                         badges
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,13 +81,39 @@ struct TodoCardView: View {
                     .transition(.opacity)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .glassCard(alt: done)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassCard(alt: done && !awaitingAck, lifted: !done || awaitingAck)
+        .overlay {
+            if awaitingAck {
+                RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(tk.success.opacity(0.7), lineWidth: 2)
+            }
+        }
         .overlay { ViewingOutline(viewers: viewers) }
         .overlay(alignment: .topTrailing) { viewerAvatars.offset(x: 8, y: -8) }
         .animation(reduce ? nil : Motion.quick, value: done)
         .animation(reduce ? nil : Motion.quick, value: viewers.map(\.userId))
+    }
+
+    /// 확인 대기 머리줄 — 누가 끝냈는지 + 체크하면 내려간다는 안내
+    private var awaitingLine: some View {
+        let m = store.member(todo.handledBy)
+        let name = m?.displayName ?? tr("누군가", "Someone", "誰か", "某人")
+        let text = switch AppLang.current {
+        case .ko: "\(name)\(BoardRules.subjectParticle(name)) 대신 끝냈어요"
+        case .en: "\(name) finished this for you"
+        case .ja: "\(name)さんが代わりに完了しました"
+        case .zh: "\(name) 已代你完成"
+        }
+        return FlowLayout(spacing: 6) {
+            HStack(spacing: 4) {
+                AvatarView(member: m, size: 14)
+                Text(text).font(.tl(12, .semibold)).foregroundStyle(tk.success)
+            }
+            Text(tr("체크하면 아래로 내려가요", "Check to move it down", "チェックすると下へ移ります", "勾选后移到下方"))
+                .font(.tl(12)).foregroundStyle(tk.inkFaint)
+        }
+        .padding(.top, 6)
     }
 
     /// 지금 이 카드를 펼쳐 둔 다른 사람 — 노션처럼 테두리 + 아바타(내 신호는 PresenceStore가 이미 걸렀다)
@@ -97,20 +138,15 @@ struct TodoCardView: View {
 
     @ViewBuilder private var badges: some View {
         let titleTypers = (store.presence.typers[todo.id] ?? []).filter { $0.field == .title }
-        let hasAny = todo.dueDate != nil || todo.isGivenByOther || todo.isRequestedByOther
-            || (done && todo.isHandledByOther) || !todo.noteList.isEmpty || !todo.participants.isEmpty
+        let hasAny = Due.showsBadge(todo.dueDate) || todo.isGivenByOther || todo.isRequestedByOther
+            || (done && todo.isHandledByOther && !awaitingAck) || !todo.noteList.isEmpty || !todo.participants.isEmpty
             || !titleTypers.isEmpty
         if hasAny {
             FlowLayout(spacing: 6) {
                 if !titleTypers.isEmpty { BadgeView(typingText(titleTypers)) }
-                if let due = todo.dueDate {
-                    // 끝낸 일은 늦었다고 하지 않는다 — 마감은 회색 날짜로만 남긴다
-                    let tone: BadgeView<EmptyView>.Tone = switch done ? .none : Due.state(due) {
-                    case .overdue: .danger
-                    case .today: .warning
-                    default: .neutral
-                    }
-                    BadgeView(done ? Due.relative(due) : Due.label(due), tone: tone)
+                // 지난 마감은 띄우지 않는다(Due.showsBadge) — 끝낸 일도 마찬가지
+                if let due = todo.dueDate, Due.showsBadge(due) {
+                    BadgeView(Due.relative(due), tone: !done && Due.state(due) == .today ? .warning : .neutral)
                 }
                 // "이거 왜 내 목록에 있지"를 카드에서 바로 — 넘김이 부탁보다 우선(넘긴 사람에게 물어야 한다)
                 if todo.isGivenByOther {
@@ -118,7 +154,7 @@ struct TodoCardView: View {
                 } else if todo.isRequestedByOther {
                     personBadge(todo.createdBy, suffix: "부탁", en: "Requested by", ja: "さんの依頼", zh: "委托")
                 }
-                if done, todo.isHandledByOther {
+                if done, todo.isHandledByOther, !awaitingAck {
                     personBadge(todo.handledBy, suffix: "대신 처리", en: "Handled by", ja: "さんが代わりに対応", zh: "代为处理", tone: .success)
                 }
                 if !todo.noteList.isEmpty { BadgeView(tr("메모 \(todo.noteList.count)", "\(plural(todo.noteList.count, "note"))", "メモ \(todo.noteList.count)", "备注 \(todo.noteList.count)")) }
@@ -265,7 +301,7 @@ private struct TodoCardOpenContent: View {
             }
             HStack(spacing: 6) {
                 AvatarView(member: store.member(n.authorId), size: 16)
-                Text("\(n.authorName ?? tr("알 수 없음", "Unknown", "不明", "未知")) · \(Due.relative(Due.format(n.createdAt))) \(n.createdAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(AppLang.locale)))")
+                Text("\(n.authorName ?? tr("알 수 없음", "Unknown", "不明", "未知")) · \(Due.relative(Due.format(n.createdAt))) \(n.createdAt.formatted(.dateTime.hour().minute().locale(AppLang.locale)))")
                     .font(.tl(11)).foregroundStyle(tk.inkFaint)
             }
         }

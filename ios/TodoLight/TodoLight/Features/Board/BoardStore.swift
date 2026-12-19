@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import Supabase
 import TodoLightKit
 import WidgetKit
@@ -25,15 +26,16 @@ final class BoardStore {
     private(set) var members: [MemberSummary] = []
     private(set) var todos: [Todo] = []
     private(set) var doneTotals: [String: Int] = [:]
+    /// 서버 총수를 받은 순간 손에 든 완료 개수 — 그 뒤 체크·풀기만큼 총수를 바로 따라 움직이게 한다
+    @ObservationIgnored private var doneLoadedAtTotals: [String: Int] = [:]
     private(set) var showDone = true
+    /// 사람 id → 자주 하는 일(`todos/frequent`). 추가 칸의 추천 칩이 읽는다
+    private(set) var frequent: [String: [FrequentTodo]] = [:]
+    @ObservationIgnored private var frequentLoadedAt: Date?
     /// `profiles.theme` — 앱 루트의 ThemeStore가 이 값을 따라간다
     private(set) var themePreference: String?
     /// `profiles.locale` — 웹에서 바꾼 언어를 앱이 따라간다
     private(set) var localePreference: String?
-    /// `profiles.show_ledger` — 끄면 탭바에서 가계부 칸이 사라진다
-    private(set) var showLedger = true
-    /// `profiles.show_calendar` — 끄면 탭바에서 달력 칸이 사라진다
-    private(set) var showCalendar = true
     /// 서버에 닿지 못하고 있다 — 화면은 마지막 상태(기기 캐시)와 쌓아 둔 쓰기로 그린다
     private(set) var offline = false
     /// 연결을 기다리는 쓰기 수(화면에 "N개 보낼 준비" 같은 안내를 띄우는 데 쓴다)
@@ -47,6 +49,10 @@ final class BoardStore {
     let presence: PresenceStore
     /// 화면 아래에 띄울 알림(에러·실행취소)
     var banner: Banner?
+    /// 방금 체크한 할 일 — 잠깐(`settleDelay`) 제자리에 둔다. 바로 완료 구역으로 미끄러지면
+    /// 체크가 그려지고 튀는 순간을 손끝 아래가 아니라 컬럼 저 아래에서 하게 된다.
+    private(set) var settling: Set<String> = []
+    static let settleDelay: Duration = .milliseconds(450)
 
     struct Banner: Identifiable {
         let id = UUID()
@@ -89,12 +95,11 @@ final class BoardStore {
         if let snap = OfflineCache.load(BoardSnapshot.self, key: "board-\(orgId)") {
             todos = snap.todos
             doneTotals = snap.doneTotals
+            doneLoadedAtTotals = Self.doneCounts(todos)
             members = snap.members
             // 첫 load 전에 칩을 옮겼다 실패해도 이름순이 아니라 지금 보이던 순서로 되돌아가게
             savedMemberOrder = snap.members.map(\.userId).filter { $0 != userId }
             showDone = snap.showDone
-            showLedger = snap.showLedger
-            showCalendar = snap.showCalendar ?? true
             phase = .ready
         }
         queue = OfflineCache.load([PendingWrite].self, key: "queue-\(orgId)") ?? []
@@ -102,7 +107,7 @@ final class BoardStore {
 
     private func saveSnapshot() {
         OfflineCache.save(
-            BoardSnapshot(todos: todos, doneTotals: doneTotals, members: members, showDone: showDone, showLedger: showLedger, showCalendar: showCalendar),
+            BoardSnapshot(todos: todos, doneTotals: doneTotals, members: members, showDone: showDone),
             as: "board-\(orgId)"
         )
         publishWidget()
@@ -137,11 +142,55 @@ final class BoardStore {
 
     var me: MemberSummary? { members.first { $0.userId == userId } }
     func member(_ id: String?) -> MemberSummary? { members.first { $0.userId == id } }
+
+    /// 내 설정에서 바꾼 사진·이름을 서버 읽기를 기다리지 않고 보드에 바로 — 칩·컬럼·탭바·내 메모가 다 이 값을 본다
+    func applyMyProfile(_ change: MyProfileChange.Change) {
+        guard let i = members.firstIndex(where: { $0.userId == userId }) else { return }
+        let old = members[i]
+        guard old.displayName != change.displayName || old.avatarUrl != change.avatarUrl else { return }
+        members[i] = MemberSummary(userId: old.userId, role: old.role, displayName: change.displayName,
+                                   avatarColor: old.avatarColor, avatarUrl: change.avatarUrl, email: old.email)
+        for t in todos.indices where todos[t].notes?.contains(where: { $0.authorId == userId }) == true {
+            todos[t].notes = todos[t].notes?.map { n in
+                guard n.authorId == userId else { return n }
+                return TodoNote(id: n.id, todoId: n.todoId, authorId: n.authorId, content: n.content, createdAt: n.createdAt,
+                                authorName: change.displayName, authorColor: n.authorColor, authorAvatarUrl: change.avatarUrl)
+            }
+        }
+        saveSnapshot()
+    }
     var isManager: Bool { me?.role == .owner || me?.role == .admin }
 
     /// 이 사람 컬럼에 놓일 할 일. 같이하기로 참여한 남의 할 일도 내 컬럼에 함께 뜬다(웹과 같다).
+    /// 컬럼 머리의 "완료 N" — 서버 총수(안 실려 온 옛 완료 포함)에 그 뒤 손으로 바꾼 만큼을 더한다.
+    /// 서버 총수만 보면 체크를 푼 직후 다음 재조회까지 1초쯤 옛 숫자가 남았다
+    func doneTotal(for userId: String) -> Int {
+        let now = todos.reduce(0) { $0 + ($1.ownerId == userId && $1.status == .done ? 1 : 0) }
+        let base = doneTotals[userId] ?? 0
+        return max(now, base + now - (doneLoadedAtTotals[userId] ?? now))
+    }
+
+    private static func doneCounts(_ todos: [Todo]) -> [String: Int] {
+        todos.reduce(into: [:]) { if $1.status == .done { $0[$1.ownerId, default: 0] += 1 } }
+    }
+
     func column(for memberId: String) -> (open: [Todo], done: [Todo]) {
-        BoardRules.split(todos.filter { $0.ownerId == memberId || $0.participants.contains(memberId) })
+        let list = todos.filter { $0.ownerId == memberId || $0.participants.contains(memberId) }
+        guard !settling.isEmpty else { return BoardRules.split(list) }
+        // 방금 끝낸 건 미완료 자리에 그대로 세운다(정렬도 미완료 규칙으로) — 카드 자체는 완료 상태 그대로
+        let split = BoardRules.split(list.map { t in
+            var t = t
+            if settling.contains(t.id) && t.status == .done { t.status = .todo }
+            return t
+        })
+        let real = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return (split.open.map { real[$0.id] ?? $0 }, split.done)
+    }
+
+    /// 남이 대신 끝냈는데 내가 아직 못 본 **내** 할 일 — 내 컬럼 맨 위(미완료보다 위)에 고정한다.
+    /// 푸시를 놓치면 완료 구역에 묻혀 해결된 줄도 모른다. 남의 컬럼에서는 여느 완료 카드다.
+    func awaitingAck(in done: [Todo]) -> [Todo] {
+        done.filter { $0.ownerId == userId && $0.isAwaitingOwner }
     }
 
     /// 주인 · 만든 사람 · 방장/관리자 — 서버 `canManageTodo`와 같은 규칙
@@ -151,7 +200,31 @@ final class BoardStore {
 
     // MARK: - 읽기
 
+    /// 자주 하는 일 — 90일치 집계라 몇 분 늦어도 티가 안 난다(웹 staleTime 5분과 같다).
+    /// 보드 읽기를 붙잡지 않게 따로 돈다. 실패하면 추천이 안 뜰 뿐이다.
+    private func loadFrequentIfStale() {
+        if let at = frequentLoadedAt, Date().timeIntervalSince(at) < 5 * 60 { return }
+        frequentLoadedAt = Date()
+        let api = api, orgId = orgId
+        Task { [weak self] in
+            do {
+                let map = try await api.fetchFrequentTodos(orgId: orgId)
+                self?.frequent = map
+            } catch {
+                // 다음 기회에 다시 — 서버가 아직 이 엔드포인트를 모를 수도 있다
+                self?.frequentLoadedAt = nil
+            }
+        }
+    }
+
+    /// 할 일 검색 — 보드 캐시가 아니라 서버에 묻는다(보드는 완료를 최근 20개만 갖고 있다)
+    func search(query: String, ownerId: String?) async throws -> [TodoSearchHit] {
+        try await api.searchTodos(orgId: orgId, query: query, ownerId: ownerId)
+    }
+
     func load() async {
+        let loadStartedAt = Date()
+        loadFrequentIfStale()
         await flush()
         let startedAt = writeGeneration
         let orderStartedAt = memberOrderGeneration
@@ -172,15 +245,16 @@ final class BoardStore {
             if writeGeneration == startedAt && pending.isEmpty && queue.isEmpty {
                 todos = b.todos
                 doneTotals = b.doneTotals
+                doneLoadedAtTotals = Self.doneCounts(todos)
             }
             showDone = p.showDone
             themePreference = p.theme
             localePreference = p.locale
-            showLedger = p.showLedger
-            showCalendar = p.showCalendar ?? true
             // 출발한 뒤 칩 순서를 바꿨으면 이 프로필은 그걸 모른다
             if memberOrderGeneration == orderStartedAt && memberOrderSaving == 0 { savedMemberOrder = p.memberOrder[orgId] ?? [] }
             members = Self.order(m, me: userId, saved: savedMemberOrder)
+            // 출발한 뒤 내 설정에서 사진·이름을 바꿨으면 이 목록은 그걸 모른다
+            if let change = MyProfileChange.shared.latest, change.at > loadStartedAt { applyMyProfile(change) }
             phase = .ready
             offline = false
             saveSnapshot()
@@ -351,6 +425,7 @@ final class BoardStore {
                 }
             } catch {
                 todos = snapshot
+                Haptics.shared.play(.error)
                 banner = Banner(message: Self.message(error))
             }
             if let n = pending[id], n > 1 { pending[id] = n - 1 } else { pending[id] = nil }
@@ -371,6 +446,7 @@ final class BoardStore {
             title: trimmed, dueDate: dueDate, position: top - 1, createdBy: userId
         )
         let api = api, orgId = orgId
+        Haptics.shared.play(.add)
         mutate(todo.id, queued: .create(id: todo.id, orgId: orgId, title: trimmed, ownerId: ownerId, dueDate: dueDate),
                optimistic: { $0.append(todo) }) {
             _ = try await api.createTodo(orgId: orgId, title: trimmed, ownerId: ownerId, dueDate: dueDate, id: todo.id)
@@ -403,20 +479,52 @@ final class BoardStore {
         let done = todo.status != .done
         let next: TodoStatus = done ? .done : .todo
         let api = api, userId = userId
+        // 이게 그 컬럼의 마지막 남은 일이면 한 번 더 크게 — 화면엔 숫자를 띄우지 않고 손으로만 알린다
+        if done {
+            let last = column(for: todo.ownerId).open.allSatisfy { $0.id == todo.id || settling.contains($0.id) }
+            Haptics.shared.play(last ? .completeLast : .complete)
+            settling.insert(todo.id)
+            Task { [weak self] in
+                try? await Task.sleep(for: Self.settleDelay)
+                withAnimation(Motion.quick) { _ = self?.settling.remove(todo.id) }
+            }
+        } else {
+            settling.remove(todo.id)
+            Haptics.shared.play(.uncheck)
+        }
         mutate(todo.id, queued: .setStatus(todoId: todo.id, status: next), optimistic: { list in
             update(todo.id, in: &list) {
                 $0.status = next
                 // 서버와 같은 규칙으로 미리 채워야 "대신 처리" 배지가 깜빡이지 않는다
                 $0.handledBy = done ? userId : nil
                 $0.completedAt = done ? Date() : nil
+                // DB 트리거와 같은 규칙 — 완료가 바뀌면 "주인 확인"도 처음으로
+                $0.ownerSeenAt = nil
+                $0.ownerSeenKnown = true
             }
         }) {
             _ = try await api.setTodoStatus(todoId: todo.id, status: next)
+        }
+        if done { CanvasGlow.shared.pulse() }
+    }
+
+    /// 남이 끝낸 내 할 일 확인 — 맨 위 고정을 풀고 완료 구역으로 내린다. 체크처럼 누르는 동작이라 낙관적으로.
+    func acknowledge(_ todo: Todo) {
+        let api = api
+        Haptics.shared.play(.acknowledge)
+        mutate(todo.id, optimistic: { list in
+            update(todo.id, in: &list) {
+                $0.ownerSeenAt = Date()
+                $0.ownerSeenKnown = true
+            }
+        }) {
+            _ = try await api.acknowledgeTodo(todoId: todo.id)
         }
     }
 
     func remove(_ todo: Todo) {
         let api = api
+        Haptics.shared.play(.delete)
         mutate(todo.id, queued: .delete(todoId: todo.id), optimistic: { $0.removeAll { $0.id == todo.id } }, request: {
             try await api.deleteTodo(todoId: todo.id)
         }, onSuccess: { [weak self] in
@@ -427,6 +535,7 @@ final class BoardStore {
 
     private func restore(_ todo: Todo) {
         banner = nil
+        Haptics.shared.play(.undo)
         Task {
             do { try await api.restoreTodo(todoId: todo.id) } catch { banner = Banner(message: Self.message(error)) }
             await load()
@@ -435,17 +544,21 @@ final class BoardStore {
 
     func handOff(_ todo: Todo, note: String) {
         let api = api, userId = userId
+        Haptics.shared.play(.send)
         mutate(todo.id, optimistic: { list in
             update(todo.id, in: &list) {
                 $0.status = .done
                 $0.handledBy = userId
                 $0.completedAt = Date()
+                $0.ownerSeenAt = nil
+                $0.ownerSeenKnown = true
             }
         }, request: {
             _ = try await api.handleForMember(todoId: todo.id, note: note)
         }, onSuccess: { [weak self] in
             self?.banner = Banner(message: tr("대신 처리했어요", "Handled for them", "代わりに対応しました", "已代为处理"))
         })
+        CanvasGlow.shared.pulse()
     }
 
     func give(_ todo: Todo, to member: MemberSummary, note: String?, isUndo: Bool = false) {
@@ -453,6 +566,7 @@ final class BoardStore {
         let from = todo.ownerId
         let top = todos.filter { $0.ownerId == member.userId && $0.id != todo.id }.map(\.position).min() ?? 1
         openTodoId = nil
+        Haptics.shared.play(isUndo ? .undo : .send)
         mutate(todo.id, optimistic: { list in
             update(todo.id, in: &list) {
                 $0.ownerId = member.userId

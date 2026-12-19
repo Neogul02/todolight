@@ -14,8 +14,12 @@ struct BoardRootView: View {
     @State private var invites: [OrgInvite] = []
     /// 푸시한 화면에서 보드로 돌아올 때마다 올린다 — BoardView가 그 신호로 다시 읽는다
     @State private var refreshToken = 0
-    /// 언어를 바꾸면 루트가 새로 만들어진다 — 내 설정에서 바꿨으면 거기로 돌아와야 한다
-    @SceneStorage("route") private var savedRoute = ""
+    /// 아이디가 없다 — 한 번 묻는다(가입 때 고른 아이디가 쓰이고 있었거나, 아이디가 생기기 전에 가입한 사람)
+    @State private var askHandle = false
+    @State private var handleChecked = false
+    /// 언어를 바꾸면 루트가 새로 만들어진다 — 내 설정에서 바꿨으면 거기로 돌아와야 한다.
+    /// `@SceneStorage`로 두면 앱을 새로 켤 때도 복원돼서 보드 대신 설정 화면으로 열렸다 — 메모리에만 둔다
+    @MainActor private static var savedRoute = ""
 
     private var activeOrg: OrganizationSummary? {
         orgs?.first { $0.id == storedOrgId } ?? orgs?.first
@@ -25,9 +29,9 @@ struct BoardRootView: View {
         NavigationStack(path: $path) {
             content
                 .toolbar(.hidden, for: .navigationBar)
-                .onAppear { if savedRoute == "me", path.isEmpty { path = [.me] } }
+                .onAppear { if Self.savedRoute == "me", path.isEmpty { path = [.me] } }
                 .onChange(of: path) { old, p in
-                    savedRoute = p.last == .me ? "me" : ""
+                    Self.savedRoute = p.last == .me ? "me" : ""
                     if p.isEmpty && !old.isEmpty { refreshToken += 1 }
                 }
                 .navigationDestination(for: AppRoute.self) { route in
@@ -72,6 +76,7 @@ struct BoardRootView: View {
             }
         }
         .task { await loadOrgs() }
+        .sheet(isPresented: $askHandle) { HandleSheet(current: nil) { _ in } }
         // 로그인한 뒤에 묻는다 — 로그인 화면에서 먼저 물으면 무엇의 알림인지 모른 채 거절한다
         .task { Push.shared.start() }
         // 다른 기기에서의 갱신·환불을 받고, 가진 구독을 서버에 맞춘다
@@ -93,10 +98,12 @@ struct BoardRootView: View {
             orgs = first.orgs
             OfflineCache.save(first.orgs, as: "orgs")
             invites = first.invites
+            checkHandle(first.profile)
             return
         }
         async let list = Backend.shared.api.fetchMyOrgs()
         async let mine = try? Backend.shared.api.fetchMyInvites()
+        async let me: Profile? = handleChecked ? nil : (try? await Backend.shared.api.fetchMyProfile())
         do {
             let fresh = try await list
             orgs = fresh
@@ -106,6 +113,14 @@ struct BoardRootView: View {
             if orgs == nil { self.error = BoardStore.message(error) }
         }
         if let mine = await mine { invites = mine.filter { $0.status == .pending } }
+        if let me = await me { checkHandle(me) }
+    }
+
+    /// 앱을 열고 한 번만 본다 — 「나중에」를 눌렀으면 다음에 앱을 열 때까지 다시 묻지 않는다
+    private func checkHandle(_ p: Profile) {
+        guard !handleChecked else { return }
+        handleChecked = true
+        if p.handle == nil { askHandle = true }
     }
 
     /// 수락하면 그 조직으로 바로 옮긴다 — 조직을 바꾸는 곳과 초대를 받는 곳이 같아야 "어디서 하더라"가 없다.

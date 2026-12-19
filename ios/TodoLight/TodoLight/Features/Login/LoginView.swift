@@ -1,5 +1,6 @@
 import SwiftUI
 import Supabase
+import TodoLightKit
 
 /// 이메일 + 비밀번호 — 웹 `app/login/LoginForm.tsx`와 같은 흐름.
 struct LoginView: View {
@@ -7,10 +8,12 @@ struct LoginView: View {
         case signIn, signUp
         var label: String { self == .signIn ? tr("로그인", "Sign in", "ログイン", "登录") : tr("회원가입", "Sign up", "新規登録", "注册") }
     }
-    enum Field { case name, email, password }
+    enum Field { case name, handle, email, password }
 
     @State private var mode: Mode = .signIn
     @State private var name = ""
+    /// @아이디 — 방장이 이걸로 초대한다. 가입할 때 같이 정한다(handle_new_user 트리거가 넣는다)
+    @State private var handle = ""
     @State private var email = ""
     @State private var password = ""
     @State private var busy = false
@@ -50,8 +53,25 @@ struct LoginView: View {
                                 .textContentType(.name)
                                 .focused($focus, equals: .name)
                                 .submitLabel(.next)
-                                .onSubmit { focus = .email }
+                                .onSubmit { focus = .handle }
                                 .tlField()
+                        }
+                        labeled(tr("아이디", "ID", "ID", "ID")) {
+                            HStack(spacing: 4) {
+                                Text("@").font(.tl(16, .medium)).foregroundStyle(tk.inkMuted)
+                                TextField("", text: $handle, prompt: placeholder(tr("초대받을 때 쓰는 아이디", "Teammates invite you with this", "招待されるときのID", "被邀请时使用的 ID"), tk))
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                    .keyboardType(.asciiCapable)
+                                    .focused($focus, equals: .handle)
+                                    .submitLabel(.next)
+                                    .onSubmit { focus = .email }
+                                    .onChange(of: handle) { _, v in
+                                        let clean = Handle.sanitizeTyping(v)
+                                        if clean != v { handle = clean }
+                                    }
+                            }
+                            .tlField()
                         }
                     }
                     // iOS가 첫 글자를 대문자로 바꿔 로그인이 실패한다 — 웹과 같은 규칙(CLAUDE.md 「그 밖의 iOS 대응」)
@@ -91,7 +111,7 @@ struct LoginView: View {
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(TLButtonStyle())
-                    .disabled(busy || email.isEmpty || password.count < 6)
+                    .disabled(busy || email.isEmpty || password.count < 6 || (mode == .signUp && !Handle.isValid(handle)))
                     .padding(.top, 8)
 
                     // 재설정은 웹 흐름 그대로 쓴다 — 메일 링크가 어차피 브라우저에서 열리고, 거기서 새 비밀번호를 정한다
@@ -167,6 +187,8 @@ struct LoginView: View {
                     data: [
                         "display_name": .string(displayName.isEmpty ? String(trimmed.split(separator: "@").first ?? "") : displayName),
                         "locale": .string(AppLang.current.rawValue),
+                        // 이미 누가 쓰고 있으면 트리거가 비워 두고 가입은 그대로 된다 — 로그인 뒤 다시 묻는다
+                        "handle": .string(handle),
                     ],
                     // 메일 링크는 브라우저에서 열린다. 확인 자체는 링크를 누르는 순간 서버에서 끝나므로
                     // 거기서는 웹 로그인 화면만 보여 주고, 사용자는 앱으로 돌아와 로그인한다.

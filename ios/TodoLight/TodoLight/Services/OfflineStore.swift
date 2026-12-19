@@ -51,9 +51,7 @@ struct BoardSnapshot: Codable {
     var doneTotals: [String: Int]
     var members: [MemberSummary]
     var showDone: Bool
-    var showLedger: Bool
-    /// 나중에 더한 값이라 옛 캐시에는 없다 — 없으면 켬
-    var showCalendar: Bool?
+    // 1.0 캐시에 있던 showLedger·showCalendar는 1.1부터 안 쓴다 — 디코더가 모르는 키는 그냥 건너뛴다
 }
 
 /// 연결이 없을 때 쌓아 두는 쓰기. **다시 보내도 결과가 같은 것만** 넣는다 —

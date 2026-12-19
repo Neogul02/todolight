@@ -126,12 +126,13 @@ struct TeamView: View {
 
     @ViewBuilder
     private var inviteForm: some View {
-            // 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다
-            Text(tr("초대 메일은 가지 않아요. 아직 가입 안 한 사람에게는 직접 알려 주세요.",
-                    "No invite email is sent. Let people who haven't signed up know yourself.", "招待メールは送られません。まだ登録していない人には、直接知らせてください。", "不会发送邀请邮件。对尚未注册的人，请直接告诉对方。"))
+            // 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다.
+            // @아이디는 가입한 사람만 가지므로 그쪽은 앱에 바로 뜬다(애플 로그인처럼 이메일이 가려진 사람도)
+            Text(tr("@아이디로 초대하면 상대 앱에 바로 떠요. 초대 메일은 가지 않으니, 아직 가입 안 한 사람에게는 직접 알려 주세요.",
+                    "Invite by @ID and it shows up in their app right away. No invite email is sent, so let people who haven't signed up know yourself.", "@IDで招待すると相手のアプリにすぐ表示されます。招待メールは送られないので、まだ登録していない人には直接知らせてください。", "用 @ID 邀请会立即显示在对方的应用里。不会发送邀请邮件，对尚未注册的人请直接告诉对方。"))
                 .font(.tlCaption).foregroundStyle(tk.inkMuted).padding(.top, 4)
             HStack(spacing: 8) {
-                TextField("", text: $email, prompt: placeholder("teammate@company.com", tk))
+                TextField("", text: $email, prompt: placeholder(tr("@아이디 또는 이메일", "@ID or email", "@IDまたはメール", "@ID 或邮箱"), tk))
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -266,7 +267,7 @@ struct TeamView: View {
         busy = true
         defer { busy = false }
         do {
-            let inv = try await api.invite(orgId: org.id, email: value)
+            let inv = try await api.invite(orgId: org.id, target: value)
             email = ""
             toast = inv.registered == false
                 ? tr("초대했어요. 아직 가입하지 않은 분이라 직접 알려 주셔야 해요.", "Invited. They have not signed up yet, so you will need to tell them.", "招待しました。まだ登録していない方なので、直接知らせる必要があります。", "已邀请。对方尚未注册，请直接告诉对方。")
@@ -444,7 +445,7 @@ private struct MemberManageSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .disabled(busy)
         .presentationDetents([.medium])
-        .presentationBackground(tk.glassBgStrong)
+        .presentationBackground { tk.glassBgStrong.background(.regularMaterial) }
         .presentationDragIndicator(.visible)
     }
 
@@ -494,8 +495,8 @@ private struct DeleteOrgSheet: View {
                 Text(org.name).font(.tlTitle).foregroundStyle(tk.ink)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("이 조직의 할 일·메모·일정·가계부가 전부 사라져요. 할 일 지우기와 달리 되살릴 수 없어요.",
-                        "Every to-do, note, event, and ledger entry in this org is gone. Unlike deleting a to-do, this cannot be restored.", "このチームのタスク・メモ・予定・支出がすべて消えます。タスクの削除とは違い、元に戻せません。", "此团队的待办·备注·日程·支出将全部删除。与删除待办不同，无法恢复。"))
+                Text(tr("이 조직의 할 일과 메모가 전부 사라져요. 할 일 지우기와 달리 되살릴 수 없어요.",
+                        "Every to-do and note in this org is gone. Unlike deleting a to-do, this cannot be restored.", "このチームのタスクとメモがすべて消えます。タスクの削除とは違い、元に戻せません。", "此团队的待办和备注将全部删除。与删除待办不同，无法恢复。"))
                 Text(tr("멤버 \(org.memberCount)명이 이 조직에서 나가게 돼요. 다시 모으려면 조직을 새로 만들어 초대해야 해요.",
                         "\(org.memberCount == 1 ? "The 1 member loses" : "All \(org.memberCount) members lose") access. Bringing them back means creating a new org and inviting them again.", "メンバー\(org.memberCount)人がこのチームから外れます。また集まるには、チームを新しく作って招待し直す必要があります。", "\(org.memberCount) 名成员将离开此团队。如需重新聚集，需要新建团队并重新邀请。"))
             }
@@ -526,7 +527,7 @@ private struct DeleteOrgSheet: View {
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.medium, .large])
-        .presentationBackground(tk.glassBgStrong)
+        .presentationBackground { tk.glassBgStrong.background(.regularMaterial) }
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(busy)
     }
@@ -543,7 +544,7 @@ struct OrgIconView: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
         Group {
             if let url = imageUrl.flatMap(URL.init(string:)) {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { initial }
+                RemoteImage(url: url) { initial }
             } else {
                 initial
             }
