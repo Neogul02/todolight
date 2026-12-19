@@ -24,12 +24,16 @@ import { cn, formatRelativeDay } from '@/lib/utils';
 import type { Locale } from '@/lib/locales';
 import type { Profile } from '@/types/db';
 import { SearchSheet } from './SearchSheet';
+import { HandleSheet } from './HandleSheet';
 import { AppContextProvider, parseAppView, type AppView, type OrgWithRole } from './OrgContext';
 
 /** 패널 주소. 보드는 기본값이라 쿼리를 붙이지 않는다 — 주소가 깔끔한 쪽이 공유하기 좋다 */
 function hrefOf(view: AppView): string {
   return view === 'board' ? '/board' : `/board?view=${view}`;
 }
+
+/** 「아이디 정하기」를 「나중에」로 닫은 탭 — sessionStorage */
+const HANDLE_PROMPT_KEY = 'todolight_handle_prompt_dismissed';
 
 export default function AppShell({
   userId,
@@ -105,6 +109,32 @@ export default function AppShell({
     refetchOnReconnect: true,
   });
   const profile = profileQuery.data ?? null;
+
+  /*
+    @아이디가 없으면 「아이디 정하기」를 한 번 띄운다(iOS `BoardRootView`와 같다). 아이디 칸이
+    생기기 전에 가입한 사람이 대부분이라, 안 물어보면 아이디로 초대받을 길이 없다.
+    셸 프로필은 localStorage 캐시(board-cache)일 수 있어 그 값만 믿지 않고 서버에 한 번 더 묻는다.
+    「나중에」는 이 탭(세션) 동안만 — 다음에 열면 다시 묻는다.
+  */
+  const [handleDismissed, setHandleDismissed] = useState(
+    () => typeof window !== 'undefined' && window.sessionStorage.getItem(HANDLE_PROMPT_KEY) === '1'
+  );
+  const needsHandleCheck = !!profile && !profile.handle && !handleDismissed;
+  const handleCheck = useQuery({
+    queryKey: ['handle-check'],
+    queryFn: async () => {
+      const res = await reads.myProfile();
+      if (!res.success) throw new Error(res.error);
+      return res.data;
+    },
+    enabled: needsHandleCheck,
+    staleTime: Infinity,
+  });
+  const handlePromptOpen = needsHandleCheck && !!handleCheck.data && !handleCheck.data.handle;
+  const dismissHandlePrompt = useCallback(() => {
+    window.sessionStorage.setItem(HANDLE_PROMPT_KEY, '1');
+    setHandleDismissed(true);
+  }, []);
 
   const orgIds = useMemo(() => orgs.map(o => o.id), [orgs]);
   const [activeOrgId, selectOrg] = useActiveOrg(orgIds);
@@ -514,6 +544,8 @@ export default function AppShell({
           userId={userId}
         />
       )}
+
+      <HandleSheet open={handlePromptOpen} onClose={dismissHandlePrompt} />
 
       {/* 프로필 메뉴 : 받은 초대 · 조직 전환 · 관리 · 로그아웃을 한 시트에 모았다 */}
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t('menuTitle')}>

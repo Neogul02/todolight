@@ -20,6 +20,8 @@ import { removeAvatar, uploadAvatar, uploadErrorMessage } from '@/lib/image-uplo
 import { Avatar } from '@/components/Avatar';
 import { EditablePhoto } from '@/components/EditablePhoto';
 import { Button, Card, Input } from '@/components/ui';
+import { HandleInput } from '@/components/HandleInput';
+import { normalizeHandle } from '@/lib/handle';
 import { showMsg } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { useApp } from '../OrgContext';
@@ -46,6 +48,7 @@ export default function MeClient() {
   const { profile, email, userId } = useApp();
 
   const [name, setName] = useState(profile?.display_name ?? '');
+  const [handle, setHandle] = useState(profile?.handle ?? '');
   const [theme, setTheme] = useState(profile?.theme ?? 'system');
   const [locale, setLocale] = useState<Locale>((profile?.locale as Locale) ?? 'ko');
   const [showDone, setShowDone] = useState(profile?.show_done ?? true);
@@ -122,6 +125,26 @@ export default function MeClient() {
     }, NAME_SAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [name, router, save]);
+
+  /*
+    @아이디도 이름과 같이 입력이 멎으면 보낸다. 형식이 맞을 때만 보내고(틀린 동안은 아래 안내만),
+    누가 이미 쓰고 있으면 토스트로 알리고 저장된 값으로 되돌린다. 비울 수는 없다 —
+    아이디로 받은 초대가 갈 곳을 잃는다.
+  */
+  const savedHandle = useRef(profile?.handle ?? '');
+  useEffect(() => {
+    const next = normalizeHandle(handle);
+    if (!next || next === savedHandle.current) return;
+    const timer = setTimeout(async () => {
+      const before = savedHandle.current;
+      savedHandle.current = next;
+      await save({ handle: next }, () => {
+        savedHandle.current = before;
+        setHandle(before);
+      });
+    }, NAME_SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [handle, save]);
 
   function pickTheme(key: string) {
     const before = theme;
@@ -269,6 +292,12 @@ export default function MeClient() {
             enterKeyHint="done"
             maxLength={30}
           />
+        </label>
+
+        <label className="mt-3 flex flex-col gap-1.5">
+          <span className="text-caption font-medium text-ink-secondary">{t('handleLabel')}</span>
+          <HandleInput value={handle} onChange={setHandle} placeholder={t('handleEmpty')} enterKeyHint="done" />
+          <span className="text-caption text-ink-muted">{t('handleHint')}</span>
         </label>
 
         {/*
