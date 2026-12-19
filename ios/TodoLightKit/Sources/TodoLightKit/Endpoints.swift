@@ -173,8 +173,9 @@ extension APIClient {
 
     /// 초대 메일은 나가지 않는다. 결과의 `registered`가 false면 **직접 알려 주라고**
     /// 화면이 말해야 한다.
-    public func invite(orgId: String, email: String) async throws -> OrgInvite {
-        try await call("orgs/invite", body: ["orgId": orgId, "email": email])
+    /// - Parameter target: 이메일 또는 `@아이디`(서버가 가른다)
+    public func invite(orgId: String, target: String) async throws -> OrgInvite {
+        try await call("orgs/invite", body: ["orgId": orgId, "target": target])
     }
 
     public func fetchOrgInvites(orgId: String) async throws -> [OrgInvite] {
@@ -203,6 +204,7 @@ extension APIClient {
     /// - Parameter avatarUrl: `.clear`면 프로필 사진을 지운다. 값을 넣을 때는 **우리
     ///   Storage의 `avatars/{userId}/` 아래**를 가리켜야 한다(서버가 검증한다).
     public func updateProfile(displayName: String? = nil,
+                              handle: String? = nil,
                               avatarUrl: FieldPatch<String> = .unchanged,
                               theme: String? = nil, locale: String? = nil,
                               showDone: Bool? = nil, showLedger: Bool? = nil,
@@ -210,7 +212,7 @@ extension APIClient {
                               notifyMyTodos: Bool? = nil, notifyOrg: Bool? = nil,
                               notifyTeamTodos: Bool? = nil) async throws -> Profile {
         try await call("profile/update", body: UpdateProfileBody(
-            displayName: displayName, avatarUrl: avatarUrl,
+            displayName: displayName, handle: handle, avatarUrl: avatarUrl,
             theme: theme, locale: locale, showDone: showDone, showLedger: showLedger, showCalendar: showCalendar,
             notifyMyTodos: notifyMyTodos, notifyOrg: notifyOrg, notifyTeamTodos: notifyTeamTodos
         ))
@@ -316,6 +318,7 @@ struct RespondInviteBody: Encodable, Sendable {
 
 struct UpdateProfileBody: Encodable, Sendable {
     let displayName: String?
+    let handle: String?
     let avatarUrl: FieldPatch<String>
     let theme: String?
     let locale: String?
@@ -327,13 +330,14 @@ struct UpdateProfileBody: Encodable, Sendable {
     let notifyTeamTodos: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case displayName, avatarUrl, theme, locale, showDone, showLedger, showCalendar
+        case displayName, handle, avatarUrl, theme, locale, showDone, showLedger, showCalendar
         case notifyMyTodos, notifyOrg, notifyTeamTodos
     }
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(displayName, forKey: .displayName)
+        try c.encodeIfPresent(handle, forKey: .handle)
         try c.encodeIfPresent(theme, forKey: .theme)
         try c.encodeIfPresent(locale, forKey: .locale)
         try c.encodeIfPresent(showDone, forKey: .showDone)

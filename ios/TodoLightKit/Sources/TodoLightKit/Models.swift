@@ -17,6 +17,9 @@ public enum InviteStatus: String, Codable, Sendable {
 public struct Profile: Decodable, Sendable, Identifiable {
     public let id: String
     public let email: String?
+    /// 겹치지 않는 @아이디(앞의 @ 없이). 정하지 않았으면 nil — 이 값으로 초대를 받는다.
+    /// 옛 서버 응답에는 없는 필드라 옵셔널
+    public let handle: String?
     public let displayName: String
     public let avatarColor: String?
     public let avatarUrl: String?
@@ -80,7 +83,10 @@ public struct MemberSummary: Codable, Sendable, Identifiable {
 public struct OrgInvite: Decodable, Sendable, Identifiable {
     public let id: String
     public let orgId: String
+    /// 받는 사람 — 이메일 초대면 이메일, 아이디 초대면 `@아이디`(서버가 채운다)
     public let email: String
+    /// 받는 사람 계정. 아이디 초대이거나 가입한 사람에게 간 이메일 초대일 때만
+    public let inviteeId: String?
     public let invitedBy: String
     public let status: InviteStatus
     public let createdAt: Date

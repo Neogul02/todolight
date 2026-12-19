@@ -126,12 +126,13 @@ struct TeamView: View {
 
     @ViewBuilder
     private var inviteForm: some View {
-            // 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다
-            Text(tr("초대 메일은 가지 않아요. 아직 가입 안 한 사람에게는 직접 알려 주세요.",
-                    "No invite email is sent. Let people who haven't signed up know yourself.", "招待メールは送られません。まだ登録していない人には、直接知らせてください。", "不会发送邀请邮件。对尚未注册的人，请直接告诉对方。"))
+            // 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다.
+            // @아이디는 가입한 사람만 가지므로 그쪽은 앱에 바로 뜬다(애플 로그인처럼 이메일이 가려진 사람도)
+            Text(tr("@아이디로 초대하면 상대 앱에 바로 떠요. 초대 메일은 가지 않으니, 아직 가입 안 한 사람에게는 직접 알려 주세요.",
+                    "Invite by @ID and it shows up in their app right away. No invite email is sent, so let people who haven't signed up know yourself.", "@IDで招待すると相手のアプリにすぐ表示されます。招待メールは送られないので、まだ登録していない人には直接知らせてください。", "用 @ID 邀请会立即显示在对方的应用里。不会发送邀请邮件，对尚未注册的人请直接告诉对方。"))
                 .font(.tlCaption).foregroundStyle(tk.inkMuted).padding(.top, 4)
             HStack(spacing: 8) {
-                TextField("", text: $email, prompt: placeholder("teammate@company.com", tk))
+                TextField("", text: $email, prompt: placeholder(tr("@아이디 또는 이메일", "@ID or email", "@IDまたはメール", "@ID 或邮箱"), tk))
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -266,7 +267,7 @@ struct TeamView: View {
         busy = true
         defer { busy = false }
         do {
-            let inv = try await api.invite(orgId: org.id, email: value)
+            let inv = try await api.invite(orgId: org.id, target: value)
             email = ""
             toast = inv.registered == false
                 ? tr("초대했어요. 아직 가입하지 않은 분이라 직접 알려 주셔야 해요.", "Invited. They have not signed up yet, so you will need to tell them.", "招待しました。まだ登録していない方なので、直接知らせる必要があります。", "已邀请。对方尚未注册，请直接告诉对方。")

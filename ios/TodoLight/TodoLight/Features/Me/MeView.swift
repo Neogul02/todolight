@@ -32,6 +32,7 @@ struct MeView: View {
     @State private var deleteOpen = false
     @State private var proOpen = false
     @State private var manageOpen = false
+    @State private var handleOpen = false
 
     private var api: APIClient { Backend.shared.api }
 
@@ -63,6 +64,12 @@ struct MeView: View {
         .sheet(isPresented: $proOpen) { ProSheet(userId: userId) }
         .manageSubscriptionsSheet(isPresented: $manageOpen)
         .task { if AppConfig.purchasesEnabled { await ProStore.shared.refresh() } }
+        .sheet(isPresented: $handleOpen) {
+            HandleSheet(current: profile?.handle) { p in
+                profile = p
+                toast = tr("아이디를 바꿨어요.", "ID updated.", "IDを変更しました。", "ID 已更新。")
+            }
+        }
         .sheet(isPresented: $deleteOpen) {
             DeleteAccountSheet { await session.signOut() }
         }
@@ -89,6 +96,24 @@ struct MeView: View {
                     .onChange(of: name) { _, v in if v.count > 30 { name = String(v.prefix(30)) } }
             }
             .padding(.top, 16)
+            // 아이디는 이름과 달리 겹치면 안 돼서 바로 저장하지 않는다 — 시트에서 정하고, 쓰이고 있으면 그 자리에서 말한다
+            VStack(alignment: .leading, spacing: 6) {
+                Text(tr("아이디", "ID", "ID", "ID")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
+                Button { handleOpen = true } label: {
+                    HStack {
+                        Text(profile?.handle.map { "@\($0)" } ?? tr("아직 없어요 — 정하면 아이디로 초대받을 수 있어요", "Not set — set one so you can be invited by ID", "まだありません — 決めるとIDで招待を受けられます", "尚未设置 — 设置后即可通过 ID 被邀请"))
+                            .font(.tl(15)).foregroundStyle(profile?.handle == nil ? tk.inkMuted : tk.ink)
+                            .lineLimit(1)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(tk.inkFaint)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .tlField()
+                .disabled(profile == nil)
+            }
+            .padding(.top, 12)
         }
     }
 
