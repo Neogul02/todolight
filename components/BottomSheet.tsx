@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils';
  *
  * **body로 포털한다.** 시트의 바깥 껍데기는 `fixed inset-0`인데, CSS에서 `position: fixed`는
  * 조상 중에 `transform`이 걸린 요소가 있으면 뷰포트가 아니라 **그 조상**을 기준으로 배치된다.
- * 뷰 전환기(ViewPager)가 패널 트랙에 `translateX`를 상시 걸고 있어서, 그 안에서 시트를 열면
- * 화면 밖으로 밀려난다. 트리 위치와 무관하게 늘 뷰포트를 덮도록 body에 그린다.
+ * 라우트 전환 페이드(AppShell의 motion.div)처럼 transform이 걸린 조상 안에서 시트를 열면
+ * 엉뚱한 자리에 놓인다. 트리 위치와 무관하게 늘 뷰포트를 덮도록 body에 그린다.
  */
 export function BottomSheet({
   open,

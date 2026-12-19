@@ -254,7 +254,7 @@ export default function TeamClient() {
     조직 삭제.
 
     지우고 나면 지금 보고 있던 조직이 사라진다 — `my-orgs`를 다시 읽으면 `useActiveOrg`가
-    남은 조직의 첫 번째로 알아서 떨어진다(조직이 하나도 없으면 ViewPager의 안내 화면).
+    남은 조직의 첫 번째로 알아서 떨어진다(조직이 하나도 없으면 BoardPane의 안내 화면).
     그래서 여기서 어떤 조직으로 갈지 직접 고르지 않는다.
   */
   const removeOrg = useMutation({

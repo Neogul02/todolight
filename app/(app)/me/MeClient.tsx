@@ -24,6 +24,7 @@ import { HandleInput } from '@/components/HandleInput';
 import { normalizeHandle } from '@/lib/handle';
 import { showMsg } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import { patchMyIdentity } from '@/lib/my-identity-cache';
 import { useApp } from '../OrgContext';
 import { useIsClient } from '@/hooks/useIsClient';
 
@@ -52,8 +53,6 @@ export default function MeClient() {
   const [theme, setTheme] = useState(profile?.theme ?? 'system');
   const [locale, setLocale] = useState<Locale>((profile?.locale as Locale) ?? 'ko');
   const [showDone, setShowDone] = useState(profile?.show_done ?? true);
-  const [showLedger, setShowLedger] = useState(profile?.show_ledger ?? true);
-  const [showCalendar, setShowCalendar] = useState(profile?.show_calendar ?? true);
   // 앱 푸시 묶음 — 알림은 iOS 앱으로 오지만, 켜고 끄는 건 어느 기기에서든 같은 값이다
   const [notifyMy, setNotifyMy] = useState(profile?.notify_my_todos ?? true);
   const [notifyOrg, setNotifyOrg] = useState(profile?.notify_org ?? true);
@@ -121,10 +120,13 @@ export default function MeClient() {
         savedName.current = before;
         setName(before);
       });
-      if (ok) router.refresh();
+      if (ok) {
+        patchMyIdentity(queryClient, userId, { display_name: next });
+        router.refresh();
+      }
     }, NAME_SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [name, router, save]);
+  }, [name, router, save, queryClient, userId]);
 
   /*
     @아이디도 이름과 같이 입력이 멎으면 보낸다. 형식이 맞을 때만 보내고(틀린 동안은 아래 안내만),
@@ -188,18 +190,6 @@ export default function MeClient() {
     save({ [key]: next }, () => set(!next));
   }
 
-  function toggleShowCalendar() {
-    const next = !showCalendar;
-    setShowCalendar(next);
-    save({ showCalendar: next }, () => setShowCalendar(!next)).then(ok => ok && router.refresh());
-  }
-
-  function toggleShowLedger() {
-    const next = !showLedger;
-    setShowLedger(next);
-    save({ showLedger: next }, () => setShowLedger(!next)).then(ok => ok && router.refresh());
-  }
-
   // 사진은 고르는 즉시 올린다 — 업로드가 끝났는데 저장을 또 눌러야 하면 올라간 건지 모른다.
   async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -212,6 +202,7 @@ export default function MeClient() {
       const res = await updateMyProfile({ avatarUrl: url });
       if (!res.success) throw new Error(res.error);
       setPhoto(url);
+      patchMyIdentity(queryClient, userId, { avatar_url: url });
       showMsg(tToast('photoChanged'), 'success');
       router.refresh();
     } catch (err) {
@@ -229,6 +220,7 @@ export default function MeClient() {
       const res = await updateMyProfile({ avatarUrl: null });
       if (!res.success) throw new Error(res.error);
       setPhoto(null);
+      patchMyIdentity(queryClient, userId, { avatar_url: null });
       showMsg(tToast('photoRemoved'), 'success');
       router.refresh();
     } catch (err) {
@@ -367,21 +359,11 @@ export default function MeClient() {
         </div>
       </Card>
 
-      {/* 화면에 무엇을 띄울지 — 둘 다 계정에 저장해서 기기를 옮겨도 같은 화면이 나온다 */}
+      {/* 화면에 무엇을 띄울지 — 계정에 저장해서 기기를 옮겨도 같은 화면이 나온다 */}
       <Card className="p-6">
         <h2 className="text-title text-ink">{t('viewTitle')}</h2>
         <div className="mt-3 flex flex-col gap-3">
           <SettingCheckbox checked={showDone} onChange={toggleShowDone} label={t('showDone')} />
-          <SettingCheckbox
-            checked={showCalendar}
-            onChange={toggleShowCalendar}
-            label={t('showCalendar')}
-          />
-          <SettingCheckbox
-            checked={showLedger}
-            onChange={toggleShowLedger}
-            label={t('showLedger')}
-          />
         </div>
       </Card>
 
