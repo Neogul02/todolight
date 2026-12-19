@@ -3,23 +3,6 @@
 import { createContext, useContext } from 'react';
 import type { MemberRole, Organization, Profile } from '@/types/db';
 
-/**
- * 좌우로 밀어 오가는 세 패널.
- *
- * 예전엔 `/board` · `/calendar` · `/ledger` 세 라우트였다. 라우트가 갈라져 있으면 전환마다
- * RSC 왕복이 붙고(레이아웃이 인증·조직·프로필을 await한다) 클라이언트 상태가 통째로 날아가서,
- * 가계부에 적다 만 금액도 캐러셀 위치도 매번 처음으로 돌아갔다.
- * 지금은 `/board` 한 라우트가 셋을 다 들고 `?view=`로만 구분한다(app/(app)/ViewPager.tsx).
- */
-export type AppView = 'board' | 'calendar' | 'ledger';
-
-export const APP_VIEWS: AppView[] = ['board', 'calendar', 'ledger'];
-
-/** 모르는 값(옛 링크·오타)은 보드로 떨어뜨린다 */
-export function parseAppView(raw: string | null | undefined): AppView {
-  return APP_VIEWS.includes(raw as AppView) ? (raw as AppView) : 'board';
-}
-
 export type OrgWithRole = Organization & { role: MemberRole; member_count: number };
 
 interface AppContextValue {
@@ -44,12 +27,6 @@ interface AppContextValue {
   pendingInvites: number;
   /** 현재 조직에서 내가 방장/관리자인지 */
   isManager: boolean;
-  /** 지금 보이는 패널 */
-  view: AppView;
-  /** 패널을 바꾼다. `/board` 밖이면 그리로 이동하고, 안이면 주소의 `?view=`만 갈아끼운다 */
-  goToView: (view: AppView) => void;
-  /** 지금 상태를 그대로 담은 보드 주소 — 뒤로가기·로고 링크가 쓴다 */
-  boardHref: string;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);

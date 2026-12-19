@@ -49,6 +49,5 @@ describe('messages', async () => {
     ) => string;
     expect(t('team.memberCount', { count: 1 })).toBe('1 member');
     expect(t('team.memberCount', { count: 3 })).toBe('3 members');
-    expect(t('calendar.selectedCounts', { events: 1, todos: 2 })).toBe('1 event · 2 to-dos');
   });
 });

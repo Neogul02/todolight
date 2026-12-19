@@ -9,7 +9,7 @@ import { caretToEnd } from '@/lib/forms';
 import {
   cn,
   dueState,
-  formatDueDay,
+  showDueBadge,
   formatKSTTime,
   formatRelativeDay,
   subjectParticle,
@@ -27,7 +27,7 @@ import type { TypingUser } from '@/hooks/useTypingPresence';
 import type { FocusUser } from '@/hooks/useFocusPresence';
 
 const DUE_TONE = {
-  overdue: 'danger',
+  overdue: 'neutral', // 카드엔 안 뜬다(showDueBadge) — 남겨 둔 건 타입 때문
   today: 'warning',
   upcoming: 'neutral',
   none: 'neutral',
@@ -63,7 +63,7 @@ export default function TodoCard({
   open: boolean;
   onToggleOpen: () => void;
   onHandoff: (todo: Todo) => void;
-  /** 넘기기 시트를 연다 — 시트는 카드 바깥(ViewPager)에서 그린다 */
+  /** 넘기기 시트를 연다 — 시트는 카드 바깥(BoardPane)에서 그린다 */
   onGive: (todo: Todo) => void;
   /** 지금 이 할 일의 제목/메모를 입력 중인 다른 멤버들 */
   typingUsers?: TypingUser[];
@@ -77,7 +77,6 @@ export default function TodoCard({
 }) {
   const locale = useLocale() as Locale;
   const t = useTranslations('board');
-  const tDue = useTranslations('duePicker');
   const reduceMotion = useReducedMotion();
   // 체크 표시를 "그리는" 건 이 카드에서 방금 끝냈을 때뿐이다 — 이미 끝난 카드가 화면에
   // 올라올 때마다 체크가 일제히 그려지면 보드를 열 때마다 완료 목록이 번쩍인다.
@@ -401,7 +400,7 @@ export default function TodoCard({
             </p>
           )}
 
-          {(todo.due_date ||
+          {(showDueBadge(todo.due_date) ||
             askedByOther ||
             givenByOther ||
             handledByOther ||
@@ -410,11 +409,9 @@ export default function TodoCard({
             titleTypers.length > 0) && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {titleTypers.length > 0 && <Badge>{typingText(titleTypers)}</Badge>}
-              {todo.due_date && (
+              {showDueBadge(todo.due_date) && (
                 <Badge tone={DUE_TONE[due]}>
-                  {isDone
-                    ? formatRelativeDay(`${todo.due_date}T00:00:00Z`, locale)
-                    : formatDueDay(todo.due_date, locale, n => tDue('overdueDays', { count: n }))}
+                  {formatRelativeDay(`${todo.due_date}T00:00:00Z`, locale)}
                 </Badge>
               )}
               {askedByOther && (

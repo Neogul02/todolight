@@ -162,7 +162,10 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
 - `orgs/delete`는 이 API에서 **유일하게 소프트 삭제가 아니다.** cascade로 그 조직의 할 일·
   메모·일정·가계부가 함께 사라진다. 확인 두 단계 없이 부르지 말 것.
 
-### events
+### events — iOS 1.0 호환용
+
+웹과 iOS 1.1부터는 달력을 쓰지 않는다(2026-12-18). 이미 나가 있는 1.0이 부르므로 남겨 둔다 —
+새 클라이언트에서 쓰지 말 것.
 
 | 경로 | 본문 | `data` |
 |---|---|---|
@@ -176,7 +179,9 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
   Swift 쪽에도 같은 키로 표를 만든다.
 - 시작·끝을 거꾸로 넣으면 **막지 않고 뒤집어서 저장한다.**
 
-### ledger
+### ledger — iOS 1.0 호환용
+
+`events`와 같다 — 가계부는 웹·iOS 1.1부터 없다. 1.0을 위해서만 남긴다.
 
 | 경로 | 본문 | `data` |
 |---|---|---|

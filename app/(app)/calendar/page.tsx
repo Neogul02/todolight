@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
 
 /**
- * 달력은 이제 `/board`의 패널이다. 이 주소는 북마크·옛 링크·홈 화면 바로가기를 위해 남긴다 —
- * 지우면 이미 저장해 둔 사람이 404를 본다.
+ * 달력은 없앴다(2026-12-18, 투두에 집중). 북마크·홈 화면 바로가기가 404를 보지 않게
+ * 옛 주소는 보드로 보낸다.
  */
 export default function CalendarPage() {
-  redirect('/board?view=calendar');
+  redirect('/board');
 }

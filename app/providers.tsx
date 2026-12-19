@@ -94,8 +94,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       */}
       <Toaster
         position="bottom-center"
-        offset="calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)"
-        mobileOffset="calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)"
+        // 문자열로 주면 네 변 모두에 들어가 좌우 위치까지 밀린다 — 아래만 준다
+        offset={{ bottom: 'calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)' }}
+        mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)' }}
         toastOptions={{
           classNames: {
             // 내용만큼만 차지하는 작은 알약 — 화면을 가리지 않는다

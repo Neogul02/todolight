@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
@@ -24,12 +24,7 @@ import { cn, formatRelativeDay } from '@/lib/utils';
 import type { Locale } from '@/lib/locales';
 import type { Profile } from '@/types/db';
 import { SearchSheet } from './SearchSheet';
-import { AppContextProvider, parseAppView, type AppView, type OrgWithRole } from './OrgContext';
-
-/** 패널 주소. 보드는 기본값이라 쿼리를 붙이지 않는다 — 주소가 깔끔한 쪽이 공유하기 좋다 */
-function hrefOf(view: AppView): string {
-  return view === 'board' ? '/board' : `/board?view=${view}`;
-}
+import { AppContextProvider, type OrgWithRole } from './OrgContext';
 
 export default function AppShell({
   userId,
@@ -49,7 +44,6 @@ export default function AppShell({
   useDismissKeyboardOnOutsideTouch();
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const locale = useLocale() as Locale;
   const t = useTranslations('appshell');
@@ -60,8 +54,8 @@ export default function AppShell({
   /*
     조직 목록·내 프로필을 클라이언트 쿼리로 들고 있는다.
 
-    `(app)/layout.tsx`는 라우트가 아니라 패널 트랙(ViewPager) 위에서 딱 한 번만 실행된다 —
-    보드·달력·가계부 전환은 `history.replaceState`라 서버 컴포넌트가 다시 돌 계기가 없다.
+    `(app)/layout.tsx`는 보드에 머무는 동안 다시 실행되지 않는다 — 서버 컴포넌트가 다시 돌
+    계기가 없다.
     예전엔 orgs·profile을 그 한 번의 서버 렌더 값 그대로 프롭으로 물고 살았는데, 그러면
     모바일에서 앱을 오래 백그라운드에 뒀다 돌아왔을 때(서버리스 콜드 스타트가 겹치기 쉬운
     타이밍) 그 한 번의 조회가 실패해도 다시 시도할 방법이 없어 "조직이 없다" 화면이
@@ -114,22 +108,9 @@ export default function AppShell({
   const [searchOpen, setSearchOpen] = useState(false);
 
   /*
-    지금 보이는 패널.
-
-    첫 값만 주소에서 읽고(딥링크·새로고침·`/calendar` 리다이렉트가 이 길로 들어온다),
-    그 뒤로는 이 state가 진실이다. 바뀔 때 주소는 **replaceState로만** 갈아끼운다 —
-    Next 네비게이션이 아니라서 RSC 왕복이 없고, 히스토리에 패널마다 항목이 쌓이지 않아
-    뒤로가기 한 번이 앱 밖이 아니라 "직전에 있던 화면"으로 간다.
-
-    useSearchParams()는 layout.tsx의 Suspense 안이라 프리렌더 경고가 나지 않는다.
-  */
-  const [view, setView] = useState<AppView>(() => parseAppView(searchParams.get('view')));
-
-  /*
     라우트 전환 페이드.
 
-    보드·달력·가계부는 이제 라우트가 아니라 한 페이지 안의 패널이라(ViewPager) 여기를
-    타지 않는다 — 남는 건 `/board` ↔ `/team` · `/me` · `/orgs/new`뿐이다.
+    `/board` ↔ `/team` · `/me` · `/orgs/new` 사이를 오갈 때다.
     라우트가 바뀌어도 레이아웃(AppShell)은 그대로 남고 children만 바뀌므로, 그 children을
     pathname으로 키를 준 AnimatePresence로 감싸면 전환에 부드러운 느낌이 붙는다.
 
@@ -173,35 +154,9 @@ export default function AppShell({
   ];
 
   const activeOrg = orgs.find(o => o.id === activeOrgId) ?? null;
-  // 세 패널이 전부 여기 산다 — 팀·설정·새 조직만 별도 라우트다.
+  // 보드가 매일 보는 화면이고, 팀·설정·새 조직은 어쩌다 들르는 별도 라우트다.
   const onBoard = pathname === '/board';
-  const showViewSwitch = onBoard;
-  /*
-    조직이 하나도 없으면 세 패널이 전부 같은 "조직이 없어요" 안내다 — 눌러도 아무것도 안 바뀌는
-    뷰 버튼은 숨기고, 탭바에는 메뉴(초대 받기·조직 만들기로 가는 문)만 남긴다.
-  */
-  const hasOrgs = orgs.length > 0;
-  // 설정에서 끄면 버튼 자체를 감춘다. 다만 이미 가계부를 보고 있다면 남겨 둔다 —
-  // 켜 놓고 들어왔다가 다른 기기에서 끄면 나갈 길이 사라진다.
-  const showLedgerButton = (profile?.show_ledger ?? true) || view === 'ledger';
-  const showCalendarButton = (profile?.show_calendar ?? true) || view === 'calendar';
-  const boardHref = hrefOf(view);
-
-  /*
-    패널 전환.
-
-    `/board` 안에서는 state만 바꾸고 주소는 replaceState로 맞춘다 — Next 네비게이션이 아니라서
-    RSC 왕복도, 컴포넌트 재마운트도 없다. 바로 이게 전환이 끊기던 원인이었다.
-    `/board` 밖(팀·설정)에서는 진짜 이동이 필요하니 원하는 패널을 쿼리에 실어 push한다.
-  */
-  const goToView = useCallback(
-    (next: AppView) => {
-      setView(next);
-      if (pathname === '/board') window.history.replaceState(null, '', hrefOf(next));
-      else router.push(hrefOf(next));
-    },
-    [pathname, router]
-  );
+  const showTabBar = onBoard;
 
   useEffect(() => {
     if (profile?.theme) applyTheme(profile.theme);
@@ -211,7 +166,7 @@ export default function AppShell({
     PC 단축키 — ⌘K / Ctrl+K는 어디서든, `/`는 입력칸 밖에서만 검색을 연다.
     탭바 버튼과 조건이 같다(보드 화면 + 조직이 있을 때).
   */
-  const canSearch = showViewSwitch && hasOrgs && !!activeOrgId;
+  const canSearch = showTabBar && orgs.length > 0 && !!activeOrgId;
   useEffect(() => {
     if (!canSearch) return;
     function onKey(e: KeyboardEvent) {
@@ -272,7 +227,7 @@ export default function AppShell({
       if (data.accept && data.orgId) {
         selectOrg(data.orgId);
         setMenuOpen(false);
-        goToView('board');
+        if (pathname !== '/board') router.push('/board');
       }
       router.refresh();
     },
@@ -305,17 +260,14 @@ export default function AppShell({
         openMenu: () => setMenuOpen(true),
         pendingInvites: pendingCount,
         isManager: activeOrg?.role === 'owner' || activeOrg?.role === 'admin',
-        view,
-        goToView,
-        boardHref,
       }}
     >
       <div className="flex min-h-dvh flex-col">
         {/*
           헤더는 **보드에서만 감춘다.**
 
-          보드·달력·가계부는 매일 들여다보는 화면이라 폰에서 세로 52px을 상단 바에 내주는 게
-          아깝다 — 거기서는 아바타를 콘텐츠 위에 띄우고 뷰 전환은 하단 탭바가 맡는다.
+          보드는 매일 들여다보는 화면이라 폰에서 세로 52px을 상단 바에 내주는 게
+          아깝다 — 거기서는 검색·프로필을 하단 탭바 알약에 둔다.
           반대로 팀·내 설정·새 조직은 어쩌다 한 번 들어와 볼일을 보고 나가는 화면이라
           "여기가 어디고 어떻게 나가나"가 분명한 쪽이 낫다 — 평범한 상단 바를 둔다.
           (그러면 뒤로가기·아바타를 콘텐츠 위에 따로 띄울 필요도 없어진다.)
@@ -329,11 +281,10 @@ export default function AppShell({
           <div className="mx-auto flex h-14 w-full max-w-[1760px] items-center gap-1 px-2 sm:px-3">
             {/*
               보드가 아닌 화면에서는 되돌아갈 길을 남긴다.
-              달력·가계부는 예외 — 뷰 세그먼트가 그대로 떠 있어서 거기서 바로 보드로 갈 수 있다.
             */}
             {!onBoard && (
               <Link
-                href={boardHref}
+                href="/board"
                 aria-label={t('boardBack')}
                 className="grid size-10 shrink-0 place-items-center rounded-full no-select active:bg-canvas-soft"
               >
@@ -344,11 +295,11 @@ export default function AppShell({
             {/*
               조직 전환은 프로필 메뉴로 옮겼다 — 여기를 눌러도 조직은 안 바뀐다.
               대신 로고를 누르면 홈으로 가는 흔한 관례대로 기본 보드로 보낸다 —
-              대시보드·달력·팀·설정 어디에 있든 내 할 일 목록으로 돌아오는 가장 짧은 길이다.
+              팀·설정 어디에 있든 내 할 일 목록으로 돌아오는 가장 짧은 길이다.
               뒤로가기 화살표와 목적지가 같아서 별도 아이콘 없이 이 영역 전체가 그 역할을 겸한다.
             */}
             <Link
-              href={boardHref}
+              href="/board"
               aria-label={t('boardBack')}
               className="mr-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-full px-2 py-1.5 no-select transition-colors active:bg-canvas-soft"
             >
@@ -390,60 +341,26 @@ export default function AppShell({
         </header>
 
         {/*
-          하단 탭바 — 헤더의 뷰 세그먼트를 그대로 옮긴 것이라 조건도 같다: 보드 라우트에서만.
+          하단 탭바 — 보드 라우트에서만 뜬다. 검색과 프로필, 둘 다 시트를 연다.
+          (보드·달력·가계부 뷰 전환이 있던 자리다. 2026-12-18에 달력·가계부를 없애면서
+          보드 버튼도 뺐다 — 화면이 하나뿐이면 늘 눌려 있는 버튼은 아무 일도 안 한다.)
 
           알약만 뜨고 그 좌우로는 화면이 그대로 보인다. 감싸는 nav는 가로로 꽉 차 있지만
           **`pointer-events-none`이라 투명한 띠가 아니라 없는 것과 같다** — 안 그러면 알약
           옆의 빈 자리를 눌렀을 때 밑에 있는 카드가 아니라 이 띠가 탭을 먹는다.
           누를 것은 알약뿐이라 거기만 `pointer-events-auto`로 되살린다.
 
-          **프로필도 여기 있다.** 한때는 콘텐츠 위 우상단에 따로 띄웠는데, 그러면 세 패널이
-          전부 그 자리를 피해 여백을 예약해야 했다 — 보드 칩 줄의 `pr-12`, 달력·가계부 월
-          이동 줄의 `px-12`. 게다가 달 이름을 화면 가운데에 두려면 아무것도 없는 왼쪽 48px까지
-          같이 비워야 했다. 예약을 걷어내니 상단이 통째로 콘텐츠가 됐다.
+          **프로필도 여기 있다.** 한때는 콘텐츠 위 우상단에 따로 띄웠는데, 그러면 화면마다
+          그 자리를 피해 여백을 예약해야 했다(보드 칩 줄의 `pr-12` 등). 예약을 걷어내니
+          상단이 통째로 콘텐츠가 됐다.
           6.7" 화면에서 우상단은 한 손으로 가장 닿기 어려운 자리이기도 하다 —
           초대 수락·조직 전환·로그아웃이 전부 그 안에 있는데.
         */}
-        {showViewSwitch && (
+        {showTabBar && (
           <nav className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-40 flex justify-center">
             <div className="pointer-events-auto flex items-center gap-1 rounded-full glass p-1.5 no-select">
-              {hasOrgs && (
-                <>
-                  <TabBarButton
-                    active={view === 'board'}
-                    label={t('viewBoard')}
-                    onClick={() => goToView('board')}
-                    Icon={BoardViewIcon}
-                  />
-                  {showCalendarButton && (
-                    <TabBarButton
-                      active={view === 'calendar'}
-                      label={t('viewCalendar')}
-                      onClick={() => goToView('calendar')}
-                      Icon={CalendarIcon}
-                    />
-                  )}
-                  {showLedgerButton && (
-                    <TabBarButton
-                      active={view === 'ledger'}
-                      label={t('viewLedger')}
-                      onClick={() => goToView('ledger')}
-                      Icon={LedgerIcon}
-                    />
-                  )}
-
-                  {/*
-                앞의 셋은 패널을 바꾸고 프로필은 시트를 연다 — 같은 알약에 있어도 하는 일이
-                다르므로 얇은 선으로 갈라 둔다. 헤더의 뷰 세그먼트가 보드·대시보드와
-                달력·가계부를 가르는 방식과 같다.
-              */}
-                  <span aria-hidden className="mx-0.5 h-7 w-px shrink-0 bg-hairline-strong" />
-                </>
-              )}
-
               {/*
-                검색도 프로필처럼 **시트를 연다** — 그래서 구분선 오른쪽, 프로필 옆이다.
-                패널이 아니므로 활성 판(layoutId)도 붙지 않는다.
+                검색 — 프로필처럼 **시트를 연다.**
               */}
               {canSearch && (
                 <button
@@ -460,9 +377,7 @@ export default function AppShell({
               )}
 
               {/*
-                **`active` 판(layoutId)이 붙지 않는다.** 저 판은 "지금 보고 있는 패널"을
-                가리키는 표시인데 프로필은 패널이 아니라 시트라, 눌러도 보고 있는 화면은
-                그대로다. 판이 여기로 미끄러지면 보드에서 벗어난 것처럼 보인다.
+                프로필 — 받은 초대 · 조직 전환 · 관리 · 로그아웃 시트를 연다.
               */}
               <button
                 type="button"
@@ -629,51 +544,6 @@ export default function AppShell({
   );
 }
 
-function TabBarButton({
-  active,
-  label,
-  onClick,
-  Icon,
-  className,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-  Icon: (p: { className?: string }) => React.ReactElement;
-  className?: string;
-}) {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'relative flex w-16 flex-col items-center gap-0.5 rounded-full py-1.5 transition-[color,transform] active:scale-[0.92]',
-        active ? 'text-ink' : 'text-ink-muted',
-        className
-      )}
-    >
-      {active && (
-        <motion.span
-          layoutId="tabbar-active"
-          transition={
-            reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }
-          }
-          className="absolute inset-0 rounded-full bg-accent-soft"
-          aria-hidden
-        />
-      )}
-      {/* 판은 배경이라 글자·아이콘이 그 위에 와야 한다 */}
-      <Icon className="relative size-[22px]" />
-      <span className={cn('relative text-[10px]', active ? 'font-semibold' : 'font-medium')}>
-        {label}
-      </span>
-    </button>
-  );
-}
-
 function SearchIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -699,53 +569,6 @@ function CheckIcon({ className }: { className?: string }) {
       strokeWidth="2.2"
     >
       <path d="m5 12.5 4.5 4.5L19 7" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function BoardViewIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <rect x="3.5" y="4" width="7" height="16" rx="1.6" />
-      <rect x="13.5" y="4" width="7" height="16" rx="1.6" />
-    </svg>
-  );
-}
-
-function CalendarIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-      <path d="M3.5 10h17M8 3.5v3M16 3.5v3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/* 지폐 — 달력(사각형 + 가로줄 + 위쪽 고리)과 실루엣이 겹치지 않게 가운데를 동그라미로 뚫었다 */
-function LedgerIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
-      <circle cx="12" cy="12" r="2.6" />
-      <path d="M6 12h.01M18 12h.01" strokeLinecap="round" />
     </svg>
   );
 }
