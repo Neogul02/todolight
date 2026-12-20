@@ -117,7 +117,11 @@ final class BoardStore {
     /// (앱이 앞에 있을 때의 갱신은 위젯 예산을 쓰지 않지만, 같은 그림을 다시 그릴 이유도 없다).
     private func publishWidget() {
         let snapshot = WidgetSnapshot.make(orgName: orgName, todos: todos, userId: userId, lang: AppLang.current.rawValue)
-        if SharedStore.save(snapshot) { WidgetCenter.shared.reloadAllTimelines() }
+        if SharedStore.save(snapshot) {
+            WidgetCenter.shared.reloadAllTimelines()
+            // 잠금화면 라이브 액티비티도 같은 스냅숏으로(켜 둔 게 없으면 아무 일도 안 한다)
+            Task { await MyTodosActivity.sync(snapshot) }
+        }
     }
 
     /// 쌓아 둔 쓰기를 순서대로 보낸다. 다시 닿지 못하면 멈추고(다음 기회에), 서버가 거절한 것은 버리고 알린다.

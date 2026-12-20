@@ -47,6 +47,7 @@ final class SessionStore {
         // 잠금화면에 남의 할 일이 남으면 안 된다
         SharedStore.clear()
         WidgetCenter.shared.reloadAllTimelines()
+        await MyTodosActivity.endAll()
         try? await Backend.shared.supabase.auth.signOut()
     }
 }

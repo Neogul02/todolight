@@ -494,6 +494,10 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
 - 위젯은 **할 일 체크 줄만** 위에서부터 그린다 — 「N개 남음」·조직 이름 머리줄도, 마감 날짜도
   없다. 작은 칸에서 그 글자들이 제목 자리를 먹었다. 동그라미 잠금화면은 숫자 하나.
   날짜를 안 그리므로 자정 갱신도 없다(타임라인 한 장, 갱신은 앱의 `reloadAllTimelines`만).
+- 잠금화면 위젯 칸은 iOS가 정한다(직사각형이 최대). 그 칸은 `ViewThatFits`로 들어가는 가장 큰 글자로 채운다.
+  **그보다 크게는 라이브 액티비티**(`LiveActivity/` · 위젯 `MyTodosLiveActivity`) — 설정의 「잠금화면에 크게 띄우기」로 켜고,
+  위젯과 같은 스냅숏을 그린다. 서버 푸시로 고치지 않는다(앱이 스냅숏을 쓸 때·줄을 눌러 끝낼 때만 바뀐다). 8시간 뒤 iOS가 내린다.
+  줄 버튼은 `LiveActivityIntent`라 앱 프로세스에서 돈다 — `ActivityActions`가 타깃마다 따로 있는 이유다.
 - 위젯 타깃은 `AppConfig.swift`·`SharedAuth.swift`를 같이 컴파일한다 — 그 두 파일에서 앱 전용 타입(`AppLang` 등)을
   부르면 위젯 빌드가 깨진다. 약관 주소(`legalURL`)가 `Lang.swift`의 extension에 있는 이유다.
 - iOS는 로그인한 뒤에 권한을 묻는다(`Push.start()`). 알림을 누르면 그 조직으로 가고,
