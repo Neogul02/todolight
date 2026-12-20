@@ -782,7 +782,13 @@ struct RemoteImage<Placeholder: View>: View {
             }
         }
         .task(id: url) {
-            guard ImageMemo.shared.image(for: url) == nil else { return }
+            // 캐시에 이미 있어도 그냥 돌아가면 안 된다 — 이 뷰의 body가 캐시가 비어 있을 때 먼저 그려졌고
+            // (LazyHStack이 옆 컬럼을 미리 그리는 동안 칩이 같은 사진을 받아 둔 경우) NSCache는 관찰되지
+            // 않아서, state를 안 건드리면 다시 그려질 계기가 없어 이니셜이 영영 남는다.
+            if let hit = ImageMemo.shared.image(for: url) {
+                if loaded?.url != url { loaded = (url, hit) }
+                return
+            }
             if let image = await ImageMemo.shared.load(url), !Task.isCancelled { loaded = (url, image) }
         }
     }
