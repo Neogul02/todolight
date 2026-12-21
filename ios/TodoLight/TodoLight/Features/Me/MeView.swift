@@ -25,6 +25,7 @@ struct MeView: View {
     @State private var notifyMy = true
     @State private var notifyOrg = true
     @State private var notifyTeam = false
+    @State private var liveOn = MyTodosActivity.isRunning
     @State private var photoURL: String?
     @State private var photoItem: PhotosPickerItem?
     @State private var uploading = false
@@ -59,6 +60,8 @@ struct MeView: View {
         .background(CanvasBackground())
         .overlay(alignment: .bottom) { Toast(message: $toast) }
         .task { await load() }
+        // 8시간이 지나 iOS가 내렸거나 잠금화면에서 밀어 치웠을 수 있다 — 들어올 때마다 실제 상태로
+        .onAppear { liveOn = MyTodosActivity.isRunning }
         .task(id: name) { await saveNameAfterPause() }
         .onChange(of: photoItem) { _, item in if let item { Task { await upload(item) } } }
         .sheet(isPresented: $proOpen) { ProSheet(userId: userId) }
@@ -203,8 +206,18 @@ struct MeView: View {
                     let next = showDone
                     Task { await save { try await api.updateProfile(showDone: next) } onFail: { showDone = !next } }
                 }
+                settingToggle(tr("잠금화면에 크게 띄우기", "Show big on Lock Screen", "ロック画面に大きく表示", "在锁定屏幕上大字显示"), isOn: liveOn) {
+                    toggleLiveActivity()
+                }
             }
             .padding(.top, 12)
+            // 기기에만 남는 값이라(계정에 저장하지 않는다) 언제 꺼지는지를 적어 둔다
+            Text(tr("내 할 일 네 줄을 잠금화면 아래에 띄워요. 8시간 뒤 저절로 내려가요.",
+                    "Pins your top four to-dos to the Lock Screen. Goes away after 8 hours.",
+                    "自分のタスク4件をロック画面に表示します。8時間後に自動で消えます。",
+                    "在锁定屏幕底部显示 4 条我的待办，8 小时后自动消失。"))
+                .font(.tlCaption).foregroundStyle(tk.inkFaint)
+                .padding(.top, 6)
         }
     }
 
@@ -275,6 +288,27 @@ struct MeView: View {
     }
 
     // MARK: 조각
+
+    /// 잠금화면 라이브 액티비티 — 계정이 아니라 이 기기의 일이라 서버에 저장하지 않는다
+    private func toggleLiveActivity() {
+        if liveOn {
+            liveOn = false
+            Task { await MyTodosActivity.endAll() }
+            return
+        }
+        guard MyTodosActivity.isAllowed else {
+            toast = tr("설정 > todolight > 실시간 현황을 켜 주세요.", "Turn on Live Activities in Settings > todolight.",
+                       "設定 > todolight > ライブアクティビティをオンにしてください。", "请在 设置 > todolight 中打开“实时活动”。")
+            return
+        }
+        do {
+            try MyTodosActivity.start()
+            liveOn = true
+        } catch {
+            toast = tr("잠금화면에 띄우지 못했어요. 잠시 뒤 다시 해 주세요.", "Couldn't show it on the Lock Screen. Try again shortly.",
+                       "ロック画面に表示できませんでした。しばらくしてからもう一度お試しください。", "无法在锁定屏幕上显示，请稍后再试。")
+        }
+    }
 
 
     private func settingToggle(_ label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
