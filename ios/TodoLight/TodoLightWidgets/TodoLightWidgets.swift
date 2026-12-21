@@ -10,6 +10,7 @@ import WidgetKit
 struct TodoLightWidgetBundle: WidgetBundle {
     var body: some Widget {
         MyTodosWidget()
+        MyTodosLiveActivity()
         QuickAddControl()
     }
 }
@@ -90,14 +91,27 @@ struct MyTodosView: View {
     }
 
     /// 잠금화면 — 급한 것 세 줄. 「N개 남음」 같은 머리줄은 두지 않는다: 칸이 작아 그 한 줄이 할 일 하나를 밀어냈다.
-    /// 줄을 누르면 끝난다
+    /// 줄을 누르면 끝난다.
+    ///
+    /// 칸 크기는 iOS가 정한다(직사각형이 가장 크다). 예전엔 캡션 글자 세 줄이라 칸 아래 삼분의 일이 비어 있었다 —
+    /// 칸을 꽉 채우는 가장 큰 글자부터 해 보고, 안 들어가면(작은 기기·큰 글씨 설정) 한 단계씩 줄인다.
+    /// 그보다 크게 보려면 라이브 액티비티(`MyTodosLiveActivity`)다.
     private func rectangular(_ s: WidgetSnapshot, _ t: Words) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        ViewThatFits(in: .vertical) {
+            rectangularRows(s, t, font: .subheadline.weight(.medium), spacing: 2)
+            rectangularRows(s, t, font: .footnote.weight(.medium), spacing: 1)
+            rectangularRows(s, t, font: .caption, spacing: 1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func rectangularRows(_ s: WidgetSnapshot, _ t: Words, font: Font, spacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: spacing) {
             if s.items.isEmpty {
                 Label(t.allDone, systemImage: "checkmark").font(.headline)
             } else {
                 ForEach(s.items.prefix(3), id: \.id) { item in
-                    row(item, t, compact: true)
+                    row(item, t, compact: true, font: font)
                         .transition(.asymmetric(insertion: .push(from: .bottom), removal: .opacity))
                 }
             }
@@ -152,13 +166,13 @@ struct MyTodosView: View {
     /// 내 것이 아닌 줄(같이하기로 참여한 남의 할 일)은 끝내려면 메모가 필요한 "대신 처리"라 버튼이 아니다 —
     /// 누르면 위젯 기본 동작대로 앱이 열린다.
     @ViewBuilder
-    private func row(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool) -> some View {
+    private func row(_ item: WidgetSnapshot.Item, _ t: Words, compact: Bool, font: Font? = nil) -> some View {
         let mine = item.mine == true
         let line = HStack(spacing: compact ? 4 : 8) {
             Image(systemName: mine ? "circle" : "person.2")
-                .font(compact ? .caption : .body)
+                .font(font ?? (compact ? .caption : .body))
                 .foregroundStyle(.secondary)
-            Text(item.title).font(compact ? .caption : .subheadline).lineLimit(1)
+            Text(item.title).font(font ?? (compact ? .caption : .subheadline)).lineLimit(1)
         }
         .frame(maxWidth: .infinity, minHeight: compact ? 0 : 28, alignment: .leading)
         .contentShape(Rectangle())

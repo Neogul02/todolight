@@ -124,6 +124,8 @@ struct ReorderHandle: ViewModifier {
         guard state.dragging == id else { return }
         let p = state.axis == .vertical ? point.y : point.x
         if let next = state.move(to: p, canSwap: canSwap) {
+            // 자리가 하나 바뀔 때마다 톡 — 몇 칸 지나왔는지 손으로 센다
+            Haptics.shared.play(.select)
             Motion.run(Motion.quick, reduce: reduce) { state.order = next }
         }
     }

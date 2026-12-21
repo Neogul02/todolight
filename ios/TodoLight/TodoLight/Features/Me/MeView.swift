@@ -22,11 +22,10 @@ struct MeView: View {
     @State private var name = ""
     @State private var savedName = ""
     @State private var showDone = true
-    @State private var showLedger = true
-    @State private var showCalendar = true
     @State private var notifyMy = true
     @State private var notifyOrg = true
     @State private var notifyTeam = false
+    @State private var liveOn = MyTodosActivity.isRunning
     @State private var photoURL: String?
     @State private var photoItem: PhotosPickerItem?
     @State private var uploading = false
@@ -34,6 +33,7 @@ struct MeView: View {
     @State private var deleteOpen = false
     @State private var proOpen = false
     @State private var manageOpen = false
+    @State private var handleOpen = false
 
     private var api: APIClient { Backend.shared.api }
 
@@ -60,11 +60,19 @@ struct MeView: View {
         .background(CanvasBackground())
         .overlay(alignment: .bottom) { Toast(message: $toast) }
         .task { await load() }
+        // 8시간이 지나 iOS가 내렸거나 잠금화면에서 밀어 치웠을 수 있다 — 들어올 때마다 실제 상태로
+        .onAppear { liveOn = MyTodosActivity.isRunning }
         .task(id: name) { await saveNameAfterPause() }
         .onChange(of: photoItem) { _, item in if let item { Task { await upload(item) } } }
         .sheet(isPresented: $proOpen) { ProSheet(userId: userId) }
         .manageSubscriptionsSheet(isPresented: $manageOpen)
         .task { if AppConfig.purchasesEnabled { await ProStore.shared.refresh() } }
+        .sheet(isPresented: $handleOpen) {
+            HandleSheet(current: profile?.handle) { p in
+                profile = p
+                toast = tr("아이디를 바꿨어요.", "ID updated.", "IDを変更しました。", "ID 已更新。")
+            }
+        }
         .sheet(isPresented: $deleteOpen) {
             DeleteAccountSheet { await session.signOut() }
         }
@@ -91,6 +99,24 @@ struct MeView: View {
                     .onChange(of: name) { _, v in if v.count > 30 { name = String(v.prefix(30)) } }
             }
             .padding(.top, 16)
+            // 아이디는 이름과 달리 겹치면 안 돼서 바로 저장하지 않는다 — 시트에서 정하고, 쓰이고 있으면 그 자리에서 말한다
+            VStack(alignment: .leading, spacing: 6) {
+                Text(tr("아이디", "ID", "ID", "ID")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
+                Button { handleOpen = true } label: {
+                    HStack {
+                        Text(profile?.handle.map { "@\($0)" } ?? tr("아직 없어요 — 정하면 아이디로 초대받을 수 있어요", "Not set — set one so you can be invited by ID", "まだありません — 決めるとIDで招待を受けられます", "尚未设置 — 设置后即可通过 ID 被邀请"))
+                            .font(.tl(15)).foregroundStyle(profile?.handle == nil ? tk.inkMuted : tk.ink)
+                            .lineLimit(1)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(tk.inkFaint)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .tlField()
+                .disabled(profile == nil)
+            }
+            .padding(.top, 12)
         }
     }
 
@@ -156,7 +182,7 @@ struct MeView: View {
                     let next = notifyMy
                     Task { await save { try await api.updateProfile(notifyMyTodos: next) } onFail: { notifyMy = !next } }
                 }
-                settingToggle(tr("조직 일정·새 멤버", "Org events and new members", "チームの予定・新しいメンバー", "团队日程·新成员"), isOn: notifyOrg) {
+                settingToggle(tr("새 멤버·조직 소식", "New members and org updates", "新しいメンバー・チームのお知らせ", "新成员·团队动态"), isOn: notifyOrg) {
                     notifyOrg.toggle()
                     let next = notifyOrg
                     Task { await save { try await api.updateProfile(notifyOrg: next) } onFail: { notifyOrg = !next } }
@@ -180,18 +206,18 @@ struct MeView: View {
                     let next = showDone
                     Task { await save { try await api.updateProfile(showDone: next) } onFail: { showDone = !next } }
                 }
-                settingToggle(tr("달력 쓰기", "Use the calendar", "カレンダーを使う", "使用日历"), isOn: showCalendar) {
-                    showCalendar.toggle()
-                    let next = showCalendar
-                    Task { await save { try await api.updateProfile(showCalendar: next) } onFail: { showCalendar = !next } }
-                }
-                settingToggle(tr("가계부 쓰기", "Use the ledger", "支出を使う", "使用支出"), isOn: showLedger) {
-                    showLedger.toggle()
-                    let next = showLedger
-                    Task { await save { try await api.updateProfile(showLedger: next) } onFail: { showLedger = !next } }
+                settingToggle(tr("잠금화면에 크게 띄우기", "Show big on Lock Screen", "ロック画面に大きく表示", "在锁定屏幕上大字显示"), isOn: liveOn) {
+                    toggleLiveActivity()
                 }
             }
             .padding(.top, 12)
+            // 기기에만 남는 값이라(계정에 저장하지 않는다) 언제 꺼지는지를 적어 둔다
+            Text(tr("내 할 일 네 줄을 잠금화면 아래에 띄워요. 8시간 뒤 저절로 내려가요.",
+                    "Pins your top four to-dos to the Lock Screen. Goes away after 8 hours.",
+                    "自分のタスク4件をロック画面に表示します。8時間後に自動で消えます。",
+                    "在锁定屏幕底部显示 4 条我的待办，8 小时后自动消失。"))
+                .font(.tlCaption).foregroundStyle(tk.inkFaint)
+                .padding(.top, 6)
         }
     }
 
@@ -262,6 +288,27 @@ struct MeView: View {
     }
 
     // MARK: 조각
+
+    /// 잠금화면 라이브 액티비티 — 계정이 아니라 이 기기의 일이라 서버에 저장하지 않는다
+    private func toggleLiveActivity() {
+        if liveOn {
+            liveOn = false
+            Task { await MyTodosActivity.endAll() }
+            return
+        }
+        guard MyTodosActivity.isAllowed else {
+            toast = tr("설정 > todolight > 실시간 현황을 켜 주세요.", "Turn on Live Activities in Settings > todolight.",
+                       "設定 > todolight > ライブアクティビティをオンにしてください。", "请在 设置 > todolight 中打开“实时活动”。")
+            return
+        }
+        do {
+            try MyTodosActivity.start()
+            liveOn = true
+        } catch {
+            toast = tr("잠금화면에 띄우지 못했어요. 잠시 뒤 다시 해 주세요.", "Couldn't show it on the Lock Screen. Try again shortly.",
+                       "ロック画面に表示できませんでした。しばらくしてからもう一度お試しください。", "无法在锁定屏幕上显示，请稍后再试。")
+        }
+    }
 
 
     private func settingToggle(_ label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
@@ -339,8 +386,6 @@ struct MeView: View {
         name = p.displayName
         savedName = p.displayName
         showDone = p.showDone
-        showLedger = p.showLedger
-        showCalendar = p.showCalendar ?? true
         notifyMy = p.notifyMyTodos ?? true
         notifyOrg = p.notifyOrg ?? true
         notifyTeam = p.notifyTeamTodos ?? false
@@ -360,6 +405,7 @@ struct MeView: View {
             savedName = before
             name = before
         }
+        if let profile, profile.displayName == next { MyProfileChange.shared.publish(profile) }
     }
 
     private func pickLang(_ next: AppLang) {
@@ -404,8 +450,12 @@ struct MeView: View {
             try await storage.upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg", upsert: true))
             // 경로가 늘 같아 브라우저·AsyncImage가 옛 사진을 캐시한다 — 주소 끝을 바꿔 무효화한다
             let url = try storage.getPublicURL(path: path).absoluteString + "?v=\(Int(Date().timeIntervalSince1970 * 1000))"
-            profile = try await api.updateProfile(avatarUrl: .set(url))
+            // 올린 그림을 그 주소로 먼저 들고 있는다 — 탭바·보드가 다시 내려받는 동안 첫 글자로 깜빡이지 않게
+            if let image = UIImage(data: jpeg), let key = URL(string: url) { ImageMemo.shared.put(image, for: key) }
+            let saved = try await api.updateProfile(avatarUrl: .set(url))
+            profile = saved
             photoURL = url
+            MyProfileChange.shared.publish(saved)
             toast = tr("사진을 바꿨어요", "Photo updated", "写真を変更しました", "已更换照片")
         } catch {
             toast = error is CancellationError ? tr("사진을 읽지 못했어요", "Couldn't read that photo", "写真を読み込めませんでした", "无法读取这张照片") : BoardStore.message(error)
@@ -417,8 +467,10 @@ struct MeView: View {
         defer { uploading = false }
         do {
             _ = try await Backend.shared.supabase.storage.from("avatars").remove(paths: ["\(userId)/avatar.webp"])
-            profile = try await api.updateProfile(avatarUrl: .clear)
+            let saved = try await api.updateProfile(avatarUrl: .clear)
+            profile = saved
             photoURL = nil
+            MyProfileChange.shared.publish(saved)
             toast = tr("사진을 지웠어요", "Photo removed", "写真を削除しました", "已删除照片")
         } catch {
             toast = BoardStore.message(error)
@@ -465,8 +517,8 @@ private struct DeleteAccountSheet: View {
                 ForEach([
                     tr("로그인 정보와 이름·이메일·프로필 사진을 지워요. 다시 로그인할 수 없어요.", "Your sign-in details, name, email, and profile photo are deleted. You will not be able to sign in again.", "ログイン情報と名前・メールアドレス・プロフィール写真を削除します。再びログインすることはできません。", "将删除登录信息以及名字、邮箱和头像，之后无法再登录。"),
                     tr("방장으로 있는 조직은 남은 멤버 중 먼저 들어온 관리자에게 방장을 넘겨요.", "Orgs you own are handed to the longest-standing admin among the remaining members.", "オーナーを務めているチームは、残ったメンバーのうち最も早く参加した管理者にオーナーを引き継ぎます。", "你担任所有者的团队，会把所有者转交给剩余成员中最早加入的管理员。"),
-                    tr("나 혼자인 조직은 그 조직의 할 일·일정·가계부와 함께 지워요.", "Orgs where you are the only member are deleted, along with their to-dos, events, and ledger.", "自分しかいないチームは、そのチームのタスク・予定・支出と一緒に削除します。", "只有你一个人的团队，会连同其中的待办·日程·支出一起删除。"),
-                    tr("팀에 남긴 할 일과 메모, 가계부 기록은 이름 없이 남아요 — 팀의 장부가 나 때문에 바뀌면 안 되니까요.", "To-dos, notes, and ledger entries you left with your team stay, without your name — your team's books shouldn't change because you left.", "チームに残したタスクやメモ、支出の記録は名前なしで残ります。自分が抜けたことでチームの記録が変わってはいけないからです。", "你在团队中留下的待办、备注和支出记录会以匿名方式保留 — 团队的账本不应因为你离开而改变。"),
+                    tr("나 혼자인 조직은 그 조직의 할 일과 함께 지워요.", "Orgs where you are the only member are deleted, along with their to-dos.", "自分しかいないチームは、そのチームのタスクと一緒に削除します。", "只有你一个人的团队，会连同其中的待办一起删除。"),
+                    tr("팀에 남긴 할 일과 메모는 이름 없이 남아요 — 팀의 기록이 나 때문에 바뀌면 안 되니까요.", "To-dos and notes you left with your team stay, without your name — your team's records shouldn't change because you left.", "チームに残したタスクやメモは名前なしで残ります。自分が抜けたことでチームの記録が変わってはいけないからです。", "你在团队中留下的待办和备注会以匿名方式保留 — 团队的记录不应因为你离开而改变。"),
                 ], id: \.self) { Text($0).font(.tlBodySm).foregroundStyle(tk.ink) }
             }
             .padding(14)
@@ -484,7 +536,7 @@ private struct DeleteAccountSheet: View {
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.medium, .large])
-        .presentationBackground(tk.glassBgStrong)
+        .presentationBackground { tk.glassBgStrong.background(.regularMaterial) }
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(deleting)
     }
