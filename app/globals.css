@@ -720,7 +720,7 @@ body [data-sonner-toaster] {
   border-radius: 1.375rem;
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: var(--shadow-level-2);
+  box-shadow: var(--shadow-2);
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
