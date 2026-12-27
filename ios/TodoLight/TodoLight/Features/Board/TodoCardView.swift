@@ -32,8 +32,12 @@ struct TodoCardView: View {
                     CheckBox(checked: done, round: true, awaiting: awaitingAck)
                         .padding(.vertical, 8)
                         .padding(.trailing, 10)
+                        .padding(.leading, 14)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScale())
+                // 카드 왼쪽 여백까지 누르는 자리로 쓴다 — 그림은 그대로, 폭만 30 → 44pt(웹 TodoCard와 같다)
+                .padding(.leading, -14)
                 .accessibilityLabel(awaitingAck
                     ? tr("확인했어요 — 아래로 내리기", "Got it — move down", "確認しました — 下へ移す", "知道了 — 移到下方")
                     : done ? tr("완료 취소", "Mark not done", "完了を取り消す", "取消完成") : tr("완료", "Mark done", "完了にする", "完成"))
@@ -70,8 +74,11 @@ struct TodoCardView: View {
                             .frame(width: 20, height: 20)
                             .padding(.vertical, 8)
                             .padding(.leading, 10)
+                            .padding(.trailing, 14)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(PressScale())
+                    .padding(.trailing, -14)
                     .accessibilityLabel(tr("지우기", "Delete", "削除", "删除"))
                 }
             }

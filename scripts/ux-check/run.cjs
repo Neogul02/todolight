@@ -59,7 +59,14 @@ async function look(page, name) {
       if (!label && el.tagName !== 'INPUT') out.push({ kind: 'no-label', text: el.outerHTML.slice(0, 120) });
       // 문장 속 링크는 글자 크기 그대로가 맞다
       const inline = getComputedStyle(el).display === 'inline';
-      if (W < 640 && !inline && Math.min(r.width, r.height) < min) out.push({ kind: 'small-target', text: `${label} ${Math.round(r.width)}×${Math.round(r.height)}` });
+      if (W >= 640 || inline || Math.min(r.width, r.height) >= min) continue;
+      // 그려진 크기가 아니라 실제로 눌리는 크기를 잰다 — ::after로 넓힌 자리까지. 가려진 것은 건너뛴다
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const hit = (dx, dy) => { const e = document.elementFromPoint(x + dx, y + dy); return !!e && el.contains(e); };
+      if (!hit(0, 0)) continue;
+      const reach = (dx, dy) => { let n = 0; while (n < 60 && hit(dx * (n + 1), dy * (n + 1))) n++; return n; };
+      const w = Math.max(r.width, reach(1, 0) + reach(-1, 0) + 1), h = Math.max(r.height, reach(0, 1) + reach(0, -1) + 1);
+      if (Math.min(w, h) < min) out.push({ kind: 'small-target', text: `${label} ${Math.round(w)}×${Math.round(h)}` });
     }
     return out;
   }, MIN_TOUCH);
@@ -93,6 +100,19 @@ async function ownerFlow(browser) {
     await look(page, 'give-phone');
     await page.getByRole('dialog').getByText('이도윤').click();
     await mate.getByText('김하늘이 넘김').first().waitFor({ state: 'attached', timeout: 5000 });
+  });
+  await step('토스트가 테마 색 알약으로 뜬다', async () => {
+    const toast = page.locator('[data-sonner-toast]').first();
+    await toast.waitFor();
+    await look(page, 'toast-phone');
+    const [bg, accent] = await toast.evaluate(el => {
+      const probe = Object.assign(document.createElement('i'), { style: 'background: var(--color-accent)' });
+      document.body.append(probe);
+      const colors = [el, probe].map(e => getComputedStyle(e).backgroundColor);
+      probe.remove();
+      return colors;
+    });
+    if (bg !== accent) throw new Error(`토스트 배경 ${bg} ≠ ${accent}`);
   });
   await step('검색이 끝낸 일까지 찾는다', async () => {
     await page.getByRole('button', { name: '검색' }).first().click();

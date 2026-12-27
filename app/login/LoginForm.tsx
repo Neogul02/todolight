@@ -229,7 +229,7 @@ export default function LoginForm() {
       {mode === 'signin' && (
         <Link
           href="/reset"
-          className="mt-4 block text-center text-caption text-ink-muted transition-colors pointer-fine:hover:text-ink"
+          className="mt-2 block py-2 text-center text-caption text-ink-muted transition-colors pointer-fine:hover:text-ink"
         >
           {t('forgotPassword')}
         </Link>

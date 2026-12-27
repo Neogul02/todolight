@@ -331,7 +331,8 @@ export default function TodoCard({
                 ? t('card.markUndone')
                 : t('card.markDone')
           }
-          className="shrink-0 py-2 pr-2.5 transition-transform active:scale-90"
+          // after: 카드 왼쪽 여백까지 누르는 자리로 쓴다 — 배치는 그대로 두고 폭만 30 → 44px
+          className="relative shrink-0 py-2 pr-2.5 transition-transform after:absolute after:inset-y-0 after:-left-3.5 after:right-0 active:scale-90"
         >
           {/*
             원형 체크. 누르면 검정으로 차오르며 체크 표시가 그려진다 — 끝냈다는 대답이 손끝에서
@@ -463,7 +464,7 @@ export default function TodoCard({
             onClick={() => remove.mutate(todo)}
             disabled={busy}
             aria-label={t('card.deleteAria')}
-            className="shrink-0 py-2 pl-2.5 text-ink-faint transition-[color,transform] active:scale-90 pointer-fine:hover:text-danger"
+            className="relative shrink-0 py-2 pl-2.5 text-ink-faint transition-[color,transform] after:absolute after:inset-y-0 after:left-0 after:-right-3.5 active:scale-90 pointer-fine:hover:text-danger"
           >
             <span className="grid size-5 place-items-center">
               <svg
@@ -761,7 +762,7 @@ function TodoCardOpenContent({
                           onClick={() => !isPendingNote(n.id) && deleteNote.mutate({ todoId: todo.id, noteId: n.id })}
                           disabled={deleteNote.isPending}
                           aria-label={t('card.deleteNoteAria')}
-                          className="-my-1 shrink-0 p-2 text-ink-faint transition-colors active:scale-90 pointer-fine:hover:text-danger"
+                          className="relative -my-1 shrink-0 p-2 text-ink-faint transition-colors after:absolute after:-inset-1 active:scale-90 pointer-fine:hover:text-danger"
                         >
                           <svg
                             viewBox="0 0 16 16"

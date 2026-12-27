@@ -55,7 +55,7 @@ export default async function LegalPage({
             lang={l}
             aria-current={l === locale ? 'page' : undefined}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors',
+              'rounded-full border px-3 py-2 text-[13px] font-medium transition-colors',
               l === locale
                 ? 'border-accent bg-accent-soft text-ink'
                 : 'border-hairline text-ink-muted active:bg-canvas-soft'

@@ -74,7 +74,7 @@ export function DuePill({
         aria-expanded={open}
         aria-label={t('changeDue', { date: label })}
         className={cn(
-          'inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12px] font-medium no-select',
+          'relative inline-flex h-7 items-center gap-1 after:absolute after:inset-x-0 after:-inset-y-[5px] rounded-full border px-2.5 text-[12px] font-medium no-select',
           'transition-colors active:scale-[0.97]',
           TONE[state],
           buttonClassName
