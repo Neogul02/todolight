@@ -31,6 +31,9 @@
 yarn dev    # 개발 서버
 yarn build  # 프로덕션 빌드 (타입 체크 포함)
 yarn lint   # ESLint
+yarn test   # 단위 테스트
+scripts/ux-check/stack.sh up && node scripts/ux-check/run.cjs   # 로컬 복제 환경에서 UX 점검
+scripts/ios-release.sh check   # iOS 테스트·빌드 (Mac)
 ```
 
 ## 환경 변수
@@ -1104,6 +1107,9 @@ bg-accent / text-accent-ink
 - 날짜 표시는 KST 기준 (`lib/utils.ts`의 `todayKST`, `formatRelativeDay`)
 
 ## 향후 계획
+
+매일 개선하고 월요일마다 iOS를 업데이트한다 — 절차는 **`docs/weekly-cycle.md`**, 할 일 순서는
+**`docs/improvement-backlog.md`**.
 
 - 유료 테마 결제 연동 (`lib/themes.ts`의 `THEMES`에는 아직 유·무료 구분 자체가 없다 —
   `ThemeDef`에 필드를 더하는 것부터가 시작이다)

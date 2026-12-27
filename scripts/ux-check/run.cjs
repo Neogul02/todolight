@@ -1,0 +1,179 @@
+// 핵심 흐름을 사람처럼 눌러 보고, 화면마다 넘침·작은 버튼·콘솔 에러를 잰다.
+//   node scripts/ux-check/run.cjs   (먼저 stack.sh up)
+// 결과: $UX_OUT(/tmp/ux-check)/report.json + 화면 *.png. 흐름이 하나라도 깨지면 종료 코드 1.
+// playwright는 실행 환경에 깔린 것을 쓴다 — 의존성에 넣지 않았다.
+const fs = require('fs');
+const { chromium } = require('playwright');
+
+const BASE = 'http://127.0.0.1:3000';
+const OUT = process.env.UX_OUT || '/tmp/ux-check';
+const PASSWORD = 'ux-check-1234';
+const PHONE = { width: 393, height: 852 };
+const MIN_TOUCH = 36; // CLAUDE.md 「할 일 카드 정렬」의 가장 작은 탭 영역
+
+const steps = [];
+const issues = [];
+
+async function step(name, fn) {
+  const started = Date.now();
+  try {
+    await fn();
+    steps.push({ name, ok: true, ms: Date.now() - started });
+  } catch (e) {
+    steps.push({ name, ok: false, ms: Date.now() - started, error: String(e.message).split('\n')[0] });
+  }
+}
+
+async function open(browser, who, { viewport = PHONE, scheme = 'light', locale = 'ko-KR' } = {}) {
+  const phone = viewport.width < 640;
+  const context = await browser.newContext({
+    viewport, locale, colorScheme: scheme, isMobile: phone, hasTouch: phone, timezoneId: 'Asia/Seoul',
+  });
+  context.setDefaultTimeout(8000);
+  const page = await context.newPage();
+  page.on('console', m => m.type() === 'error' && issues.push({ kind: 'console', who, text: m.text().slice(0, 300) }));
+  page.on('pageerror', e => issues.push({ kind: 'pageerror', who, text: String(e).slice(0, 300) }));
+  if (who) {
+    await page.goto(`${BASE}/login?next=/board`);
+    await page.locator('input[type=email]').fill(`${who}@ux.test`);
+    await page.locator('input[type=password]').fill(PASSWORD);
+    await page.locator('button[type=submit]').click();
+    await page.waitForURL('**/board**');
+  }
+  return page;
+}
+
+/** 화면 한 장 + 그 화면에서 잰 것 */
+async function look(page, name) {
+  await page.waitForTimeout(450); // 시트·페이드가 멎은 뒤
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  const found = await page.evaluate(min => {
+    const out = [];
+    const W = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > W + 1) out.push({ kind: 'overflow-x', text: `페이지 폭 ${document.documentElement.scrollWidth} > ${W}` });
+    for (const el of document.querySelectorAll('button, a[href], input, textarea, [role=button]')) {
+      const r = el.getBoundingClientRect();
+      const onScreen = r.width > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < innerHeight;
+      if (!onScreen) continue;
+      const label = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || '').trim().slice(0, 40);
+      if (!label && el.tagName !== 'INPUT') out.push({ kind: 'no-label', text: el.outerHTML.slice(0, 120) });
+      // 문장 속 링크는 글자 크기 그대로가 맞다
+      const inline = getComputedStyle(el).display === 'inline';
+      if (W < 640 && !inline && Math.min(r.width, r.height) < min) out.push({ kind: 'small-target', text: `${label} ${Math.round(r.width)}×${Math.round(r.height)}` });
+    }
+    return out;
+  }, MIN_TOUCH);
+  issues.push(...found.map(f => ({ ...f, screen: name })));
+}
+
+const card = (page, title) => page.locator('li, article, div').filter({ hasText: title }).filter({ has: page.locator('button') }).last();
+
+async function ownerFlow(browser) {
+  const page = await open(browser, 'owner');
+  const mate = await open(browser, 'mate');
+  await step('보드가 열린다', () => page.getByText('주간 회의 자료 만들기').first().waitFor());
+  await look(page, 'board-phone');
+
+  await step('할 일을 추가하면 바로 보인다', async () => {
+    await page.getByPlaceholder('할 일 추가').fill('점검용 새 할 일');
+    await page.getByRole('button', { name: '추가', exact: true }).first().click();
+    await page.getByText('점검용 새 할 일').first().waitFor({ timeout: 1000 });
+  });
+  await step('팀원 화면에 실시간으로 나타난다', () => mate.getByText('점검용 새 할 일').first().waitFor({ state: 'attached', timeout: 5000 }));
+  await step('카드를 펼쳐 메모를 남긴다', async () => {
+    await page.getByText('점검용 새 할 일').first().click();
+    await look(page, 'card-open-phone');
+    await page.getByPlaceholder('메모 남기기').fill('메모 한 줄');
+    await page.getByRole('button', { name: '메모 등록' }).click();
+    await page.getByText('메모 한 줄').first().waitFor({ timeout: 1000 });
+  });
+  await step('팀원에게 넘기는 시트가 열린다', async () => {
+    await page.getByRole('button', { name: '넘기기' }).first().click();
+    await page.getByRole('dialog').waitFor();
+    await look(page, 'give-phone');
+    await page.getByRole('dialog').getByText('이도윤').click();
+    await mate.getByText('김하늘이 넘김').first().waitFor({ state: 'attached', timeout: 5000 });
+  });
+  await step('검색이 끝낸 일까지 찾는다', async () => {
+    await page.getByRole('button', { name: '검색' }).first().click();
+    await page.getByPlaceholder('제목이나 메모로 찾기').fill('배포 노트');
+    await page.getByRole('dialog').getByText('배포 노트 정리').first().waitFor();
+    await look(page, 'search-phone');
+    await page.keyboard.press('Escape');
+  });
+  await step('메뉴 시트가 열린다', async () => {
+    await page.getByRole('button', { name: '메뉴' }).last().click();
+    await page.getByRole('dialog').getByText('로그아웃').waitFor();
+    await look(page, 'menu-phone');
+  });
+  for (const [path, text, name] of [['/team', '점검 팀', 'team-phone'], ['/me', '문의', 'me-phone'], ['/orgs/new', '조직', 'neworg-phone']]) {
+    await step(`${path} 화면이 열린다`, async () => {
+      await page.goto(BASE + path);
+      await page.getByText(text).first().waitFor();
+      await look(page, name);
+    });
+  }
+  await step('설정을 바로 열어도 내 값이 채워져 있다', async () => {
+    await page.goto(`${BASE}/me`);
+    await page.locator('input[value="김하늘"]').waitFor();
+    await page.locator('input[value="ux_owner"]').waitFor();
+  });
+  await step('남의 할 일은 메모를 남겨야 대신 끝난다', async () => {
+    await mate.getByText('주간 회의 자료 만들기').first().scrollIntoViewIfNeeded();
+    await card(mate, '주간 회의 자료 만들기').getByRole('button', { name: '완료로 표시' }).first().click();
+    const sheet = mate.getByRole('dialog');
+    await sheet.waitFor();
+    await look(mate, 'handoff-phone');
+    await sheet.locator('textarea').fill('제가 만들어 뒀어요');
+    await sheet.getByRole('button', { name: '완료 처리' }).click();
+    await page.goto(`${BASE}/board`);
+    await page.getByText('이도윤이 대신 끝냈어요').first().waitFor();
+    await look(page, 'awaiting-ack-phone');
+  });
+}
+
+async function otherScreens(browser) {
+  await Promise.all([
+    step('PC·어두운 화면', async () => {
+      const page = await open(browser, 'mate', { viewport: { width: 1280, height: 800 }, scheme: 'dark' });
+      await page.getByText('고객 문의 답장').first().waitFor();
+      await look(page, 'board-desktop-dark');
+    }),
+    step('영어·할 일이 많은 사람', async () => {
+      const page = await open(browser, 'long', { locale: 'en-US' });
+      await page.getByText('Prepare onboarding checklist item 1').first().waitFor();
+      await look(page, 'board-phone-en');
+    }),
+    step('조직 없이 초대만 온 사람이 수락해 보드에 들어간다', async () => {
+      const page = await open(browser, 'invited');
+      await page.getByText('초대가 와 있어요').first().waitFor();
+      await look(page, 'invited-phone');
+      await page.getByRole('button', { name: /받은 초대 보기/ }).first().click();
+      await page.getByRole('dialog').getByRole('button', { name: '수락' }).click();
+      await page.getByPlaceholder('할 일 추가').waitFor();
+    }),
+    step('로그인 전 화면', async () => {
+      const page = await open(browser, null);
+      for (const [path, name] of [['/', 'landing-phone'], ['/login', 'login-phone'], ['/legal/privacy', 'privacy-phone']]) {
+        await page.goto(BASE + path);
+        await look(page, name);
+      }
+    }),
+  ]);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    await step('방장·팀원 흐름', () => ownerFlow(browser));
+    await otherScreens(browser);
+  } finally {
+    await browser.close();
+  }
+  // 같은 버튼이 여러 화면에 나온다 — 처음 본 화면만 남긴다
+  const unique = [...new Map([...issues].reverse().map(i => [`${i.kind}|${i.text}`, i])).values()].reverse();
+  fs.writeFileSync(`${OUT}/report.json`, JSON.stringify({ at: new Date().toISOString(), steps, issues: unique }, null, 2));
+  for (const s of steps) console.log(`${s.ok ? '✓' : '✗'} ${s.name} ${s.ms}ms ${s.error ?? ''}`);
+  for (const i of unique) console.log(`- [${i.kind}] ${i.screen ?? i.who ?? ''} ${i.text}`);
+  process.exit(steps.every(s => s.ok) ? 0 : 1);
+})();
