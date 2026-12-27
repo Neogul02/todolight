@@ -89,7 +89,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         검정 알약 토스트 — 화면 아래, 하단 탭바 바로 위에서 올라온다. 엄지가 있는 자리라
         「실행취소」를 누르러 손을 옮길 필요가 없다(예전엔 화면 맨 위였다).
         richColors는 sonner가 자체 팔레트를 쓰게 만들어 테마와 따로 논다 — 시맨틱 토큰으로
-        직접 칠한다. accent가 테마마다 뒤집히므로(다크에선 흰 알약) 따로 손댈 게 없다.
+        직접 칠한다(globals.css 「토스트」). classNames로 준 유틸리티는 sonner 기본 스타일에 져서
+        흰 네모로 떴다. accent가 테마마다 뒤집히므로(다크에선 흰 알약) 따로 손댈 게 없다.
         오류만 빨간 알약으로 채운다 — 검정 위 빨간 글자는 어느 테마에서도 읽히지 않는다.
       */}
       <Toaster
@@ -97,21 +98,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         // 문자열로 주면 네 변 모두에 들어가 좌우 위치까지 밀린다 — 아래만 준다
         offset={{ bottom: 'calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)' }}
         mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px)' }}
-        toastOptions={{
-          classNames: {
-            // 내용만큼만 차지하는 작은 알약 — 화면을 가리지 않는다
-            toast:
-              'w-auto gap-2 rounded-full border-0 bg-accent px-4 py-2.5 text-[14px] font-medium text-accent-ink shadow-level-2',
-            title: 'text-accent-ink',
-            description: 'text-accent-ink/70',
-            actionButton:
-              'h-8 shrink-0 rounded-full bg-accent-ink! px-3 text-[13px] font-semibold text-accent!',
-            cancelButton: 'h-8 rounded-full bg-accent-ink/15 px-3 text-[13px] text-accent-ink',
-            icon: 'shrink-0 text-accent-ink/70',
-            success: 'text-accent-ink',
-            error: 'bg-danger! text-danger-ink!',
-          },
-        }}
       />
     </QueryClientProvider>
   );
