@@ -24,6 +24,7 @@ import { HandleInput } from '@/components/HandleInput';
 import { normalizeHandle } from '@/lib/handle';
 import { showMsg } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import type { Profile } from '@/types/db';
 import { patchMyIdentity } from '@/lib/my-identity-cache';
 import { useApp } from '../OrgContext';
 import { useIsClient } from '@/hooks/useIsClient';
@@ -40,24 +41,53 @@ const NAME_SAVE_DELAY_MS = 700;
  * 이름만 예외로, 입력이 멈춘 뒤에 보낸다.
  */
 export default function MeClient() {
+  const { profile } = useApp();
+  /*
+    아래 폼은 칸마다 프로필 값을 **처음 한 번만** 읽어 state로 든다. 그런데 이 브라우저에 보드 캐시가
+    있으면 서버는 프로필 없이 셸부터 보낸다((app)/layout.tsx) — 그대로 그리면 /me를 바로 열거나
+    새로고침했을 때 이름·아이디가 빈칸이고 테마·알림은 기본값으로 굳었다. 값이 온 뒤에 폼을 띄운다.
+  */
+  return profile ? <MeForm profile={profile} /> : <MeSkeleton />;
+}
+
+/** 폼과 같은 폭·자리의 빈 카드 */
+function MeSkeleton() {
+  const t = useTranslations('me');
+  return (
+    <main
+      aria-busy="true"
+      className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 py-5 pb-safe sm:py-6"
+    >
+      <h1 className="text-heading-2 text-ink">{t('title')}</h1>
+      {['h-[329px]', 'h-[151px]', 'h-[128px]'].map(height => (
+        <Card key={height} className={cn('p-6', height)}>
+          <span className="block h-5 w-20 rounded-md bg-canvas-soft animate-pulse-soft" />
+          <span className="mt-4 block h-12 rounded-2xl bg-canvas-soft animate-pulse-soft" />
+        </Card>
+      ))}
+    </main>
+  );
+}
+
+function MeForm({ profile }: { profile: Profile }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations('me');
   const tCommon = useTranslations('common');
   const tPhoto = useTranslations('photo');
   const tToast = useTranslations('toast');
-  const { profile, email, userId } = useApp();
+  const { email, userId } = useApp();
 
-  const [name, setName] = useState(profile?.display_name ?? '');
-  const [handle, setHandle] = useState(profile?.handle ?? '');
-  const [theme, setTheme] = useState(profile?.theme ?? 'system');
-  const [locale, setLocale] = useState<Locale>((profile?.locale as Locale) ?? 'ko');
-  const [showDone, setShowDone] = useState(profile?.show_done ?? true);
+  const [name, setName] = useState(profile.display_name ?? '');
+  const [handle, setHandle] = useState(profile.handle ?? '');
+  const [theme, setTheme] = useState(profile.theme ?? 'system');
+  const [locale, setLocale] = useState<Locale>((profile.locale as Locale) ?? 'ko');
+  const [showDone, setShowDone] = useState(profile.show_done ?? true);
   // 앱 푸시 묶음 — 알림은 iOS 앱으로 오지만, 켜고 끄는 건 어느 기기에서든 같은 값이다
-  const [notifyMy, setNotifyMy] = useState(profile?.notify_my_todos ?? true);
-  const [notifyOrg, setNotifyOrg] = useState(profile?.notify_org ?? true);
-  const [notifyTeam, setNotifyTeam] = useState(profile?.notify_team_todos ?? false);
-  const [photo, setPhoto] = useState<string | null>(profile?.avatar_url ?? null);
+  const [notifyMy, setNotifyMy] = useState(profile.notify_my_todos ?? true);
+  const [notifyOrg, setNotifyOrg] = useState(profile.notify_org ?? true);
+  const [notifyTeam, setNotifyTeam] = useState(profile.notify_team_todos ?? false);
+  const [photo, setPhoto] = useState<string | null>(profile.avatar_url ?? null);
   const [uploading, setUploading] = useState(false);
 
   /*
@@ -109,7 +139,7 @@ export default function MeClient() {
     "언제 저장됐지"가 불안하다 — 입력이 멎으면 조용히 보낸다.
     첫 렌더에서는 보내지 않는다(바뀐 게 없다).
   */
-  const savedName = useRef(profile?.display_name ?? '');
+  const savedName = useRef(profile.display_name ?? '');
   useEffect(() => {
     const next = name.trim();
     if (!next || next === savedName.current) return;
@@ -133,7 +163,7 @@ export default function MeClient() {
     누가 이미 쓰고 있으면 토스트로 알리고 저장된 값으로 되돌린다. 비울 수는 없다 —
     아이디로 받은 초대가 갈 곳을 잃는다.
   */
-  const savedHandle = useRef(profile?.handle ?? '');
+  const savedHandle = useRef(profile.handle ?? '');
   useEffect(() => {
     const next = normalizeHandle(handle);
     if (!next || next === savedHandle.current) return;
@@ -266,7 +296,7 @@ export default function MeClient() {
           >
             <Avatar
               name={name || t('you')}
-              color={profile?.avatar_color}
+              color={profile.avatar_color}
               imageUrl={photo}
               seed={userId}
               size="lg"
@@ -548,6 +578,7 @@ function SettingCheckbox({
         type="button"
         role="checkbox"
         aria-checked={checked}
+        aria-label={label}
         onClick={onChange}
         className={cn(
           'grid size-6 shrink-0 place-items-center rounded-md border transition-colors',

@@ -7,7 +7,7 @@
 | 앱 Bundle ID | `com.neogul02.todolight` |
 | 위젯 Bundle ID | `com.neogul02.todolight.widgets` |
 | App Group (키체인 공유 겸용) | `group.com.neogul02.todolight` |
-| 버전 | `MARKETING_VERSION` = 1.0.0, 빌드 번호 = `CURRENT_PROJECT_VERSION` (`ios/TodoLight/project.yml`) |
+| 버전 | `MARKETING_VERSION`, 빌드 번호 = `CURRENT_PROJECT_VERSION` (`ios/TodoLight/project.yml`) |
 | 개인정보 처리방침 | <https://todolight.vercel.app/legal/privacy> (로그인 없이 열림) |
 | 이용약관 | <https://todolight.vercel.app/legal/terms> |
 
@@ -69,6 +69,8 @@ Vercel 환경 변수(Production):
 - `APNS_PRODUCTION`을 빠뜨려도 서버가 반대쪽 환경으로 한 번 더 보내 보므로 알림은 가지만, 매번 왕복이 하나 는다.
 
 ## 4. Archive와 업로드
+
+매주 월요일 업데이트는 `scripts/ios-release.sh`가 아래를 대신한다(`docs/weekly-cycle.md`). 손으로 할 때:
 
 1. Xcode 상단 기기를 **Any iOS Device (arm64)** 로 바꾼다.
 2. Product → **Archive**.

@@ -1,0 +1,20 @@
+# 로컬 UX 점검용 Supabase(scripts/ux-check). 운영 설정이 아니다.
+project_id = "todolight"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000/**"]
+
+[auth.email]
+enable_confirmations = false
+
+[storage]
+enabled = true
