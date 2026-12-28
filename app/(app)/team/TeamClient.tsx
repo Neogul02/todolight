@@ -24,6 +24,8 @@ import { InviteLink } from './InviteLink';
 import { Avatar } from '@/components/Avatar';
 import { OrgIcon } from '@/components/OrgIcon';
 import { EditablePhoto } from '@/components/EditablePhoto';
+import { submitOnEnter } from '@/lib/forms';
+import { patchOrg } from '@/lib/org-cache';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Badge, Button, Card, EmptyState, Input } from '@/components/ui';
 import { showMsg } from '@/lib/toast';
@@ -46,7 +48,7 @@ export default function TeamClient() {
   const tCommon = useTranslations('common');
   const tPhoto = useTranslations('photo');
   const tBoard = useTranslations('board');
-  const { activeOrgId, activeOrg, userId, isManager, orgsStatus, retryOrgs } = useApp();
+  const { activeOrgId, activeOrg, orgs, userId, isManager, orgsStatus, retryOrgs } = useApp();
 
   const ROLE_LABEL = {
     owner: tRole('roleOwner'),
@@ -79,8 +81,9 @@ export default function TeamClient() {
       const url = await uploadOrgImage(activeOrgId, file);
       const res = await updateOrgImage(activeOrgId, url);
       if (!res.success) throw new Error(res.error);
+      await patchOrg(queryClient, activeOrgId, { image_url: url });
+      queryClient.invalidateQueries({ queryKey: ['my-orgs'] });
       showMsg(tToast('orgImageChanged'), 'success');
-      router.refresh();
     } catch (err) {
       showMsg(uploadErrorMessage(err, tToast), 'error');
     } finally {
@@ -95,8 +98,9 @@ export default function TeamClient() {
       await removeOrgImage(activeOrgId);
       const res = await updateOrgImage(activeOrgId, null);
       if (!res.success) throw new Error(res.error);
+      await patchOrg(queryClient, activeOrgId, { image_url: null });
+      queryClient.invalidateQueries({ queryKey: ['my-orgs'] });
       showMsg(tToast('orgImageRemoved'), 'success');
-      router.refresh();
     } catch (err) {
       showMsg(uploadErrorMessage(err, tToast), 'error');
     } finally {
@@ -275,16 +279,31 @@ export default function TeamClient() {
     onError: (e: Error) => showMsg(e.message, 'error'),
   });
 
+  const orgNameRef = useRef<HTMLInputElement>(null);
   const rename = useMutation({
+    mutationKey: ['rename-org'],
+    // 상단 바의 이름까지 바로 바꾼다 — 서버 왕복을 기다리면 저장이 안 된 것처럼 보인다
+    onMutate: async ({ orgId, value }) => {
+      const before = orgs.find(o => o.id === orgId)?.name;
+      await patchOrg(queryClient, orgId, { name: value });
+      return { before };
+    },
     mutationFn: async ({ orgId, value }: { orgId: string; value: string }) => {
       const res = await renameOrg(orgId, value);
       if (!res.success) throw new Error(res.error);
     },
-    onSuccess: () => router.refresh(),
-    onError: (e: Error) => {
+    onError: (e: Error, { orgId }, ctx) => {
       // 되돌린다 — 칸에는 서버에 있는 이름이 다시 보인다(/me의 이름과 같은 규칙)
       setOrgDraft(null);
+      if (ctx?.before) void patchOrg(queryClient, orgId, { name: ctx.before });
       showMsg(e.message, 'error');
+    },
+    onSettled: () => {
+      // 이어서 고친 이름이 아직 가는 중이면 그쪽이 끝날 때 한 번만 맞춘다
+      if (queryClient.isMutating({ mutationKey: ['rename-org'] }) > 1) return;
+      queryClient.invalidateQueries({ queryKey: ['my-orgs'] });
+      // 칸을 이미 떠났으면 고치던 값을 버린다 — 들고 있으면 나중에 남이 바꾼 이름을 되돌려 보낸다
+      if (document.activeElement !== orgNameRef.current) setOrgDraft(null);
     },
   });
 
@@ -293,16 +312,24 @@ export default function TeamClient() {
 
   /*
     조직 이름도 /me의 내 이름처럼 저장 버튼 없이 — 입력이 멎으면(700ms) 조용히 보낸다.
+    Enter를 누르거나 칸을 떠나면 기다리지 않고 바로 보낸다 — 고치자마자 뒤로 가면 저장이 안 됐다.
     비우면 보내지 않는다(조직 이름은 비울 수 없다). 칸을 떠나면 서버 이름으로 돌아온다.
+    비교는 지금 보는 조직이 아니라 **고치던 조직**의 이름과 한다 — 그 사이 조직을 바꿀 수 있다.
   */
   const renameMutate = rename.mutate;
+  const draftSavedName = orgs.find(o => o.id === orgDraft?.orgId)?.name;
+  const nextOrgName = orgDraft?.value.trim();
+  const pendingRename =
+    orgDraft && nextOrgName && nextOrgName !== draftSavedName
+      ? { orgId: orgDraft.orgId, value: nextOrgName }
+      : null;
+  const renameOrgId = pendingRename?.orgId;
+  const renameValue = pendingRename?.value;
   useEffect(() => {
-    if (!orgDraft) return;
-    const next = orgDraft.value.trim();
-    if (!next || next === activeOrg?.name) return;
-    const timer = setTimeout(() => renameMutate({ orgId: orgDraft.orgId, value: next }), 700);
+    if (!renameOrgId || !renameValue) return;
+    const timer = setTimeout(() => renameMutate({ orgId: renameOrgId, value: renameValue }), 700);
     return () => clearTimeout(timer);
-  }, [orgDraft, activeOrg?.name, renameMutate]);
+  }, [renameOrgId, renameValue, renameMutate]);
 
   // 조직 쿼리가 아직 진행 중이거나 실패했을 때는 "조직 없음"이 아니다 —
   // 안 가리면 오래 백그라운드에 뒀다 돌아왔을 때 여기도 얼어붙은 것처럼 보인다.
@@ -533,11 +560,14 @@ export default function TeamClient() {
                 {t('renameTitle')}
               </span>
               <Input
+                ref={orgNameRef}
                 value={orgNameValue}
                 onChange={e => setOrgDraft({ orgId: activeOrg.id, value: e.target.value })}
                 onBlur={() => {
-                  if (!orgDraft?.value.trim()) setOrgDraft(null);
+                  if (pendingRename) renameMutate(pendingRename);
+                  else if (!rename.isPending) setOrgDraft(null);
                 }}
+                onKeyDown={e => submitOnEnter(e, () => e.currentTarget.blur())}
                 enterKeyHint="done"
                 maxLength={60}
               />
