@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,8 +19,10 @@ import {
 } from '@/app/actions/orgs';
 import { removeOrgImage, uploadErrorMessage, uploadOrgImage } from '@/lib/image-upload';
 import { useOrgMembers } from '@/hooks/useOrgBoard';
+import { useOrderedMembers } from '@/hooks/useMemberOrder';
 import { useApp } from '../OrgContext';
 import { InviteLink } from './InviteLink';
+import { MemberOrderList } from './MemberOrderList';
 import { Avatar } from '@/components/Avatar';
 import { PhotoZoomButton } from '@/components/PhotoViewer';
 import { OrgIcon } from '@/components/OrgIcon';
@@ -47,7 +49,7 @@ export default function TeamClient() {
   const tCommon = useTranslations('common');
   const tPhoto = useTranslations('photo');
   const tBoard = useTranslations('board');
-  const { activeOrgId, activeOrg, userId, isManager, orgsStatus, retryOrgs } = useApp();
+  const { activeOrgId, activeOrg, userId, profile, isManager, orgsStatus, retryOrgs } = useApp();
 
   const ROLE_LABEL = {
     owner: tRole('roleOwner'),
@@ -56,6 +58,14 @@ export default function TeamClient() {
   } as const;
 
   const members = useOrgMembers(activeOrgId);
+  const orderedMembers = useOrderedMembers(members.data, activeOrgId, userId, profile);
+  const others = useMemo(
+    () => orderedMembers.filter(m => m.user_id !== userId),
+    [orderedMembers, userId]
+  );
+  /** 멤버 순서를 바꾸는 중 — 한 명뿐이면 바꿀 순서가 없다 */
+  const [reorderOn, setReorderOn] = useState(false);
+  const reordering = reorderOn && others.length > 1;
   const [email, setEmail] = useState('');
   // 고치는 중인 조직 이름 — 어느 조직 것인지 같이 들고 있어야 조직을 바꿨을 때 남의 이름이 남지 않는다
   const [orgDraft, setOrgDraft] = useState<{ orgId: string; value: string } | null>(null);
@@ -461,7 +471,15 @@ export default function TeamClient() {
       )}
 
       <Card className="p-6">
-        <h2 className="text-title text-ink">{t('membersTitle')}</h2>
+        <div className="flex min-h-9 items-center justify-between gap-3">
+          <h2 className="text-title text-ink">{t('membersTitle')}</h2>
+          {others.length > 1 && (
+            <Button size="sm" variant="outline" onClick={() => setReorderOn(!reordering)}>
+              {reordering ? t('reorderDone') : t('reorder')}
+            </Button>
+          )}
+        </div>
+        {reordering && <p className="mt-1 text-caption text-ink-muted">{t('reorderHint')}</p>}
 
         {members.isLoading && <MemberRowsSkeleton loadingLabel={t('loadingMembers')} />}
         {members.data && members.data.length === 0 && <EmptyState title={t('noMembers')} />}
@@ -471,50 +489,54 @@ export default function TeamClient() {
           목록이 버튼밭이 되고, 되돌릴 수 없는 빨간 버튼이 늘 떠 있게 된다 —
           누른 사람 것만 시트로 연다.
         */}
-        <ul className="mt-3 flex flex-col">
-          {(members.data ?? []).map(m => {
-            const { isSelf, any } = canManage(m);
-            return (
-              <li key={m.user_id} className="relative border-b border-hairline last:border-b-0">
-                <button
-                  type="button"
-                  disabled={!any}
-                  onClick={() => setManaging(m)}
-                  className="flex w-full items-center gap-2.5 px-1 py-3 text-left transition-colors active:bg-canvas-soft disabled:active:bg-transparent sm:py-2.5"
-                >
-                  <Avatar
-                    name={m.display_name}
-                    color={m.avatar_color}
-                    imageUrl={m.avatar_url}
-                    seed={m.user_id}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-medium text-ink sm:text-[14px]">
-                      {m.display_name}
-                      {isSelf && (
-                        <span className="ml-1 text-[12px] text-ink-faint">{t('you')}</span>
-                      )}
+        {reordering && activeOrgId ? (
+          <MemberOrderList orgId={activeOrgId} others={others} />
+        ) : (
+          <ul className="mt-3 flex flex-col">
+            {orderedMembers.map(m => {
+              const { isSelf, any } = canManage(m);
+              return (
+                <li key={m.user_id} className="relative border-b border-hairline last:border-b-0">
+                  <button
+                    type="button"
+                    disabled={!any}
+                    onClick={() => setManaging(m)}
+                    className="flex w-full items-center gap-2.5 px-1 py-3 text-left transition-colors active:bg-canvas-soft disabled:active:bg-transparent sm:py-2.5"
+                  >
+                    <Avatar
+                      name={m.display_name}
+                      color={m.avatar_color}
+                      imageUrl={m.avatar_url}
+                      seed={m.user_id}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium text-ink sm:text-[14px]">
+                        {m.display_name}
+                        {isSelf && (
+                          <span className="ml-1 text-[12px] text-ink-faint">{t('you')}</span>
+                        )}
+                      </span>
+                      <span className="block truncate text-[12px] text-ink-faint">{m.email}</span>
                     </span>
-                    <span className="block truncate text-[12px] text-ink-faint">{m.email}</span>
-                  </span>
-                  <Badge tone={m.role === 'owner' ? 'accent' : 'neutral'}>
-                    {ROLE_LABEL[m.role]}
-                  </Badge>
-                  {any && <ChevronIcon className="size-4 shrink-0 text-ink-faint" />}
-                </button>
-                {/*
-                  사진만 누르면 크게 보고, 줄의 나머지를 누르면 예전처럼 관리 시트가 열린다.
-                  버튼 안에 버튼을 넣을 수 없어 줄 버튼 **옆에** 두고 사진 위에 겹친다.
-                */}
-                <PhotoZoomButton
-                  url={m.avatar_url}
-                  name={m.display_name}
-                  className="inset-y-0 left-0 w-10"
-                />
-              </li>
-            );
-          })}
-        </ul>
+                    <Badge tone={m.role === 'owner' ? 'accent' : 'neutral'}>
+                      {ROLE_LABEL[m.role]}
+                    </Badge>
+                    {any && <ChevronIcon className="size-4 shrink-0 text-ink-faint" />}
+                  </button>
+                  {/*
+                    사진만 누르면 크게 보고, 줄의 나머지를 누르면 예전처럼 관리 시트가 열린다.
+                    버튼 안에 버튼을 넣을 수 없어 줄 버튼 **옆에** 두고 사진 위에 겹친다.
+                  */}
+                  <PhotoZoomButton
+                    url={m.avatar_url}
+                    name={m.display_name}
+                    className="inset-y-0 left-0 w-10"
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Card>
 
       {isManager && (

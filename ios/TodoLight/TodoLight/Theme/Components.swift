@@ -407,8 +407,11 @@ enum Due {
     /// 웹 `formatDueDay` — 마감 알약(고치는 버튼)의 글자. 지난 마감은 늦었다고 말하지 않고 날짜만("12월 14일")
     static func label(_ day: String) -> String {
         guard day < today(), let target = date(day) else { return relative(day) }
-        return Formatters.monthDay(AppLang.current).string(from: target)
+        return monthDay(target)
     }
+
+    /// 웹 `formatMonthDay` — "1월 4일". "~까지"처럼 앞뒤에 말이 붙는 자리는 상대 날짜("In 7 days")가 아니라 이걸 쓴다
+    static func monthDay(_ date: Date) -> String { Formatters.monthDay(AppLang.current).string(from: date) }
 
     /// 웹 `formatRelativeDay` — 7일 안은 "오늘·내일·모레·3일 전", 그 밖은 "2026. 10. 25."
     static func relative(_ day: String) -> String {

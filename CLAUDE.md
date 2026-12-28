@@ -490,6 +490,8 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
 - `/join`은 **로그인 없이 열린다.** `proxy.ts`에는 matcher에만 있고 `PROTECTED_PREFIXES`에는 없다(세션 갱신만).
   로그인 없는 읽기(`readInvitePreview`)는 서버 액션이 아니라 `lib/invite-link.ts`에 둔다.
 - 링크를 연 것만으로 들어가게 하지 말 것. 「참여하기」를 눌러야 한다.
+- iOS는 `/join/<code>`를 유니버설 링크로 받는다(`JoinRequest` → `JoinView`). 짝은 `app/.well-known/apple-app-site-association`과
+  `project.yml`의 associated-domains — **도메인을 바꾸면 둘 다 고칠 것.** 로그인 전에 눌렀으면 로그인 뒤 이어진다.
 - 만들기와 보내기 버튼을 합치지 말 것 — `navigator.share`는 손가락이 닿은 직후에만 열린다.
 
 ### 알림 — 앱 푸시(APNs)
@@ -614,6 +616,11 @@ realtime-js가 하트비트마다 토큰을 다시 물어본다. 로그인·갱�
 **멤버 칩은 보드 뷰에서 늘 띄운다.** 멤버가 늘수록 원하는 사람까지 좌우로 미는 손이
 많아지는데 칩을 누르면 한 번에 간다 — 칩이 값을 하는 건 오히려 사람이 많을 때다.
 한때 "둘 이하면 감춘다"로 둔 적이 있는데, 아껴지는 44px보다 목적지로 바로 가는 쪽이 크다.
+
+**멤버 순서는 사람마다 따로다**(`profiles.member_order`, 조직별). 나는 늘 맨 앞, 그다음은 내가 정한 순서,
+처음 보는 사람은 이름순으로 끝(`lib/member-order.ts` · iOS `BoardStore.order` — 같은 규칙이어야 한다).
+보드·팀·검색·넘기기가 같은 순서를 본다. 바꾸는 곳은 둘: 조직 화면 멤버 카드의 「순서 바꾸기」(PC·폰)와
+보드 칩 꾹 누르기(폰). 칩만 있을 때는 아무도 몰랐다.
 
 **프로필(아바타) 시트 하나에 다 모여 있다** — 받은 초대 → 조직 전환 → 관리(팀·내 설정) →
 로그아웃. 헤더 왼쪽의 조직 이름은 누르면 보드로 가는 링크이고, 조직은 안 바뀐다.

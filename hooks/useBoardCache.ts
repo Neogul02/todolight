@@ -16,7 +16,8 @@ const SAVE_DELAY_MS = 800;
  * **채우는 건 하이드레이션 뒤다**(layout effect). 서버가 그린 HTML은 캐시를 모르므로 첫 렌더부터
  * 채우면 하이드레이션이 어긋난다. layout effect는 브라우저가 칠하기 전에 돌아서 깜빡임은 없다.
  * 이미 값이 있는 키(서버가 하이드레이션해 준 것)는 건드리지 않는다 — 그쪽이 더 새롭다.
- * 채운 값은 `updatedAt`을 저장 시각으로 둬서 곧바로 stale이다 — 쿼리들이 알아서 새로 읽는다.
+ * 채운 값은 `updatedAt`이 0이라 곧바로 stale이다 — 쿼리들이 알아서 새로 읽는다. 저장 시각을 주면
+ * 바꾸자마자 다시 열었을 때(30초 안) 신선한 것으로 쳐서, 방금 바꾼 순서 대신 옛 값이 남는다.
  */
 export function useBoardCache(userId: string, activeOrgId: string | null) {
   const queryClient = useQueryClient();
@@ -30,7 +31,7 @@ export function useBoardCache(userId: string, activeOrgId: string | null) {
     if (!cache) return;
     const seed = (key: readonly unknown[], value: unknown) => {
       if (queryClient.getQueryData(key) === undefined)
-        queryClient.setQueryData(key, value, { updatedAt: cache.savedAt });
+        queryClient.setQueryData(key, value, { updatedAt: 0 });
     };
     seed(['my-orgs'], cache.orgs);
     seed(['my-profile'], cache.profile);

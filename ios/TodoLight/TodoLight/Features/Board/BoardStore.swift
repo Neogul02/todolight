@@ -79,6 +79,8 @@ final class BoardStore {
     @ObservationIgnored private var memberOrderGeneration = 0
     /// 날아가는 중인 칩 순서 저장 — 그동안 읽은 프로필은 아직 옛 순서다
     @ObservationIgnored private var memberOrderSaving = 0
+    /// 순서를 마지막으로 바꾼 시각 — 조직 화면의 더 옛 소식이 칩에서 옮긴 순서를 덮지 못하게
+    @ObservationIgnored private var memberOrderChangedAt = Date.distantPast
     @ObservationIgnored private var presenceStart: Task<Void, Never>?
     /// 정리 중인 채널 — 같은 이름(board-·presence-{orgId})의 새 채널은 이게 끝난 뒤에 연다.
     /// SDK가 채널을 이름으로 들고 있어서, 겹치면 옛 채널을 걷는 순간 새 구독까지 같이 걷힌다.
@@ -257,6 +259,7 @@ final class BoardStore {
             // 출발한 뒤 칩 순서를 바꿨으면 이 프로필은 그걸 모른다
             if memberOrderGeneration == orderStartedAt && memberOrderSaving == 0 { savedMemberOrder = p.memberOrder[orgId] ?? [] }
             members = Self.order(m, me: userId, saved: savedMemberOrder)
+            if let change = MemberOrderChange.shared.latest, change.at > loadStartedAt { applyMemberOrder(change) }
             // 출발한 뒤 내 설정에서 사진·이름을 바꿨으면 이 목록은 그걸 모른다
             if let change = MyProfileChange.shared.latest, change.at > loadStartedAt { applyMyProfile(change) }
             phase = .ready
@@ -282,11 +285,20 @@ final class BoardStore {
         return members.filter { $0.userId == me } + inSaved + rest
     }
 
+    /// 조직 화면에서 바꾼 순서
+    func applyMemberOrder(_ change: MemberOrderChange.Change) {
+        guard change.orgId == orgId, change.at >= memberOrderChangedAt else { return }
+        memberOrderChangedAt = change.at
+        savedMemberOrder = change.order
+        members = Self.order(members, me: userId, saved: change.order)
+    }
+
     /// 멤버 칩 순서 — 나는 늘 맨 앞이라 다른 사람들 순서만 저장한다(웹 updateMemberOrder).
     /// 칩과 컬럼이 같은 `members`를 보므로 컬럼 순서도 같이 바뀐다. 실패하면 되돌린다.
     func reorderMembers(_ others: [String]) {
         let before = savedMemberOrder
         memberOrderGeneration += 1
+        memberOrderChangedAt = Date()
         savedMemberOrder = others
         members = Self.order(members, me: userId, saved: others)
         let api = api, orgId = orgId

@@ -88,6 +88,8 @@ struct BoardView: View {
         // 내 설정에서 사진·이름을 바꾸면 돌아오기 전에 이미 바뀌어 있게(돌아와서 다시 읽는 건 그다음)
         .onChange(of: MyProfileChange.shared.latest) { _, change in if let change { store.applyMyProfile(change) } }
         .onAppear { if let change = MyProfileChange.shared.latest { store.applyMyProfile(change) } }
+        .onChange(of: MemberOrderChange.shared.latest) { _, change in if let change { store.applyMemberOrder(change) } }
+        .onAppear { if let change = MemberOrderChange.shared.latest { store.applyMemberOrder(change) } }
         // 앱이 비켜 있던 사이(위젯 체크·웹·팀원) 바뀐 건 소켓이 잠들어 있어 안 온다 — 돌아오면 한 번 맞춘다
         .onChange(of: scenePhase) { old, now in
             if now == .active && old != .active { Task { await store.load() } }
@@ -97,6 +99,14 @@ struct BoardView: View {
         // 조직을 바꾸며 새로 그려졌으면 onChange가 안 불리므로 나타날 때도 본다
         .onChange(of: Push.shared.pending) { _, route in openFromPush(route) }
         .onAppear { openFromPush(Push.shared.pending) }
+        // 초대 링크로 열렸다 — 참여 화면은 이 화면 위에 밀려 오므로 떠 있는 시트를 걷는다
+        .onChange(of: JoinRequest.shared.code) { _, code in
+            guard code != nil else { return }
+            menuOpen = false
+            searchOpen = false
+            handoffTodo = nil
+            givingTodo = nil
+        }
         .onChange(of: QuickAdd.shared.pending) { _, now in
             guard now else { return }
             page = store.userId
