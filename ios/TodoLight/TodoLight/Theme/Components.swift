@@ -90,14 +90,15 @@ struct CanvasBackground: View {
                     let w = geo.size.width
                     ZStack {
                         // 두 빛을 위쪽 가장자리 바깥에 두고 납작하게 편다 — 화면 위로 비쳐 들어오는 빛처럼
-                        RadialGradient(colors: [a, a.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.9)
+                        // 원이 아니라 타원(0.5 = 프레임 끝)이라야 가장자리에서 정확히 사라진다. 원은 위아래가 잘려 띠가 보였다
+                        EllipticalGradient(colors: [a, a.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
                             .frame(width: w * 2.2, height: w * 1.1)
                             .position(x: w * 0.28, y: -20)
-                        RadialGradient(colors: [b, b.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.8)
+                        EllipticalGradient(colors: [b, b.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
                             .frame(width: w * 2, height: w)
                             .position(x: w * 0.84, y: -36)
                         // 완료 펄스 — 같은 모양의 빛을 하나 더 얹었다 걷는다(틴트 자체는 건드리지 않는다)
-                        RadialGradient(colors: [a, a.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.75)
+                        EllipticalGradient(colors: [a, a.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
                             .frame(width: w * 1.8, height: w * 0.9)
                             .position(x: w * 0.5, y: -24)
                             .opacity(pulse)
