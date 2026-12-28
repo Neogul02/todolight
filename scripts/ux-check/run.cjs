@@ -133,6 +133,26 @@ async function ownerFlow(browser) {
       await look(page, name);
     });
   }
+  await step('팀 화면에서 바꾼 멤버 순서가 보드에도 남는다', async () => {
+    await page.goto(`${BASE}/team`);
+    await page.getByRole('button', { name: '순서 바꾸기' }).click();
+    const handles = page.getByRole('button', { name: /옮기기/ });
+    await handles.first().waitFor();
+    const last = (await handles.last().getAttribute('aria-label')).split(' 옮기기')[0];
+    const from = await handles.last().boundingBox(), to = await handles.first().boundingBox();
+    const x = from.x + from.width / 2;
+    await page.mouse.move(x, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, to.y + 4, { steps: 12 });
+    const saved = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/team'));
+    await page.mouse.up();
+    await saved;
+    await look(page, 'team-reorder-phone');
+    await page.goto(`${BASE}/board`);
+    await page.locator('main button', { hasText: last }).first().waitFor();
+    const chips = await page.locator('main button.rounded-full').allInnerTexts();
+    if (!chips[1]?.includes(last)) throw new Error(`둘째 칩이 ${last}이 아니에요: ${chips.slice(0, 3)}`);
+  });
   await step('초대 링크로 처음 온 사람이 가입하고 바로 조직에 들어온다', async () => {
     await page.goto(`${BASE}/team`);
     await page.getByRole('button', { name: '초대 링크 만들기' }).click();
@@ -143,7 +163,7 @@ async function ownerFlow(browser) {
     await look(guest, 'join-code-phone');
     await guest.getByPlaceholder('ABCD-2345').fill(code.toLowerCase());
     await guest.getByRole('button', { name: '다음' }).click();
-    await guest.getByText('점검 팀').waitFor();
+    await guest.getByText('점검 팀').first().waitFor();
     await look(guest, 'join-phone');
     await guest.getByRole('link', { name: '가입하고 참여하기' }).click();
     const tag = Date.now().toString(36);
