@@ -9,21 +9,18 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, Reorder, useDragControls, useReducedMotion } from 'framer-motion';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useOrgDoneTotals, useOrgMembers, useOrgTodos } from '@/hooks/useOrgBoard';
 import { useTypingPresence } from '@/hooks/useTypingPresence';
 import { useFocusPresence } from '@/hooks/useFocusPresence';
+import { useOrderedMembers, useSaveMemberOrder } from '@/hooks/useMemberOrder';
 import { useCarousel } from '@/hooks/useCarousel';
 import { useApp } from '../OrgContext';
-import { updateMemberOrder } from '@/app/actions/orgs';
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/ui';
 import { vibrateTick } from '@/lib/haptics';
-import { showMsg } from '@/lib/toast';
 import { cn } from '@/lib/utils';
-import type { Locale } from '@/lib/locales';
-import type { MemberSummary, Profile, Todo } from '@/types/db';
+import type { MemberSummary, Todo } from '@/types/db';
 import MemberColumn from './MemberColumn';
 import { BoardSkeleton } from './BoardSkeleton';
 
@@ -47,9 +44,7 @@ export default function BoardClient({
   onGive: (todo: Todo) => void;
 }) {
   const { activeOrgId, userId, isManager, profile } = useApp();
-  const locale = useLocale() as Locale;
   const t = useTranslations('board');
-  const queryClient = useQueryClient();
 
   const members = useOrgMembers(activeOrgId);
   const todos = useOrgTodos(activeOrgId);
@@ -96,27 +91,8 @@ export default function BoardClient({
     setOpenTodo(null);
   }
 
-  /*
-    내 컬럼을 항상 맨 앞으로 — 내 할 일을 먼저 보게 한다.
-    나머지("다른 사람들")는 이 조직에서 내가 마지막으로 정한 순서(profile.member_order[orgId])를
-    따르고, 그 목록에 없는(새로 들어온) 멤버는 이름순으로 끝에 붙인다. 정한 적이 없으면
-    지금까지처럼 통째로 이름순이다.
-  */
-  const orderedMembers = useMemo(() => {
-    const list = members.data ?? [];
-    const self = list.find(m => m.user_id === userId);
-    const others = list.filter(m => m.user_id !== userId);
-    const savedOrder = (activeOrgId && profile?.member_order?.[activeOrgId]) || [];
-    const otherById = new Map(others.map(m => [m.user_id, m]));
-    const inSavedOrder = savedOrder
-      .map(id => otherById.get(id))
-      .filter((m): m is MemberSummary => Boolean(m));
-    const savedIds = new Set(inSavedOrder.map(m => m.user_id));
-    const rest = others
-      .filter(m => !savedIds.has(m.user_id))
-      .sort((a, b) => a.display_name.localeCompare(b.display_name, locale));
-    return self ? [self, ...inSavedOrder, ...rest] : [...inSavedOrder, ...rest];
-  }, [members.data, userId, locale, activeOrgId, profile?.member_order]);
+  // 내 컬럼을 항상 맨 앞으로 — 내 할 일을 먼저 보게 한다. 나머지는 내가 정한 순서다(lib/member-order.ts)
+  const orderedMembers = useOrderedMembers(members.data, activeOrgId, userId, profile);
 
   /*
     칩 줄의 드래그 상태 — "다른 사람들"만 대상이다(나는 늘 맨 앞 고정).
@@ -141,24 +117,7 @@ export default function BoardClient({
   }
   const otherById = useMemo(() => new Map(otherMembers.map(m => [m.user_id, m])), [otherMembers]);
 
-  const memberOrderMutation = useMutation({
-    mutationFn: async (orderedIds: string[]) => {
-      const res = await updateMemberOrder(activeOrgId!, orderedIds);
-      if (!res.success) throw new Error(res.error);
-    },
-    onMutate: async orderedIds => {
-      await queryClient.cancelQueries({ queryKey: ['my-profile'] });
-      const snapshot = queryClient.getQueryData<Profile>(['my-profile']);
-      queryClient.setQueryData<Profile>(['my-profile'], old =>
-        old ? { ...old, member_order: { ...old.member_order, [activeOrgId!]: orderedIds } } : old
-      );
-      return { snapshot };
-    },
-    onError: (error: Error, _orderedIds, context) => {
-      if (context?.snapshot) queryClient.setQueryData(['my-profile'], context.snapshot);
-      showMsg(error.message, 'error');
-    },
-  });
+  const memberOrderMutation = useSaveMemberOrder(activeOrgId);
 
   // 같이하기로 참여한 할 일은 주인 컬럼뿐 아니라 참여자 컬럼에도 똑같이 뜬다 —
   // 같은 Todo 객체 참조를 여러 컬럼 목록에 넣어도 각 컬럼은 독립적으로 렌더링되니 문제없다.

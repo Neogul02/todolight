@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useBoardRealtime, useOrgMembers, useOrgPresence } from '@/hooks/useOrgBoard';
+import { useOrderedMembers } from '@/hooks/useMemberOrder';
 import { Button, Card } from '@/components/ui';
 import type { Todo } from '@/types/db';
 import { useApp } from './OrgContext';
@@ -21,7 +22,7 @@ import GiveSheet from './board/GiveSheet';
  * 그대로 여기 산다 — BoardClient 안에 두면 시트가 카드 클릭 바깥 판정에 걸린다(GiveSheet 주석).
  */
 export default function BoardPane() {
-  const { activeOrgId, userId, orgs, orgsStatus, retryOrgs, openMenu, pendingInvites } = useApp();
+  const { activeOrgId, userId, profile, orgs, orgsStatus, retryOrgs, openMenu, pendingInvites } = useApp();
   const t = useTranslations('board');
 
   /*
@@ -32,6 +33,7 @@ export default function BoardPane() {
   useOrgPresence(activeOrgId, userId);
   // 시트에 "누구 대신"을 적어야 해서 여기서도 멤버가 필요하다 — 쿼리 키가 같아 요청은 한 번이다
   const members = useOrgMembers(activeOrgId);
+  const orderedMembers = useOrderedMembers(members.data, activeOrgId, userId, profile);
 
   /*
     대신 처리 시트. 카드 안에 그리면 body로 포털된 시트 안의 클릭이 카드 입장에선 바깥
@@ -135,7 +137,7 @@ export default function BoardPane() {
       {giving && (
         <GiveSheet
           todo={giving}
-          members={members.data ?? []}
+          members={orderedMembers}
           currentUserId={userId}
           onClose={() => setGiving(null)}
         />

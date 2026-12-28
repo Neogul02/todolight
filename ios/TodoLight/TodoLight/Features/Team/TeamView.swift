@@ -17,6 +17,13 @@ struct TeamView: View {
     let onLeftOrg: () async -> Void
 
     @State private var members: [MemberSummary] = []
+    /// 내가 정한 사람들 순서(`profiles.member_order`) — 내 화면에만 적용된다
+    @State private var savedOrder: [String] = []
+    @State private var reordering = false
+    @State private var rowReorder = ReorderState(axis: .vertical)
+    /// 순서를 바꾸거나 저장이 끝날 때마다 오른다 — 그 전에 출발한 load가 옛 순서로 덮지 못하게
+    @State private var orderGeneration = 0
+    @State private var orderSave: Task<Void, Never>?
     @State private var invites: [OrgInvite] = []
     @State private var loading = true
     @State private var email = ""
@@ -177,40 +184,116 @@ struct TeamView: View {
 
     // MARK: 멤버
 
+    /// 보드와 같은 순서 — 나, 내가 정한 순서, 처음 보는 사람은 이름순
+    private var orderedMembers: [MemberSummary] { BoardStore.order(members, me: userId, saved: savedOrder) }
+
     private var membersCard: some View {
-        PageCard {
-            Text(tr("멤버", "Members", "メンバー", "成员")).font(.tlTitle).foregroundStyle(tk.ink)
-            VStack(spacing: 2) {
-                if loading {
-                    VStack(spacing: 2) {
-                        ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 12).fill(tk.canvasSoft).frame(height: 48) }
-                    }
-                    .skeletonPulse()
-                }
-                ForEach(members) { m in
-                    let rights = Rights(org: org, member: m, userId: userId)
-                    Button { if rights.any { managing = m } } label: {
-                        HStack(spacing: 12) {
-                            AvatarView(member: m, size: 32)
-                            HStack(spacing: 4) {
-                                Text(m.displayName).font(.tl(15, .medium)).foregroundStyle(tk.ink).lineLimit(1)
-                                if m.userId == userId { Text(tr("(나)", "(You)", "（自分）", "（我）")).font(.tl(12)).foregroundStyle(tk.inkFaint) }
-                            }
-                            Spacer()
-                            if m.role != .member { BadgeView(m.role == .owner ? tr("방장", "Owner", "オーナー", "所有者") : tr("관리자", "Admin", "管理者", "管理员")) }
-                            if rights.any {
-                                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(tk.inkFaint)
-                            }
-                        }
-                        .padding(.horizontal, 8).frame(minHeight: 52)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(RowPressStyle())
-                    .disabled(!rights.any)
+        let others = orderedMembers.filter { $0.userId != userId }
+        let editing = reordering && others.count > 1
+        return PageCard {
+            HStack {
+                Text(tr("멤버", "Members", "メンバー", "成员")).font(.tlTitle).foregroundStyle(tk.ink)
+                Spacer()
+                if others.count > 1 {
+                    Button(editing ? tr("완료", "Done", "完了", "完成") : tr("순서 바꾸기", "Reorder", "並べ替え", "调整顺序")) { reordering = !editing }
+                        .buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
                 }
             }
-            .padding(.top, 8)
+            if editing {
+                Text(tr("내 화면에서만 바뀌어요.", "Only changes the order on your screen.", "自分の画面だけに反映されます。", "仅在你的屏幕上生效。"))
+                    .font(.tlCaption).foregroundStyle(tk.inkMuted).padding(.top, 4)
+                orderList(others)
+            } else {
+                memberList
+            }
         }
+    }
+
+    /// 순서 바꾸기 — 나는 보드에서 늘 맨 앞이라 여기 없다. 놓을 때마다 저장한다
+    private func orderList(_ others: [MemberSummary]) -> some View {
+        let shown = rowReorder.arrange(others, id: \.userId)
+        let ids = shown.map(\.userId)
+        return VStack(spacing: 2) {
+            ForEach(shown) { m in
+                HStack(spacing: 12) {
+                    AvatarView(member: m, size: 32)
+                    Text(m.displayName).font(.tl(15, .medium)).foregroundStyle(tk.ink).lineLimit(1)
+                    Spacer(minLength: 48)
+                }
+                .padding(.leading, 8).frame(minHeight: 52)
+                .background(tk.surface, in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(named: tr("위로", "Move up", "上へ", "上移")) { step(m.userId, by: -1, in: ids) }
+                .accessibilityAction(named: tr("아래로", "Move down", "下へ", "下移")) { step(m.userId, by: 1, in: ids) }
+                .modifier(ReorderHandle(
+                    id: m.userId, enabled: true, space: "members", state: $rowReorder,
+                    order: { ids }, canSwap: { _ in true },
+                    onCommit: { _, ids in saveOrder(ids) }, grip: true
+                ))
+            }
+        }
+        .coordinateSpace(.named("members"))
+        .padding(.top, 8)
+    }
+
+    private func step(_ id: String, by delta: Int, in ids: [String]) {
+        guard let from = ids.firstIndex(of: id), ids.indices.contains(from + delta) else { return }
+        var next = ids
+        next.swapAt(from, from + delta)
+        saveOrder(next)
+    }
+
+    /// 화면은 바로 바뀌고, 저장은 앞의 것이 끝난 뒤 하나씩 보낸다(서버가 읽고 합쳐 쓴다). 실패하면 되돌린다.
+    private func saveOrder(_ ids: [String]) {
+        let before = savedOrder, previous = orderSave
+        savedOrder = ids
+        orderGeneration += 1
+        MemberOrderChange.shared.publish(orgId: org.id, order: ids)
+        orderSave = Task {
+            await previous?.value
+            do {
+                try await api.updateMemberOrder(orgId: org.id, orderedUserIds: ids)
+            } catch {
+                // 그 사이 또 옮겼으면(그쪽이 최신) 옛 실패로 되돌리지 않는다
+                if savedOrder == ids { savedOrder = before }
+                toast = BoardStore.message(error)
+            }
+            orderGeneration += 1
+            MemberOrderChange.shared.publish(orgId: org.id, order: savedOrder)
+        }
+    }
+
+    private var memberList: some View {
+        VStack(spacing: 2) {
+            if loading {
+                VStack(spacing: 2) {
+                    ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 12).fill(tk.canvasSoft).frame(height: 48) }
+                }
+                .skeletonPulse()
+            }
+            ForEach(orderedMembers) { m in
+                let rights = Rights(org: org, member: m, userId: userId)
+                Button { if rights.any { managing = m } } label: {
+                    HStack(spacing: 12) {
+                        AvatarView(member: m, size: 32)
+                        HStack(spacing: 4) {
+                            Text(m.displayName).font(.tl(15, .medium)).foregroundStyle(tk.ink).lineLimit(1)
+                            if m.userId == userId { Text(tr("(나)", "(You)", "（自分）", "（我）")).font(.tl(12)).foregroundStyle(tk.inkFaint) }
+                        }
+                        Spacer()
+                        if m.role != .member { BadgeView(m.role == .owner ? tr("방장", "Owner", "オーナー", "所有者") : tr("관리자", "Admin", "管理者", "管理员")) }
+                        if rights.any {
+                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(tk.inkFaint)
+                        }
+                    }
+                    .padding(.horizontal, 8).frame(minHeight: 52)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(RowPressStyle())
+                .disabled(!rights.any)
+            }
+        }
+        .padding(.top, 8)
     }
 
     // MARK: 조직 설정 — 이미지 · 이름
@@ -254,8 +337,13 @@ struct TeamView: View {
     // MARK: 동작
 
     private func load() async {
+        await orderSave?.value
+        let startedAt = orderGeneration
         async let m = api.fetchMembers(orgId: org.id)
+        async let p = api.fetchMyProfile()
         async let i: [OrgInvite]? = isManager ? try? await api.fetchOrgInvites(orgId: org.id) : nil
+        // 순서를 먼저 받아 둔다 — 멤버만 먼저 그리면 이름순으로 섰다가 자리가 바뀐다
+        if let profile = try? await p, orderGeneration == startedAt { savedOrder = profile.memberOrder[org.id] ?? [] }
         if let list = try? await m { members = list }
         if let list = await i { invites = list.filter { $0.status == .pending } }
         if isManager { plan = try? await api.fetchOrgPlan(orgId: org.id) }
