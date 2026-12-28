@@ -60,9 +60,10 @@ async function look(page, name) {
       // 문장 속 링크는 글자 크기 그대로가 맞다
       const inline = getComputedStyle(el).display === 'inline';
       if (W >= 640 || inline || Math.min(r.width, r.height) >= min) continue;
+      if (r.top < 0 || r.bottom > innerHeight) continue; // 화면 끝에 잘린 것은 크기를 잴 수 없다
       // 그려진 크기가 아니라 실제로 눌리는 크기를 잰다 — ::after로 넓힌 자리까지. 가려진 것은 건너뛴다
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const hit = (dx, dy) => { const e = document.elementFromPoint(x + dx, y + dy); return !!e && el.contains(e); };
+      const hit = (dx, dy) => { const e = document.elementFromPoint(x + dx, y + dy); return !!e && (el.closest('label') ?? el).contains(e); };
       if (!hit(0, 0)) continue;
       const reach = (dx, dy) => { let n = 0; while (n < 60 && hit(dx * (n + 1), dy * (n + 1))) n++; return n; };
       const w = Math.max(r.width, reach(1, 0) + reach(-1, 0) + 1), h = Math.max(r.height, reach(0, 1) + reach(0, -1) + 1);
@@ -178,6 +179,18 @@ async function ownerFlow(browser) {
     await guest.goto(`${BASE}/join/ZZZZZZZZ`);
     await guest.getByText('쓸 수 없는 초대예요').waitFor();
     await look(guest, 'join-invalid-phone');
+  });
+  await step('이미 가입한 이메일이면 적은 값을 둔 채 로그인으로 바꿔 준다', async () => {
+    const guest = await open(browser, null);
+    await guest.goto(`${BASE}/login?mode=signup`);
+    await guest.getByPlaceholder('초대받을 때 쓰는 아이디').fill('ux_again');
+    await guest.locator('input[type=email]').fill('owner@ux.test');
+    await guest.locator('input[type=password]').fill(PASSWORD);
+    await guest.locator('button[type=submit]').click();
+    await guest.getByText('이미 가입한 이메일이에요').waitFor();
+    await look(guest, 'login-registered-phone');
+    await guest.locator('button[type=submit]', { hasText: '로그인' }).click();
+    await guest.waitForURL('**/board**');
   });
   await step('설정을 바로 열어도 내 값이 채워져 있다', async () => {
     await page.goto(`${BASE}/me`);
