@@ -293,6 +293,8 @@ function MeForm({ profile }: { profile: Profile }) {
             onPick={pickPhoto}
             onRemove={clearPhoto}
             label={tPhoto('changeProfile')}
+            viewUrl={photo}
+            viewName={name || t('you')}
           >
             <Avatar
               name={name || t('you')}

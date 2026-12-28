@@ -390,6 +390,9 @@
     "chooseAnother": "別の写真を選ぶ",
     "remove": "写真を削除",
     "changeProfile": "プロフィール写真を変更",
+    "view": "写真を大きく表示",
+    "viewOf": "{name}さんの写真を大きく表示",
+    "close": "閉じる",
     "changeOrg": "チームの画像を変更"
   },
   "search": {

@@ -390,6 +390,9 @@
     "chooseAnother": "选择其他照片",
     "remove": "删除照片",
     "changeProfile": "更换头像",
+    "view": "查看大图",
+    "viewOf": "查看 {name} 的头像大图",
+    "close": "关闭",
     "changeOrg": "更换团队图片"
   },
   "search": {

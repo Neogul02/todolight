@@ -11,6 +11,7 @@ import { isAwaitingOwner } from '@/lib/todo-ack';
 import { cn, todayKST } from '@/lib/utils';
 import { DuePill } from '@/components/DuePill';
 import { Avatar } from '@/components/Avatar';
+import { PhotoZoomButton } from '@/components/PhotoViewer';
 import { Badge, Input } from '@/components/ui';
 import type { MemberSummary, Todo } from '@/types/db';
 import type { TypingUser } from '@/hooks/useTypingPresence';
@@ -283,12 +284,16 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
       )}
     >
       <header className="flex items-center gap-2.5 px-4 pt-4 pb-3 no-select">
-        <Avatar
-          name={member.display_name}
-          color={member.avatar_color}
-          imageUrl={member.avatar_url}
-          seed={member.user_id}
-        />
+        {/* 사진이 있으면 눌러서 크게 본다 — 겹쳐 놓은 버튼이라 머리줄 높이는 그대로다 */}
+        <span className="relative inline-flex shrink-0">
+          <Avatar
+            name={member.display_name}
+            color={member.avatar_color}
+            imageUrl={member.avatar_url}
+            seed={member.user_id}
+          />
+          <PhotoZoomButton url={member.avatar_url} name={member.display_name} className="-inset-1.5" />
+        </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[17px] font-bold leading-6 text-ink sm:text-[16px]">
             {member.display_name}

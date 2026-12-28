@@ -85,7 +85,8 @@ struct MeView: View {
             // 이름은 아래 칸이 이미 보여 준다 — 아바타 옆에 또 적지 않는다
             // 사진을 누르면 고르기·지우기가 뜬다(EditablePhoto) — 버튼 두 개를 늘어놓지 않는다
             HStack(spacing: 14) {
-                EditablePhoto(hasPhoto: photoURL != nil, uploading: uploading, item: $photoItem,
+                EditablePhoto(hasPhoto: photoURL != nil, uploading: uploading,
+                              viewUrl: photoURL.flatMap(URL.init(string:)), viewName: name, item: $photoItem,
                               onRemove: { Task { await clearPhoto() } }) {
                     AvatarView(member: profile.map(meSummary), size: 64)
                 }
@@ -435,7 +436,8 @@ struct MeView: View {
         }
     }
 
-    /// 가운데를 정사각형으로 잘라 256px로 줄여 올린다(폰 사진 3~5MB → 수십 KB).
+    /// 가운데를 정사각형으로 잘라 640px로 줄여 올린다(폰 사진 3~5MB → 100KB 안팎).
+    /// 눌러서 크게 보므로(`PhotoViewer`) 256px로는 흐리다. 웹 `AVATAR_SIZE`와 같은 값.
     /// 경로는 웹과 같은 `{userId}/avatar.webp` 하나 — 사람마다 파일이 하나라 웹의 "삭제"가 그대로 지운다.
     /// iOS는 WebP를 **쓸** 수 없어 내용은 JPEG이고 content-type으로 알린다(브라우저는 타입을 본다).
     private func upload(_ item: PhotosPickerItem) async {
@@ -444,7 +446,7 @@ struct MeView: View {
         defer { uploading = false }
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
-                  let jpeg = Self.squareJPEG(data, side: 256) else { throw CancellationError() }
+                  let jpeg = Self.squareJPEG(data, side: 640) else { throw CancellationError() }
             let storage = Backend.shared.supabase.storage.from("avatars")
             let path = "\(userId)/avatar.webp"
             try await storage.upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg", upsert: true))

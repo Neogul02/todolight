@@ -390,6 +390,9 @@
     "chooseAnother": "Choose another photo",
     "remove": "Remove photo",
     "changeProfile": "Change profile photo",
+    "view": "View photo",
+    "viewOf": "View {name}’s photo",
+    "close": "Close",
     "changeOrg": "Change org image"
   },
   "search": {
