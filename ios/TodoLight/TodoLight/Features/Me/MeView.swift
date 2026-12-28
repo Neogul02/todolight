@@ -28,6 +28,8 @@ struct MeView: View {
     @State private var liveOn = MyTodosActivity.isRunning
     @State private var photoURL: String?
     @State private var photoItem: PhotosPickerItem?
+    /// 동그라미에 맞추는 중인 사진
+    @State private var picked: PickedPhoto?
     @State private var uploading = false
     @State private var toast: String?
     @State private var deleteOpen = false
@@ -63,7 +65,10 @@ struct MeView: View {
         // 8시간이 지나 iOS가 내렸거나 잠금화면에서 밀어 치웠을 수 있다 — 들어올 때마다 실제 상태로
         .onAppear { liveOn = MyTodosActivity.isRunning }
         .task(id: name) { await saveNameAfterPause() }
-        .onChange(of: photoItem) { _, item in if let item { Task { await upload(item) } } }
+        .onChange(of: photoItem) { _, item in if let item { Task { await adjust(item) } } }
+        .fullScreenCover(item: $picked) { p in
+            PhotoCropper(image: p.image) { square in Task { await upload(p.image, square: square) } }
+        }
         .sheet(isPresented: $proOpen) { ProSheet(userId: userId) }
         .manageSubscriptionsSheet(isPresented: $manageOpen)
         .task { if AppConfig.purchasesEnabled { await ProStore.shared.refresh() } }
@@ -436,17 +441,37 @@ struct MeView: View {
         }
     }
 
-    /// 가운데를 정사각형으로 잘라 640px로 줄여 올린다(폰 사진 3~5MB → 100KB 안팎).
-    /// 눌러서 크게 보므로(`PhotoViewer`) 256px로는 흐리다. 웹 `AVATAR_SIZE`와 같은 값.
-    /// 경로는 웹과 같은 `{userId}/avatar.webp` 하나 — 사람마다 파일이 하나라 웹의 "삭제"가 그대로 지운다.
-    /// iOS는 WebP를 **쓸** 수 없어 내용은 JPEG이고 content-type으로 알린다(브라우저는 타입을 본다).
-    private func upload(_ item: PhotosPickerItem) async {
+    /// 고른 사진을 읽어 맞추는 창(`PhotoCropper`)을 띄운다. 거기서 「완료」를 눌러야 올라간다.
+    private func adjust(_ item: PhotosPickerItem) async {
         photoItem = nil
         uploading = true
         defer { uploading = false }
+        let data = try? await item.loadTransferable(type: Data.self)
+        let photo = if let data { await PickedPhoto.load(data) } else { PickedPhoto?.none }
+        await Self.pickerClosed()
+        if let photo { picked = photo } else { toast = Self.unreadable }
+    }
+
+    /// 사진 고르는 창이 다 내려갈 때까지. 내려가는 중에 다음 창을 띄우면 그 창이 세이프 에어리어를 잃어
+    /// 제목이 다이내믹 아일랜드에 가린다. 걸리는 시간은 그때그때 달라 시간이 아니라 창을 본다(최대 3초).
+    private static func pickerClosed() async {
+        let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+        for _ in 0..<60 where root?.presentedViewController != nil {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private static var unreadable: String { tr("사진을 읽지 못했어요", "Couldn't read that photo", "写真を読み込めませんでした", "无法读取这张照片") }
+
+    /// 맞춘 자리(`square`)를 정사각형으로 잘라 640px로 줄여 올린다(폰 사진 3~5MB → 100KB 안팎).
+    /// 눌러서 크게 보므로(`PhotoViewer`) 256px로는 흐리다. 웹 `AVATAR_SIZE`와 같은 값.
+    /// 경로는 웹과 같은 `{userId}/avatar.webp` 하나 — 사람마다 파일이 하나라 웹의 "삭제"가 그대로 지운다.
+    /// iOS는 WebP를 **쓸** 수 없어 내용은 JPEG이고 content-type으로 알린다(브라우저는 타입을 본다).
+    private func upload(_ image: UIImage, square: CGRect) async {
+        uploading = true
+        defer { uploading = false }
         do {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  let jpeg = Self.squareJPEG(data, side: 640) else { throw CancellationError() }
+            let jpeg = Self.squareJPEG(image, square: square, side: 640)
             let storage = Backend.shared.supabase.storage.from("avatars")
             let path = "\(userId)/avatar.webp"
             try await storage.upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg", upsert: true))
@@ -460,7 +485,7 @@ struct MeView: View {
             MyProfileChange.shared.publish(saved)
             toast = tr("사진을 바꿨어요", "Photo updated", "写真を変更しました", "已更换照片")
         } catch {
-            toast = error is CancellationError ? tr("사진을 읽지 못했어요", "Couldn't read that photo", "写真を読み込めませんでした", "无法读取这张照片") : BoardStore.message(error)
+            toast = BoardStore.message(error)
         }
     }
 
@@ -479,15 +504,18 @@ struct MeView: View {
         }
     }
 
+    /// 가운데를 자른다 — 조직 아이콘이 쓴다
     static func squareJPEG(_ data: Data, side: CGFloat) -> Data? {
         guard let image = UIImage(data: data) else { return nil }
-        let s = min(image.size.width, image.size.height)
-        let crop = CGRect(x: (image.size.width - s) / 2, y: (image.size.height - s) / 2, width: s, height: s)
+        return squareJPEG(image, square: PhotoCrop(size: image.size).sourceSquare, side: side)
+    }
+
+    static func squareJPEG(_ image: UIImage, square: CGRect, side: CGFloat) -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).jpegData(withCompressionQuality: 0.85) { _ in
-            let scale = side / s
-            image.draw(in: CGRect(x: -crop.minX * scale, y: -crop.minY * scale,
+            let scale = side / square.width
+            image.draw(in: CGRect(x: -square.minX * scale, y: -square.minY * scale,
                                   width: image.size.width * scale, height: image.size.height * scale))
         }
     }

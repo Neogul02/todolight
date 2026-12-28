@@ -393,7 +393,11 @@
     "view": "写真を大きく表示",
     "viewOf": "{name}さんの写真を大きく表示",
     "close": "閉じる",
-    "changeOrg": "チームの画像を変更"
+    "changeOrg": "チームの画像を変更",
+    "cropTitle": "写真を調整",
+    "cropHint": "写真をドラッグして動かし、大きさを合わせてください",
+    "cropZoom": "写真の大きさ",
+    "cropDone": "完了"
   },
   "search": {
     "title": "検索",

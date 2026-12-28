@@ -393,7 +393,11 @@
     "view": "View photo",
     "viewOf": "View {name}’s photo",
     "close": "Close",
-    "changeOrg": "Change org image"
+    "changeOrg": "Change org image",
+    "cropTitle": "Adjust photo",
+    "cropHint": "Drag to move, then set the size",
+    "cropZoom": "Photo size",
+    "cropDone": "Done"
   },
   "search": {
     "title": "Search",
