@@ -96,6 +96,8 @@ export default function LoginForm() {
       const message = err instanceof Error ? err.message : String(err);
       const key = authErrorKey(message);
       showMsg(key ? tToast(key) : message, 'error');
+      // "로그인해 주세요"라고 했으면 로그인 칸이 떠 있어야 한다 — 적은 이메일·비밀번호는 그대로 둔다
+      if (key === 'alreadyRegistered') setMode('signin');
       setBusy(false);
     }
   }
