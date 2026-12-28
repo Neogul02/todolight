@@ -64,8 +64,6 @@ struct InviteLinkSection: View {
             }
             .disabled(busy)
         }
-        .padding(16)
-        .background(tk.canvasSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func quiet(_ label: String, _ action: @escaping () -> Void) -> some View {
@@ -89,7 +87,7 @@ struct InviteLinkSection: View {
     }
 
     private func expires(_ link: InviteLink) -> String {
-        let when = Due.label(Due.format(link.expiresAt))
+        let when = Due.monthDay(link.expiresAt)
         return tr("\(when)까지", "Until \(when)", "\(when)まで", "有效至\(when)")
     }
 
