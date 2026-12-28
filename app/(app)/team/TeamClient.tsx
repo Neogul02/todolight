@@ -22,6 +22,7 @@ import { useOrgMembers } from '@/hooks/useOrgBoard';
 import { useApp } from '../OrgContext';
 import { InviteLink } from './InviteLink';
 import { Avatar } from '@/components/Avatar';
+import { PhotoZoomButton } from '@/components/PhotoViewer';
 import { OrgIcon } from '@/components/OrgIcon';
 import { EditablePhoto } from '@/components/EditablePhoto';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -474,7 +475,7 @@ export default function TeamClient() {
           {(members.data ?? []).map(m => {
             const { isSelf, any } = canManage(m);
             return (
-              <li key={m.user_id} className="border-b border-hairline last:border-b-0">
+              <li key={m.user_id} className="relative border-b border-hairline last:border-b-0">
                 <button
                   type="button"
                   disabled={!any}
@@ -501,6 +502,15 @@ export default function TeamClient() {
                   </Badge>
                   {any && <ChevronIcon className="size-4 shrink-0 text-ink-faint" />}
                 </button>
+                {/*
+                  사진만 누르면 크게 보고, 줄의 나머지를 누르면 예전처럼 관리 시트가 열린다.
+                  버튼 안에 버튼을 넣을 수 없어 줄 버튼 **옆에** 두고 사진 위에 겹친다.
+                */}
+                <PhotoZoomButton
+                  url={m.avatar_url}
+                  name={m.display_name}
+                  className="inset-y-0 left-0 w-10"
+                />
               </li>
             );
           })}

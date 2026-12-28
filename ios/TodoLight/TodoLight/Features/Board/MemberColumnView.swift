@@ -125,7 +125,7 @@ struct MemberColumnView: View {
 
     private func header(openCount: Int, doneTotal: Int) -> some View {
         HStack(spacing: 10) {
-            AvatarView(member: member, size: 32)
+            ZoomableAvatar(member: member, size: 32)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(member.displayName).font(.tl(17, .bold)).foregroundStyle(tk.ink).lineLimit(1)

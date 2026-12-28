@@ -206,6 +206,11 @@ struct TeamView: View {
                     }
                     .buttonStyle(RowPressStyle())
                     .disabled(!rights.any)
+                    // 사진만 누르면 크게 보고, 줄의 나머지는 예전처럼 관리 시트를 연다.
+                    // 줄 안에 넣으면 관리할 수 없는 사람 줄에서 같이 꺼진다 — 밖에서 같은 자리에 겹친다
+                    .overlay(alignment: .leading) {
+                        if m.avatarUrl != nil { ZoomableAvatar(member: m, size: 32).padding(.leading, 8) }
+                    }
                 }
             }
             .padding(.top, 8)
@@ -385,7 +390,7 @@ private struct MemberManageSheet: View {
         let rights = Rights(org: org, member: member, userId: userId)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                AvatarView(member: member, size: 40)
+                ZoomableAvatar(member: member, size: 40)
                 Text(member.displayName).font(.tlTitle).foregroundStyle(tk.ink)
             }
             .padding(.bottom, 4)

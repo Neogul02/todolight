@@ -719,12 +719,16 @@ struct EditablePhoto<Photo: View>: View {
     @Environment(\.tokens) private var tk
     let hasPhoto: Bool
     let uploading: Bool
+    /// 주면 메뉴 맨 위에 「사진 크게 보기」가 뜬다
+    var viewUrl: URL? = nil
+    var viewName = ""
     @Binding var item: PhotosPickerItem?
     let onRemove: () -> Void
     @ViewBuilder let photo: Photo
 
     @State private var menuOpen = false
     @State private var pickerOpen = false
+    @State private var viewing = false
 
     var body: some View {
         // 사진이 없으면 고를 것뿐이니 바로 고르기를 연다 — 메뉴는 고를 게 둘일 때만
@@ -746,17 +750,107 @@ struct EditablePhoto<Photo: View>: View {
         .disabled(uploading)
         .accessibilityLabel(hasPhoto ? tr("사진 바꾸기", "Change photo", "写真を変更", "更换照片") : tr("사진 올리기", "Upload photo", "写真をアップロード", "上传照片"))
         .confirmationDialog(tr("사진", "Photo", "写真", "照片"), isPresented: $menuOpen, titleVisibility: .hidden) {
+            if viewUrl != nil {
+                Button(tr("사진 크게 보기", "View photo", "写真を大きく表示", "查看大图")) { PhotoViewer.present($viewing) }
+            }
             Button(tr("다른 사진 고르기", "Choose another photo", "別の写真を選ぶ", "选择其他照片")) { pickerOpen = true }
             Button(tr("사진 지우기", "Remove photo", "写真を削除", "删除照片"), role: .destructive, action: onRemove)
             Button(tr("취소", "Cancel", "キャンセル", "取消"), role: .cancel) {}
         }
         .photosPicker(isPresented: $pickerOpen, selection: $item, matching: .images)
+        .fullScreenCover(isPresented: $viewing) {
+            if let viewUrl { PhotoViewer(url: viewUrl, name: viewName) }
+        }
     }
 
     private struct PulseIf: ViewModifier {
         let active: Bool
         func body(content: Content) -> some View {
             if active { content.skeletonPulse() } else { content }
+        }
+    }
+}
+
+// MARK: - 프로필 사진 크게 보기 (웹 PhotoViewer · PhotoZoomButton)
+
+/// 어디를 눌러도 닫힌다. `fullScreenCover`로 띄운다 — 시트 안에서도 화면 전체를 덮어야 한다.
+struct PhotoViewer: View {
+    let url: URL
+    let name: String
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown = false
+
+    /// 아래에서 올라오는 기본 전환을 끄고 연다 — 나타나는 모양은 이 뷰가 직접 그린다
+    static func present(_ open: Binding<Bool>) {
+        withoutAnimation { open.wrappedValue = true }
+    }
+
+    var body: some View {
+        VStack(spacing: 20) {
+            RemoteImage(url: url) { Color.white.opacity(0.12) }
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: 380)
+                .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+                .scaleEffect(shown || reduce ? 1 : 0.86)
+                .accessibilityElement()
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel(name)
+            // 바탕이 테마와 무관하게 늘 어둡다 — 글자도 늘 흰색이다
+            Text(name).font(.tl(17, .bold)).foregroundStyle(.white).lineLimit(1)
+            Button(action: close) {
+                Text(tr("닫기", "Close", "閉じる", "关闭"))
+                    .font(.tl(15, .medium)).foregroundStyle(.white)
+                    .padding(.horizontal, 24).frame(minHeight: 48)
+                    .background(.white.opacity(0.15), in: Capsule())
+            }
+            .buttonStyle(PressScale(scale: 0.97))
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.8).ignoresSafeArea())
+        .contentShape(Rectangle())
+        .onTapGesture(perform: close)
+        .opacity(shown ? 1 : 0)
+        .presentationBackground(.clear)
+        .accessibilityAction(.escape, close)
+        .onAppear { Motion.run(Motion.cardSpring, reduce: reduce) { shown = true } }
+    }
+
+    private func close() {
+        guard !reduce else { return Self.withoutAnimation { dismiss() } }
+        withAnimation(Motion.quick) { shown = false } completion: {
+            Self.withoutAnimation { dismiss() }
+        }
+    }
+
+    private static func withoutAnimation(_ body: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, body)
+    }
+}
+
+/// 누르면 사진이 크게 뜨는 아바타. 사진이 없으면 그냥 아바타다 — 첫 글자는 키워 봐야 볼 것이 없다.
+/// `pad`만큼 탭 영역을 넓히되 자리는 그대로 둔다.
+struct ZoomableAvatar: View {
+    let member: MemberSummary
+    var size: CGFloat = 32
+    var pad: CGFloat = 6
+    @State private var viewing = false
+
+    var body: some View {
+        if let url = member.avatarUrl.flatMap(URL.init(string:)) {
+            Button { PhotoViewer.present($viewing) } label: {
+                AvatarView(member: member, size: size).padding(pad)
+            }
+            .buttonStyle(PressScale(scale: 0.94))
+            .padding(-pad)
+            .accessibilityLabel(tr("\(member.displayName)님의 사진 크게 보기", "View \(member.displayName)’s photo", "\(member.displayName)さんの写真を大きく表示", "查看 \(member.displayName) 的头像大图"))
+            .fullScreenCover(isPresented: $viewing) { PhotoViewer(url: url, name: member.displayName) }
+        } else {
+            AvatarView(member: member, size: size)
         }
     }
 }
