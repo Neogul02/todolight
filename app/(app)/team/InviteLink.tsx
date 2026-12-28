@@ -7,7 +7,7 @@ import { Button } from '@/components/ui';
 import { formatInviteCode } from '@/lib/invite-code';
 import type { Locale } from '@/lib/locales';
 import { showMsg } from '@/lib/toast';
-import { formatDueDay, kstDate } from '@/lib/utils';
+import { formatMonthDay, kstDate } from '@/lib/utils';
 
 /**
  * 초대 링크 — 받은 사람이 누르면(또는 코드를 치면) 바로 조직에 들어온다.
@@ -99,14 +99,14 @@ export function InviteLink({ orgId, orgName }: { orgId: string; orgName: string 
   }
 
   return (
-    <div className="mt-3 rounded-2xl bg-canvas-soft p-4">
+    <div className="mt-3">
       <div className="flex items-baseline justify-between gap-3">
         {/* 읽어 주거나 받아 적는 코드라 크게, 글자 폭을 맞춰 적는다. 복사할 수 있어야 한다 */}
         <span className="select-text font-mono text-[22px] font-semibold tracking-wider text-ink">
           {formatInviteCode(code)}
         </span>
         <span className="shrink-0 text-caption text-ink-muted">
-          {t('inviteLinkExpires', { when: formatDueDay(kstDate(expires_at), locale) })}
+          {t('inviteLinkExpires', { when: formatMonthDay(kstDate(expires_at), locale) })}
         </span>
       </div>
       <div className="mt-3 flex gap-2">

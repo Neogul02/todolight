@@ -156,6 +156,12 @@ struct ProfileSheet: View {
                 }
                 .buttonStyle(RowPressStyle())
                 .padding(.top, 4)
+                Button { onOpen(.join) } label: {
+                    Text(tr("초대 코드 입력", "Enter invite code", "招待コードを入力", "输入邀请码")).font(.tl(15, .medium)).foregroundStyle(tk.inkMuted)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(RowPressStyle())
             }
             Text(tr("관리", "Manage", "管理", "管理")).font(.tl(13, .semibold)).foregroundStyle(tk.inkSecondary)
                 .padding(.horizontal, 4).padding(.top, 20).padding(.bottom, 8)

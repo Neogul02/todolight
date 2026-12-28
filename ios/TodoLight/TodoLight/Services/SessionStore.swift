@@ -44,6 +44,7 @@ final class SessionStore {
         OfflineCache.clear()
         LaunchBootstrap.shared.reset()
         MyProfileChange.shared.reset()
+        MemberOrderChange.shared.reset()
         // 잠금화면에 남의 할 일이 남으면 안 된다
         SharedStore.clear()
         WidgetCenter.shared.reloadAllTimelines()

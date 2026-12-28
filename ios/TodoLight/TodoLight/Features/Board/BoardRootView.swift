@@ -30,6 +30,9 @@ struct BoardRootView: View {
             content
                 .toolbar(.hidden, for: .navigationBar)
                 .onAppear { if Self.savedRoute == "me", path.isEmpty { path = [.me] } }
+                // 초대 링크로 열렸다 — 로그인 전에 눌렀으면 로그인해서 이 화면이 처음 뜰 때 이어진다
+                .onAppear { openJoin() }
+                .onChange(of: JoinRequest.shared.code) { _, _ in openJoin() }
                 .onChange(of: path) { old, p in
                     Self.savedRoute = p.last == .me ? "me" : ""
                     if p.isEmpty && !old.isEmpty { refreshToken += 1 }
@@ -49,6 +52,13 @@ struct BoardRootView: View {
                             storedOrgId = id
                         }
                         .appTopBar(tr("새 조직 만들기", "New org", "新しいチームを作る", "创建新团队"))
+                    case .join:
+                        JoinView { id in
+                            await loadOrgs()
+                            storedOrgId = id
+                            path.removeAll()
+                        }
+                        .appTopBar(tr("초대 코드 입력", "Enter invite code", "招待コードを入力", "输入邀请码"))
                     }
                 }
         }
@@ -63,7 +73,7 @@ struct BoardRootView: View {
                     .id(org.id)
             } else if orgs != nil {
                 NoOrgView(invites: invites, onRespond: respond,
-                          onCreate: { path.append(.newOrg) }, onSignOut: { Task { await session.signOut() } })
+                          onCreate: { path.append(.newOrg) }, onEnterCode: { path.append(.join) }, onSignOut: { Task { await session.signOut() } })
             } else if let error {
                 ContentUnavailableView {
                     Label(error, systemImage: "wifi.exclamationmark")
@@ -116,9 +126,16 @@ struct BoardRootView: View {
         if let me = await me { checkHandle(me) }
     }
 
+    private func openJoin() {
+        guard JoinRequest.shared.code != nil else { return }
+        askHandle = false
+        path = [.join]
+    }
+
     /// 앱을 열고 한 번만 본다 — 「나중에」를 눌렀으면 다음에 앱을 열 때까지 다시 묻지 않는다
     private func checkHandle(_ p: Profile) {
-        guard !handleChecked else { return }
+        // 초대 링크로 들어온 참이면 참여부터 — 시트가 그 화면을 덮지 않게 다음에 목록을 읽을 때 묻는다
+        guard !handleChecked, path.last != .join else { return }
         handleChecked = true
         if p.handle == nil { askHandle = true }
     }
@@ -148,7 +165,7 @@ struct BoardRootView: View {
 /// 보드 밖의 화면들. 웹에서 팀·내 설정·새 조직이 따로 라우트인 것과 같은 묶음이다 —
 /// 어쩌다 한 번 들어와 볼일 보고 나가는 화면이라 평범한 상단 바(뒤로가기)를 둔다.
 enum AppRoute: Hashable {
-    case me, team, newOrg
+    case me, team, newOrg, join
 }
 
 /// 조직이 하나도 없을 때 — 막다른 길이 되지 않게 받은 초대와 새 조직 만들기를 같이 둔다
@@ -157,6 +174,7 @@ private struct NoOrgView: View {
     let invites: [OrgInvite]
     let onRespond: (OrgInvite, Bool) async -> String?
     let onCreate: () -> Void
+    let onEnterCode: () -> Void
     let onSignOut: () -> Void
 
     var body: some View {
@@ -170,6 +188,8 @@ private struct NoOrgView: View {
                 ReceivedInvites(invites: invites, onRespond: onRespond)
                 Button(tr("조직 만들기", "Create an org", "チームを作る", "创建团队"), action: onCreate)
                     .buttonStyle(TLButtonStyle(variant: invites.isEmpty ? .primary : .outline, fill: true))
+                Button(tr("초대 코드 입력", "Enter invite code", "招待コードを入力", "输入邀请码"), action: onEnterCode)
+                    .buttonStyle(TLButtonStyle(variant: .outline, fill: true))
                 Button(tr("로그아웃", "Sign out", "ログアウト", "退出登录"), action: onSignOut).buttonStyle(TLButtonStyle(variant: .outline, fill: true))
             }
             .padding(24)

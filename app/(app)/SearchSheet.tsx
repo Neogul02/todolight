@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { searchTodos, type TodoSearchHit } from '@/app/actions/todos';
 import { useOrgMembers } from '@/hooks/useOrgBoard';
+import { useApp } from './OrgContext';
+import { useOrderedMembers } from '@/hooks/useMemberOrder';
 import { boardKeys } from '@/lib/query-keys';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Avatar } from '@/components/Avatar';
@@ -40,6 +42,7 @@ export function SearchSheet({
 }) {
   const t = useTranslations('search');
   const locale = useLocale() as Locale;
+  const { profile } = useApp();
   const members = useOrgMembers(orgId);
 
   const [text, setText] = useState('');
@@ -68,7 +71,7 @@ export function SearchSheet({
   });
 
   // 내가 맨 앞, 나머지는 보드 멤버 순서 그대로
-  const list = members.data ?? [];
+  const list = useOrderedMembers(members.data, orgId, userId, profile);
   const me = list.find(m => m.user_id === userId);
   const others = list.filter(m => m.user_id !== userId);
   const byId = new Map(list.map(m => [m.user_id, m]));

@@ -85,6 +85,7 @@ struct ReorderState {
 /// UIKit의 UILongPressGestureRecognizer는 꾹 누르기 전에 움직이면 스스로 실패해 스크롤에 넘기고,
 /// 인식된 뒤에는 손을 뗄 때까지 위치를 계속 주며, 시스템이 끊으면 `.cancelled`가 와서 정리도 확실하다.
 struct ReorderHandle: ViewModifier {
+    @Environment(\.tokens) private var tk
     @Environment(\.accessibilityReduceMotion) private var reduce
     let id: String
     let enabled: Bool
@@ -96,6 +97,9 @@ struct ReorderHandle: ViewModifier {
     let canSwap: (String) -> Bool
     /// 놓았을 때 바뀐 순서
     let onCommit: (String, [String]) -> Void
+    /// 오른쪽 끝에 손잡이를 그리고 거기서만 바로 끈다 — 순서만 바꾸는 화면(팀)이 쓴다.
+    /// 줄 전체를 바로 끌리게 하면 목록 위에서 화면을 스크롤할 수 없다
+    var grip = false
 
     func body(content: Content) -> some View {
         let active = state.dragging == id
@@ -103,17 +107,32 @@ struct ReorderHandle: ViewModifier {
         content
             // 인식기가 손 뗌을 안쪽 버튼에 안 넘기지만(cancelsTouchesInView), 놓은 직후의 탭까지 막는다
             .disabled(state.isLocked(id))
+            .overlay(alignment: .trailing) {
+                if grip {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 15, weight: .medium)).foregroundStyle(tk.inkFaint)
+                        .frame(width: 48).frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .gesture(drag(delay: 0, enabled: enabled))
+                        .accessibilityHidden(true)
+                }
+            }
             .offset(x: state.axis == .horizontal ? shift : 0, y: state.axis == .vertical ? shift : 0)
             .scaleEffect(active ? 1.03 : 1)
             .shadow(color: .black.opacity(active ? 0.12 : 0), radius: 12, y: 6)
-            .zIndex(active ? 10 : 0)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { state.frames[id] = $0 }
-            .gesture(LongPressDrag(space: space, enabled: enabled, onBegan: begin, onMoved: move,
-                                   onEnded: { finish(commit: true) }, onCancelled: { finish(commit: false) }))
+            .gesture(drag(delay: 0.45, enabled: enabled && !grip))
             // 끄는 사이 카드가 사라지면(실시간으로 넘김·지움) 인식기 끝 신호가 안 올 수 있다 —
             // 그때는 저장하지 않는다(옛 컬럼의 이웃으로 계산한 자리를 남의 컬럼에 쓰게 된다)
             .onDisappear { finish(commit: false) }
             .sensoryFeedback(.impact(weight: .medium), trigger: active) { _, now in now }
+            // 맨 바깥에 둔다 — 안쪽에 두었더니 아래로 끌 때 다음 줄이 끄는 줄을 덮었다
+            .zIndex(active ? 10 : 0)
+    }
+
+    private func drag(delay: TimeInterval, enabled: Bool) -> LongPressDrag {
+        LongPressDrag(space: space, delay: delay, enabled: enabled, onBegan: begin, onMoved: move,
+                      onEnded: { finish(commit: true) }, onCancelled: { finish(commit: false) })
     }
 
     private func begin() {
@@ -145,6 +164,8 @@ struct ReorderHandle: ViewModifier {
 
 private struct LongPressDrag: UIGestureRecognizerRepresentable {
     let space: String
+    /// 이만큼 누르고 있어야 끌린다
+    let delay: TimeInterval
     let enabled: Bool
     let onBegan: () -> Void
     let onMoved: (CGPoint) -> Void
@@ -154,7 +175,7 @@ private struct LongPressDrag: UIGestureRecognizerRepresentable {
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let g = UILongPressGestureRecognizer()
-        g.minimumPressDuration = 0.45
+        g.minimumPressDuration = delay
         g.delegate = context.coordinator
         return g
     }

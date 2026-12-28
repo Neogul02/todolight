@@ -21,7 +21,6 @@ const VERSION = 1;
 export interface BoardCache {
   v: typeof VERSION;
   userId: string;
-  savedAt: number;
   orgs: OrgWithRole[];
   profile: Profile;
   orgId: string;
@@ -41,9 +40,9 @@ export function loadBoardCache(userId: string): BoardCache | null {
   }
 }
 
-export function saveBoardCache(value: Omit<BoardCache, 'v' | 'savedAt'>): void {
+export function saveBoardCache(value: Omit<BoardCache, 'v'>): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...value, v: VERSION, savedAt: Date.now() }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...value, v: VERSION }));
     document.cookie = `${BOARD_CACHE_COOKIE}=${value.userId}; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`;
   } catch {
     // 저장 공간이 꽉 찼거나 막혀 있으면 그냥 캐시 없이 간다
