@@ -172,7 +172,7 @@ function Cropper({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
       // 바탕이 테마와 무관하게 늘 어둡다(PhotoViewer와 같다) — 글자·버튼도 늘 흰색 계열이다
-      className="fixed inset-0 z-[60] flex flex-col bg-black pt-safe pb-safe text-white outline-none no-select"
+      className="fixed inset-0 z-[60] flex flex-col bg-black pt-safe pb-safe text-white outline-none! no-select [&_:focus-visible]:outline-white!"
     >
       <div className="px-6 pt-5 text-center">
         <h2 className="text-[17px] font-bold">{t('cropTitle')}</h2>
@@ -196,9 +196,9 @@ function Cropper({
         onPointerUp={release}
         onPointerCancel={release}
         onLostPointerCapture={release}
-        className="relative my-4 grid min-h-0 flex-1 cursor-grab touch-none place-items-center overflow-hidden active:cursor-grabbing"
+        className="relative my-4 grid min-h-0 [container-type:size] flex-1 cursor-grab touch-none place-items-center overflow-hidden active:cursor-grabbing"
       >
-        <div ref={circleRef} className="relative aspect-square w-[min(100vw-48px,360px,50dvh)]">
+        <div ref={circleRef} className="relative aspect-square w-[min(100cqw-48px,360px,100cqh-8px)]">
           {/* next/image를 쓰지 않는 이유는 Avatar와 같다 */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
