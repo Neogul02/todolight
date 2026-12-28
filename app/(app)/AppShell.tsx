@@ -544,6 +544,13 @@ export default function AppShell({
         >
           {t('newOrg')}
         </Link>
+        <Link
+          href="/join"
+          onClick={() => setMenuOpen(false)}
+          className="mt-1 flex h-11 items-center justify-center rounded-full text-[14px] font-medium text-ink-muted transition-colors active:bg-canvas-soft"
+        >
+          {t('enterInviteCode')}
+        </Link>
 
         <h3 className="px-1 pt-5 pb-2 text-caption font-semibold text-ink-secondary">
           {t('manageTitle')}

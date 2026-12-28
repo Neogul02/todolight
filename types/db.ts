@@ -78,6 +78,12 @@ export interface OrgInvite {
   inviter_name?: string;
 }
 
+/** 조직의 초대 링크 — 주소는 `/join/<code>`, 손으로 칠 때는 code만 */
+export interface OrgInviteLink {
+  code: string;
+  expires_at: string;
+}
+
 export interface TodoNote {
   id: string;
   todo_id: string;

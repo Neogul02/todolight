@@ -97,6 +97,7 @@ app/(app)/AppShell.tsx    ← 클라이언트 셸: 헤더, 조직 전환 시트,
 app/
 ├── page.tsx              랜딩 (로그인 상태면 /board로 리다이렉트)
 ├── login/                로그인·회원가입
+├── join/                 초대 코드 입력 · 초대 링크(`/join/<code>`) — 로그인 없이 열린다
 ├── legal/                이용약관 · 개인정보 처리방침 — **로그인 없이 열려야 한다**
 └── (app)/                ← proxy.ts 보호 + AppShell 래핑
     ├── board/            메인 보드 — 멤버별 컬럼 가로 스냅 캐러셀. 앱의 중심 화면
@@ -145,6 +146,7 @@ org_invites     id, org_id, email(null 가능), invitee_id, invited_by, status('
                 created_at, responded_at
                 — email·invitee_id 중 하나는 있어야 한다(아이디 초대는 email이 없다)
                 — (org_id, lower(email)) · (org_id, invitee_id) WHERE status='pending' 부분 유니크 인덱스
+org_invite_links org_id(PK), code(UNIQUE), created_by, created_at, expires_at
 todos           id, org_id, owner_id, title, status('todo'|'doing'|'done'), due_date,
                 position(double), created_by, given_by, handled_by, owner_seen_at, completed_at, deleted_at,
                 created_at, updated_at
@@ -474,6 +476,21 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
 - 가입 여부를 알려 주는 것이 계정 열거가 되지 않는 이유: 답하는 대상이 **방장이 직접 적어
   넣은 초대장의 주소**뿐이다. 임의의 이메일을 넣어 캐낼 수 있는 경로가 아니다.
   탈퇴한 사람은 `profiles.email`이 null이라 걸리지 않는다 — 계정이 없는 게 맞다.
+
+### 초대 링크·코드 — 받은 사람이 바로 들어온다
+
+`/join/<code>` 링크와 손으로 치는 코드(`ABCD-2345`)는 **같은 값 하나**다(`org_invite_links`, `lib/invite-code.ts`).
+상대의 이메일·아이디를 몰라도 되고, 아직 가입 안 한 사람도 그 링크로 가입하고 돌아와 「참여하기」 한 번이면 끝난다.
+
+- 조직마다 살아 있는 코드는 하나, 7일. 「새로 만들기」는 옛 코드를 그 자리에서 죽인다.
+  **멤버를 내보내면 코드도 끈다**(`removeMember`) — 내보낸 사람이 링크로 되돌아온다.
+- 코드는 초대 권한 그 자체라 방장·관리자에게만 보인다. 표에는 RLS 정책이 없다(service_role만 읽는다).
+- 들어가기는 `join_org_by_code` RPC 한 트랜잭션이다 — 무료 인원(5명)·조직 수(3개) 확인과 가입을 나누면
+  마지막 한 자리에 여럿이 동시에 들어온다. 따로 받아 둔 초대장이 있으면 같이 수락 처리한다.
+- `/join`은 **로그인 없이 열린다.** `proxy.ts`에는 matcher에만 있고 `PROTECTED_PREFIXES`에는 없다(세션 갱신만).
+  로그인 없는 읽기(`readInvitePreview`)는 서버 액션이 아니라 `lib/invite-link.ts`에 둔다.
+- 링크를 연 것만으로 들어가게 하지 말 것. 「참여하기」를 눌러야 한다.
+- 만들기와 보내기 버튼을 합치지 말 것 — `navigator.share`는 손가락이 닿은 직후에만 열린다.
 
 ### 알림 — 앱 푸시(APNs)
 

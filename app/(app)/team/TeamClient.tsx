@@ -20,6 +20,7 @@ import {
 import { removeOrgImage, uploadErrorMessage, uploadOrgImage } from '@/lib/image-upload';
 import { useOrgMembers } from '@/hooks/useOrgBoard';
 import { useApp } from '../OrgContext';
+import { InviteLink } from './InviteLink';
 import { Avatar } from '@/components/Avatar';
 import { OrgIcon } from '@/components/OrgIcon';
 import { EditablePhoto } from '@/components/EditablePhoto';
@@ -211,6 +212,8 @@ export default function TeamClient() {
       closeManage();
       queryClient.invalidateQueries({ queryKey: ['members', activeOrgId] });
       queryClient.invalidateQueries({ queryKey: ['org-plan', activeOrgId] });
+      // 내보내면 서버가 초대 링크도 끈다
+      queryClient.invalidateQueries({ queryKey: ['invite-link', activeOrgId] });
       router.refresh();
     },
     onError: (e: Error) => showMsg(e.message, 'error'),
@@ -366,7 +369,6 @@ export default function TeamClient() {
       {isManager && (
         <Card className="p-6">
           <h2 className="text-title text-ink">{t('inviteTitle')}</h2>
-          {/* 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다 */}
           {seatsFull ? (
             <p className="mt-1 text-body text-ink-secondary">
               {activeOrg.owner_id === userId
@@ -375,7 +377,10 @@ export default function TeamClient() {
             </p>
           ) : (
             <>
-              <p className="mt-1 text-caption text-ink-muted">{t('inviteNoEmailNotice')}</p>
+              <p className="mt-1 text-caption text-ink-muted">{t('inviteLinkNotice')}</p>
+              <InviteLink key={activeOrgId} orgId={activeOrgId} orgName={activeOrg.name} />
+              {/* 메일이 나가지 않는다는 사실을 초대하기 **전에** 말한다 — 보내고 나서 알면 늦다 */}
+              <p className="mt-5 text-caption text-ink-muted">{t('inviteNoEmailNotice')}</p>
               <form
                 onSubmit={e => {
                   e.preventDefault();

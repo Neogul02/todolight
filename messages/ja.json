@@ -73,7 +73,8 @@
     "manageTitle": "管理",
     "teamLabel": "チーム",
     "meLabel": "設定",
-    "signOut": "ログアウト"
+    "signOut": "ログアウト",
+    "enterInviteCode": "招待コードを入力"
   },
   "auth": {
     "login": {
@@ -130,7 +131,6 @@
     "teammate": "メンバー",
     "noOrgTitle": "まだチームがありません",
     "createOrg": "チームを作る",
-    "checkInvites": "届いた招待を見る",
     "orgLoadErrorTitle": "チームの情報を読み込めませんでした",
     "orgLoadErrorDescription": "ネットワークの状態を確認して、もう一度お試しください。",
     "retry": "再試行",
@@ -176,7 +176,8 @@
       "frequentCount": "{count}回"
     },
     "invitedTitle": "招待が届いています",
-    "openInvites": "届いた招待を見る（{count}）"
+    "openInvites": "届いた招待を見る（{count}）",
+    "enterInviteCode": "招待コードを入力"
   },
   "team": {
     "noOrgTitle": "チームがありません",
@@ -214,7 +215,15 @@
     "seatsFullOwner": "チームは{limit}人までです。",
     "seatsFull": "チームは{limit}人までです。",
     "inviteShareMessage": "{org}に招待しました。\n{email} で登録すると招待が表示されます。\n{url}",
-    "invitePlaceholder": "@IDまたはメール"
+    "invitePlaceholder": "@IDまたはメール",
+    "inviteLinkNotice": "リンクかコードを受け取った人はすぐに参加できます。",
+    "inviteLinkCreate": "招待リンクを作る",
+    "inviteLinkShare": "送る",
+    "inviteLinkCopy": "リンクをコピー",
+    "inviteLinkRenew": "作り直す",
+    "inviteLinkRevoke": "オフにする",
+    "inviteLinkExpires": "{when}まで",
+    "inviteLinkMessage": "{org}でタスクを一緒に見ましょう。\n{url}\n招待コード {code}"
   },
   "landing": {
     "login": "ログイン",
@@ -275,7 +284,10 @@
     "imageProcessFailed": "画像を処理できませんでした。",
     "alreadyRegistered": "すでに登録済みのメールアドレスです。ログインしてください。",
     "authInvalidEmail": "メールアドレスをもう一度確認してください。受信できるアドレスである必要があります。",
-    "authRateLimited": "リクエストが多すぎます。しばらくしてからもう一度お試しください。"
+    "authRateLimited": "リクエストが多すぎます。しばらくしてからもう一度お試しください。",
+    "inviteLinkCopied": "招待リンクをコピーしました。",
+    "inviteLinkRenewed": "新しいリンクを作りました。前のリンクはもう開けません。",
+    "inviteLinkRevoked": "招待リンクをオフにしました。"
   },
   "common": {
     "save": "保存",
@@ -348,7 +360,9 @@
     "cannotEditTodo": "自分のタスクか、作成者、オーナー・管理者だけが編集できます。",
     "handoffNoteRequired": "他の人のタスクは、メモを添えて代わりに対応してください。",
     "alreadyDone": "すでに完了したタスクです。",
-    "onlyOwnerCanAcknowledge": "自分のタスクだけ確認できます。"
+    "onlyOwnerCanAcknowledge": "自分のタスクだけ確認できます。",
+    "inviteLinkInvalid": "使えない招待コードです。送った人に新しいコードをもらってください。",
+    "inviteLinkSeatsFull": "このチームは満員です。招待した人に知らせてください。"
   },
   "legal": {
     "backHome": "ホームへ",
@@ -397,5 +411,20 @@
     "save": "保存",
     "later": "あとで",
     "saved": "IDを決めました。"
+  },
+  "join": {
+    "codeTitle": "招待コードを入力",
+    "codeHint": "受け取ったコードかリンクを入れてください。",
+    "next": "次へ",
+    "metaTitle": "{org}に招待されています",
+    "invalidTitle": "使えない招待です",
+    "invalidDescription": "期限が切れたか、新しいリンクに変わりました。送った人にもう一度もらってください。",
+    "enterCode": "コードを入力",
+    "inviterLine": "{inviter}さんからの招待 · メンバー {count}人",
+    "memberCount": "メンバー {count}人",
+    "join": "参加する",
+    "openBoard": "ボードを開く",
+    "signUpToJoin": "登録して参加する",
+    "signIn": "ログイン"
   }
 }

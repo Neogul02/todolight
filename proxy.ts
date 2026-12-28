@@ -51,5 +51,7 @@ export const config = {
     '/team/:path*',
     '/me/:path*',
     '/orgs/:path*',
+    // 보호하지 않는다(로그인 전에도 열린다) — 만료된 세션을 갱신해 쿠키에 심는 일만 맡긴다
+    '/join/:path*',
   ],
 };

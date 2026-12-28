@@ -565,6 +565,7 @@ export const SUPPORT: LegalDoc = {
       heading: '초대를 보냈는데 상대가 못 받았어요',
       body: [
         '초대는 메일로 가지 않아요. 초대받은 사람이 초대한 그 이메일로 가입해서 앱을 열면, 오른쪽 아래 프로필 메뉴에서 초대장을 볼 수 있어요. 팀 화면의 대기 목록에서 「알려 주기」를 눌러 카카오톡이나 문자로 알려 주세요.',
+        '팀 화면의 「초대 링크 만들기」로 링크를 보내면 이메일이 달라도 바로 들어올 수 있어요. 링크는 7일 동안 쓸 수 있어요.',
       ],
     },
     {
@@ -590,6 +591,7 @@ export const SUPPORT: LegalDoc = {
       heading: 'I sent an invite but they never got it',
       body: [
         'Invites are not sent by email. Once the invited person signs up with the email you invited and opens the app, they will find the invite in the profile menu at the bottom right. Use "Send it yourself" in the pending list on the Team screen to tell them by message.',
+        'Or tap "Create invite link" on the Team screen and send the link. Whoever opens it can join right away with any email. Links work for 7 days.',
       ],
     },
     {
@@ -615,6 +617,7 @@ export const SUPPORT: LegalDoc = {
       heading: '招待したのに相手に届きません',
       body: [
         '招待はメールでは送られません。招待されたメールアドレスで登録してアプリを開くと、右下のプロフィールメニューに招待が表示されます。チーム画面の保留中リストで「知らせる」を押して、メッセージで伝えてください。',
+        'チーム画面の「招待リンクを作る」でリンクを送ると、メールアドレスが違ってもすぐに参加できます。リンクは7日間使えます。',
       ],
     },
     {
@@ -640,6 +643,7 @@ export const SUPPORT: LegalDoc = {
       heading: '我发送了邀请，但对方没有收到',
       body: [
         '邀请不会通过邮件发送。被邀请的人用被邀请的邮箱注册并打开应用后，就能在右下角的个人菜单中看到邀请。可以在团队页面的待处理列表中点按「告诉对方」，通过消息通知对方。',
+        '也可以在团队页面点按「创建邀请链接」发送链接，对方用任何邮箱都能直接加入。链接 7 天内有效。',
       ],
     },
     {

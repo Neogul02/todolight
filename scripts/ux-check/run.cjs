@@ -133,6 +133,32 @@ async function ownerFlow(browser) {
       await look(page, name);
     });
   }
+  await step('초대 링크로 처음 온 사람이 가입하고 바로 조직에 들어온다', async () => {
+    await page.goto(`${BASE}/team`);
+    await page.getByRole('button', { name: '초대 링크 만들기' }).click();
+    const code = await page.getByText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/).innerText();
+    await look(page, 'team-link-phone');
+    const guest = await open(browser, null);
+    await guest.goto(`${BASE}/join`);
+    await look(guest, 'join-code-phone');
+    await guest.getByPlaceholder('ABCD-2345').fill(code.toLowerCase());
+    await guest.getByRole('button', { name: '다음' }).click();
+    await guest.getByText('점검 팀').waitFor();
+    await look(guest, 'join-phone');
+    await guest.getByRole('link', { name: '가입하고 참여하기' }).click();
+    const tag = Date.now().toString(36);
+    await guest.locator('input[autocomplete=name]').fill('링크로 온 사람');
+    await guest.getByPlaceholder('초대받을 때 쓰는 아이디').fill(`ux_${tag}`);
+    await guest.locator('input[type=email]').fill(`link-${tag}@ux.test`);
+    await guest.locator('input[type=password]').fill(PASSWORD);
+    await guest.locator('button[type=submit]').click();
+    await guest.getByRole('button', { name: '참여하기' }).click();
+    await guest.waitForURL('**/board**');
+    await guest.getByText('주간 회의 자료 만들기').first().waitFor({ state: 'attached' });
+    await guest.goto(`${BASE}/join/ZZZZZZZZ`);
+    await guest.getByText('쓸 수 없는 초대예요').waitFor();
+    await look(guest, 'join-invalid-phone');
+  });
   await step('설정을 바로 열어도 내 값이 채워져 있다', async () => {
     await page.goto(`${BASE}/me`);
     await page.locator('input[value="김하늘"]').waitFor();
