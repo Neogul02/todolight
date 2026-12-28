@@ -71,7 +71,7 @@ todolight는 팀이 서로의 할 일을 한 화면에서 보는 투두 보드�
 · 잠금화면에 크게 띄우기 — 설정에서 켜면 맨 위 할 일 네 개가 잠금화면에 떠요. 눌러서 바로 끝낼 수 있어요
 · 잠금화면 위젯의 글자가 칸에 맞게 커졌어요
 · 체크와 지우기 버튼을 누르기 쉬워졌어요
-· 바꾼 프로필 사진이 일부 화면에 늦게 보이던 문제를 고쳤어요
+· 바꾼 프로필 사진이 늦게 보이던 문제와 배경빛이 끊겨 보이던 문제를 고쳤어요
 ```
 
 ---
@@ -110,7 +110,7 @@ todo,tasks,team,shared,checklist,collaboration,planner,search,notes,widget,famil
 · Show big on Lock Screen: turn it on in Settings to pin your top four to-dos to the Lock Screen, and tap one to finish it
 · Larger text in the Lock Screen widget
 · Check and delete buttons are easier to tap
-· Fixed new profile photos showing up late in some places
+· Fixed new profile photos showing up late, and a hard edge in the background glow
 ```
 
 ---
@@ -149,7 +149,7 @@ ToDo,タスク,チーム,共有,チェックリスト,共同作業,検索,ウィ
 ・ロック画面に大きく表示 — 設定でオンにすると、上から4つのタスクがロック画面に表示されます。タップしてすぐに完了できます
 ・ロック画面ウィジェットの文字が大きくなりました
 ・チェックと削除のボタンが押しやすくなりました
-・変更したプロフィール写真が一部の画面に遅れて反映される問題を修正しました
+・プロフィール写真の反映が遅れる問題と、背景の光が途切れて見える問題を修正しました
 ```
 
 ---
@@ -188,7 +188,7 @@ todolight 是一个待办看板，让团队在一个页面上看到每个人的�
 · 在锁定屏幕上大字显示 — 在设置中开启后，最前面的四个待办会显示在锁定屏幕上，点一下即可完成
 · 锁定屏幕小组件的文字更大了
 · 勾选和删除按钮更容易点按
-· 修复了更换头像后部分页面更新较慢的问题
+· 修复了更换头像后更新较慢，以及背景光晕边缘生硬的问题
 ```
 
 ---
