@@ -1139,6 +1139,11 @@ bg-accent / text-accent-ink
 - 컴포넌트에 색을 하드코딩하지 말 것 (테마 토큰만 사용)
 - 날짜 표시는 KST 기준 (`lib/utils.ts`의 `todayKST`, `formatRelativeDay`)
 
+## 브랜치와 버전
+
+작업 브랜치 → `dev` → `main`(= 운영 배포). PR은 `dev`로 연다. App Store 버전마다 태그·GitHub Release 하나.
+규칙은 **`docs/branches-and-releases.md`**.
+
 ## 향후 계획
 
 매일 개선하고 월요일마다 iOS를 업데이트한다 — 절차는 **`docs/weekly-cycle.md`**, 할 일 순서는
