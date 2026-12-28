@@ -62,6 +62,8 @@ struct PhotoCropper: View {
             VStack(spacing: 16) {
                 Slider(value: Binding(get: { crop.scale }, set: { crop.zoom(to: $0) }), in: 1...PhotoCrop.maxZoom)
                     .tint(.white)
+                    // 밝은 테마의 빈 막대는 검정 반투명이라 검은 바탕에서 안 보인다
+                    .environment(\.colorScheme, .dark)
                     .frame(minHeight: 44)
                     .accessibilityLabel(tr("사진 크기", "Photo size", "写真の大きさ", "照片大小"))
                 HStack(spacing: 8) {

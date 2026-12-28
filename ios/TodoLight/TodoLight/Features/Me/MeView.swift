@@ -446,12 +446,19 @@ struct MeView: View {
         photoItem = nil
         uploading = true
         defer { uploading = false }
-        // 사진 고르는 창이 내려가는 중에는 다음 창이 안 뜰 수 있다 — 그만큼은 기다린다
-        async let pickerClosed: Void? = try? Task.sleep(for: .milliseconds(600))
         let data = try? await item.loadTransferable(type: Data.self)
         let photo = if let data { await PickedPhoto.load(data) } else { PickedPhoto?.none }
-        _ = await pickerClosed
+        await Self.pickerClosed()
         if let photo { picked = photo } else { toast = Self.unreadable }
+    }
+
+    /// 사진 고르는 창이 다 내려갈 때까지. 내려가는 중에 다음 창을 띄우면 그 창이 세이프 에어리어를 잃어
+    /// 제목이 다이내믹 아일랜드에 가린다. 걸리는 시간은 그때그때 달라 시간이 아니라 창을 본다(최대 3초).
+    private static func pickerClosed() async {
+        let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+        for _ in 0..<60 where root?.presentedViewController != nil {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     private static var unreadable: String { tr("사진을 읽지 못했어요", "Couldn't read that photo", "写真を読み込めませんでした", "无法读取这张照片") }
