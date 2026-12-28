@@ -120,6 +120,11 @@ export function daysFromToday(date: string): number {
  */
 export function formatDueDay(date: string, locale: Locale): string {
   if (daysFromToday(date) >= 0) return formatRelativeDay(`${date}T00:00:00Z`, locale);
+  return formatMonthDay(date, locale);
+}
+
+/** "1월 4일" · "Jan 4" — "~까지"처럼 앞뒤에 말이 붙는 자리는 상대 날짜("In 7 days")가 아니라 이걸 쓴다 */
+export function formatMonthDay(date: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`)
   );

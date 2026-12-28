@@ -68,6 +68,7 @@ todolight는 팀이 서로의 할 일을 한 화면에서 보는 투두 보드�
 
 **이번 버전의 새로운 기능**
 ```
+· 초대 링크 — 링크나 코드를 보내면 받은 사람이 바로 팀에 들어와요
 · 잠금화면에 크게 띄우기 — 설정에서 켜면 맨 위 할 일 네 개가 잠금화면에 떠요. 눌러서 바로 끝낼 수 있어요
 · 잠금화면 위젯의 글자가 칸에 맞게 커졌어요
 · 체크와 지우기 버튼을 누르기 쉬워졌어요
@@ -107,6 +108,7 @@ todo,tasks,team,shared,checklist,collaboration,planner,search,notes,widget,famil
 
 **What's New in This Version**
 ```
+· Invite links: send a link or a code, and teammates join right away
 · Show big on Lock Screen: turn it on in Settings to pin your top four to-dos to the Lock Screen, and tap one to finish it
 · Larger text in the Lock Screen widget
 · Check and delete buttons are easier to tap
@@ -146,6 +148,7 @@ ToDo,タスク,チーム,共有,チェックリスト,共同作業,検索,ウィ
 
 **このバージョンの新機能**
 ```
+・招待リンク — リンクかコードを送ると、受け取った人がすぐにチームに参加できます
 ・ロック画面に大きく表示 — 設定でオンにすると、上から4つのタスクがロック画面に表示されます。タップしてすぐに完了できます
 ・ロック画面ウィジェットの文字が大きくなりました
 ・チェックと削除のボタンが押しやすくなりました
@@ -185,6 +188,7 @@ todolight 是一个待办看板，让团队在一个页面上看到每个人的�
 
 **此版本的新内容**
 ```
+· 邀请链接 — 发送链接或邀请码，对方即可直接加入团队
 · 在锁定屏幕上大字显示 — 在设置中开启后，最前面的四个待办会显示在锁定屏幕上，点一下即可完成
 · 锁定屏幕小组件的文字更大了
 · 勾选和删除按钮更容易点按
@@ -237,6 +241,7 @@ WHAT TO TRY
 - Live Activity: avatar menu → Settings → turn on "Show big on Lock Screen", then lock the phone. Your top four to-dos appear; tap a row to finish it. It is off by default and goes away after 8 hours.
 
 INVITES
+Avatar menu → Org → "Create invite link" makes a link and an 8-character code, valid for 7 days. Anyone signed in can open the link, or type the code under avatar menu → "Enter invite code", check the team and tap Join. Owners can also invite by email or @ID.
 Invites are not sent by email. An invited person sees the invite inside the app after signing up with the invited address (avatar menu). Team → Invite shows this to the inviter before sending.
 
 ACCOUNT DELETION

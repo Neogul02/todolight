@@ -323,6 +323,29 @@ public struct InviteResponse: Decodable, Sendable {
     public let orgId: String?
 }
 
+/// 조직의 살아 있는 초대 링크(`orgs/inviteLink` · `orgs/createInviteLink`). 조직마다 하나, 7일.
+public struct InviteLink: Decodable, Sendable {
+    /// 여덟 글자. 화면에는 `InviteCode.format`으로 끊어 적는다
+    public let code: String
+    public let expiresAt: Date
+}
+
+/// `orgs/previewInviteCode`의 응답 — 들어가기 전에 어느 조직인지 보여 준다.
+public struct InvitePreview: Decodable, Sendable {
+    public let orgId: String
+    public let orgName: String
+    public let orgImageUrl: String?
+    public let memberCount: Int
+    public let inviterName: String?
+    public let alreadyMember: Bool
+}
+
+/// `orgs/joinByCode`의 응답. 이미 멤버였으면 `joined`가 false다(실패가 아니다).
+public struct JoinResult: Decodable, Sendable {
+    public let orgId: String
+    public let joined: Bool
+}
+
 /// `todos/handleForMember`의 응답.
 public struct HandoffResult: Decodable, Sendable {
     public let todo: Todo

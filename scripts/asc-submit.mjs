@@ -3,6 +3,7 @@
 //   node scripts/asc-submit.mjs status    최근 버전과 심사 상태, 이번 빌드의 처리 상태. 아무것도 바꾸지 않는다
 //   node scripts/asc-submit.mjs prepare   새 버전을 만들고 빌드 · 새로운 기능 · 심사 메모를 채운다
 //   node scripts/asc-submit.mjs submit    prepare까지 하고 심사에 제출한다
+//   node scripts/asc-submit.mjs cancel    심사 대기 중인 이 버전의 제출을 거둔다(새 빌드로 바꿔 낼 때). 이어서 submit
 //
 // 키는 저장소에 넣지 않는다. Mac의 아래 두 파일을 읽는다(만드는 법: docs/ios-release.md 「API 키」).
 //   ~/.appstoreconnect/todolight.json               {"keyId": "…", "issuerId": "…"}
@@ -182,6 +183,43 @@ async function prepare(project) {
   return version;
 }
 
+/**
+ * 심사 대기 중인 제출을 거둔다. 줄을 새로 서야 하므로 바꿔 낼 빌드가 준비된 뒤에만,
+ * 그리고 심사가 아직 시작되지 않았을 때만 한다.
+ */
+async function cancel(project) {
+  const current = async () =>
+    (await listVersions()).find(v => v.attributes.versionString === project.version);
+  const version = await current();
+  const state = version?.attributes.appVersionState;
+  if (state !== 'WAITING_FOR_REVIEW') throw new Error(`${project.version}은 ${state ?? '없는'} 상태라 거두지 않아요`);
+  const attached = (await api('GET', `/v1/appStoreVersions/${version.id}/build`)).data;
+  const build = await waitForBuild(project);
+  if (attached?.id === build.id) throw new Error(`빌드 ${project.build}이 이미 심사 대기 중이에요. 거둘 이유가 없어요`);
+
+  const waiting = (
+    await api(
+      'GET',
+      `/v1/reviewSubmissions?filter[app]=${APP_ID}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW`
+    )
+  ).data;
+  if (waiting.length !== 1) throw new Error(`심사 대기 중인 제출이 ${waiting.length}개예요. 거두지 않았어요`);
+  await api('PATCH', `/v1/reviewSubmissions/${waiting[0].id}`, {
+    type: 'reviewSubmissions',
+    id: waiting[0].id,
+    attributes: { canceled: true },
+  });
+  for (let i = 0; i < 20; i++) {
+    const now = (await current()).attributes.appVersionState;
+    if (EDITABLE.includes(now)) {
+      console.log(`${project.version} 제출을 거뒀어요 — ${now}`);
+      return;
+    }
+    await new Promise(done => setTimeout(done, 15_000));
+  }
+  throw new Error('거두기를 요청했지만 5분이 지나도 고칠 수 있는 상태가 되지 않았어요. status로 확인해 주세요');
+}
+
 async function submit(project) {
   const version = await prepare(project);
   const drafts = await api(
@@ -225,9 +263,9 @@ async function submit(project) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const run = { status, prepare, submit }[process.argv[2]];
+  const run = { status, prepare, submit, cancel }[process.argv[2]];
   if (!run) {
-    console.error('쓰는 법: node scripts/asc-submit.mjs status | prepare | submit');
+    console.error('쓰는 법: node scripts/asc-submit.mjs status | prepare | submit | cancel');
     process.exit(2);
   }
   try {

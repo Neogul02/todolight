@@ -490,6 +490,8 @@ export const POST = apiRoute<{ todoId: string; status: TodoStatus }>(b =>
 - `/join`은 **로그인 없이 열린다.** `proxy.ts`에는 matcher에만 있고 `PROTECTED_PREFIXES`에는 없다(세션 갱신만).
   로그인 없는 읽기(`readInvitePreview`)는 서버 액션이 아니라 `lib/invite-link.ts`에 둔다.
 - 링크를 연 것만으로 들어가게 하지 말 것. 「참여하기」를 눌러야 한다.
+- iOS는 `/join/<code>`를 유니버설 링크로 받는다(`JoinRequest` → `JoinView`). 짝은 `app/.well-known/apple-app-site-association`과
+  `project.yml`의 associated-domains — **도메인을 바꾸면 둘 다 고칠 것.** 로그인 전에 눌렀으면 로그인 뒤 이어진다.
 - 만들기와 보내기 버튼을 합치지 말 것 — `navigator.share`는 손가락이 닿은 직후에만 열린다.
 
 ### 알림 — 앱 푸시(APNs)
