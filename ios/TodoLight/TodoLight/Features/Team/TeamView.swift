@@ -248,6 +248,7 @@ struct TeamView: View {
         let before = savedOrder, previous = orderSave
         savedOrder = ids
         orderGeneration += 1
+        MemberOrderChange.shared.publish(orgId: org.id, order: ids)
         orderSave = Task {
             await previous?.value
             do {
@@ -258,6 +259,7 @@ struct TeamView: View {
                 toast = BoardStore.message(error)
             }
             orderGeneration += 1
+            MemberOrderChange.shared.publish(orgId: org.id, order: savedOrder)
         }
     }
 

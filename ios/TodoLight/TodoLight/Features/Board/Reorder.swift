@@ -120,13 +120,14 @@ struct ReorderHandle: ViewModifier {
             .offset(x: state.axis == .horizontal ? shift : 0, y: state.axis == .vertical ? shift : 0)
             .scaleEffect(active ? 1.03 : 1)
             .shadow(color: .black.opacity(active ? 0.12 : 0), radius: 12, y: 6)
-            .zIndex(active ? 10 : 0)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { state.frames[id] = $0 }
             .gesture(drag(delay: 0.45, enabled: enabled && !grip))
             // 끄는 사이 카드가 사라지면(실시간으로 넘김·지움) 인식기 끝 신호가 안 올 수 있다 —
             // 그때는 저장하지 않는다(옛 컬럼의 이웃으로 계산한 자리를 남의 컬럼에 쓰게 된다)
             .onDisappear { finish(commit: false) }
             .sensoryFeedback(.impact(weight: .medium), trigger: active) { _, now in now }
+            // 맨 바깥에 둔다 — 안쪽에 두었더니 아래로 끌 때 다음 줄이 끄는 줄을 덮었다
+            .zIndex(active ? 10 : 0)
     }
 
     private func drag(delay: TimeInterval, enabled: Bool) -> LongPressDrag {
