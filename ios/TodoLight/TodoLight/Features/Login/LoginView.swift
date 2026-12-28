@@ -204,6 +204,8 @@ struct LoginView: View {
             }
         } catch {
             self.error = Self.message(for: error, signingUp: mode == .signUp)
+            // "로그인해 주세요"라고 했으면 로그인 칸이 떠 있어야 한다(웹과 같다). 적은 값은 그대로 둔다
+            if String(describing: error).lowercased().contains("already registered") { mode = .signIn }
         }
     }
 

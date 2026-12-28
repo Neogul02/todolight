@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { withClockSkewRetry } from './supabase-retry';
 
 let client: SupabaseClient | null = null;
 
@@ -17,6 +18,7 @@ export function getSupabaseAdmin(): SupabaseClient {
     if (!url || !key) throw new Error('Supabase 환경 변수가 설정되지 않았어요.');
     client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: withClockSkewRetry(fetch) },
     });
   }
   return client;
