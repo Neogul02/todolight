@@ -79,6 +79,19 @@ Vercel 환경 변수(Production):
 - 올릴 때마다 **빌드 번호를 올린다**(`CURRENT_PROJECT_VERSION`). 같은 번호는 거절된다.
 - 수출 규정 질문은 뜨지 않는다 — `ITSAppUsesNonExemptEncryption = false`가 들어 있다.
 
+### API 키 — 로그인 없이 제출
+
+월요일 제출은 `scripts/asc-submit.mjs`가 App Store Connect API로 한다. 브라우저 로그인은 하루도 안 가서
+매주 거기서 막혔다. 키는 Mac에만 두고 저장소·Vercel에는 넣지 않는다.
+
+1. App Store Connect → 사용자 및 액세스 → 통합 → App Store Connect API → 팀 키 → 생성.
+   이름은 `todolight release`, 액세스는 **앱 관리**(제출할 수 있는 역할 중 가장 좁다).
+2. `.p8`은 한 번만 받을 수 있다. `~/.appstoreconnect/private_keys/AuthKey_<키 ID>.p8`에 둔다.
+3. `~/.appstoreconnect/todolight.json`에 `{"keyId": "…", "issuerId": "…"}`.
+4. 폴더는 700, 두 파일은 600. `node scripts/asc-submit.mjs status`가 버전 목록을 보여 주면 끝이다.
+
+키가 새면 같은 화면에서 바로 취소한다. 팀 키는 앱 하나로 좁힐 수 없다.
+
 ## 5. TestFlight
 
 업로드한 빌드가 처리되면(10~30분) TestFlight에 뜬다. 심사 전에 실제 폰에서 꼭 확인한다:

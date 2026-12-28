@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # iOS 빌드를 확인하고 App Store Connect에 올린다. Mac에서만 돈다(Xcode · xcodegen).
 #   scripts/ios-release.sh check    테스트 + 앱·위젯 시뮬레이터 빌드. 아무것도 올리지 않는다
-#   scripts/ios-release.sh upload   main 그대로를 Archive해서 올린다. 심사 제출은 하지 않는다
+#   scripts/ios-release.sh upload   main 그대로를 Archive해서 올린다. 심사 제출은 하지 않는다(그건 asc-submit.mjs)
 # 언제 무엇을 돌리는지는 docs/weekly-cycle.md 「월요일」.
 set -euo pipefail
 cd "$(dirname "$0")/.."
