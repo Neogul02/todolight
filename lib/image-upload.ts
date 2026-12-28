@@ -5,23 +5,24 @@ const ICON_SIZE = 256;
 /** 프로필 사진은 눌러서 크게 본다(`PhotoViewer`) — 256px이면 폰 화면에서 흐리다. iOS `MeView`와 같은 값 */
 const AVATAR_SIZE = 640;
 
+type Square = { x: number; y: number; side: number };
+
 /**
  * 원본을 그대로 올리면 3~5MB짜리 폰 사진이 그대로 올라간다.
- * 정사각형으로 가운데를 잘라 `size`px webp로 줄인 뒤 올린다 (256px 20KB · 640px 수십 KB 안팎).
+ * 정사각형 `square`만 잘라 `size`px webp로 줄인 뒤 올린다 (256px 20KB · 640px 수십 KB 안팎).
  */
-async function toSquareWebp(file: File, size: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const sx = (bitmap.width - side) / 2;
-  const sy = (bitmap.height - side) / 2;
-
+async function toSquareWebp(
+  image: HTMLImageElement | ImageBitmap,
+  square: Square,
+  size: number
+): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('IMAGE_PROCESS_FAILED');
-  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
-  bitmap.close();
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, square.x, square.y, square.side, square.side, 0, 0, size, size);
 
   const blob = await new Promise<Blob | null>(resolve =>
     canvas.toBlob(resolve, 'image/webp', 0.85),
@@ -35,15 +36,7 @@ async function toSquareWebp(file: File, size: number): Promise<Blob> {
  * 경로는 대상마다 하나로 고정하고 덮어쓴다 — 파일이 쌓이지 않는 대신 브라우저가 옛 이미지를
  * 캐시하므로, 돌려주는 URL 끝에 버전 쿼리를 붙여 무효화한다.
  */
-async function uploadSquare(
-  bucket: string,
-  path: string,
-  file: File,
-  size: number
-): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('IMAGE_ONLY');
-
-  const blob = await toSquareWebp(file, size);
+async function uploadSquare(bucket: string, path: string, blob: Blob): Promise<string> {
   const supabase = createSupabaseBrowserClient();
 
   const { error } = await supabase.storage
@@ -62,13 +55,28 @@ async function removeFile(bucket: string, path: string): Promise<void> {
   if (error) console.error('[storage]', error.message);
 }
 
-export const uploadAvatar = (userId: string, file: File) =>
-  uploadSquare('avatars', `${userId}/avatar.webp`, file, AVATAR_SIZE);
+/** `square`는 사용자가 동그라미에 맞춘 자리(`PhotoCropper`) — 화면에 보인 그 이미지에서 그대로 자른다 */
+export async function uploadAvatar(
+  userId: string,
+  image: HTMLImageElement,
+  square: Square
+): Promise<string> {
+  const blob = await toSquareWebp(image, square, AVATAR_SIZE);
+  return uploadSquare('avatars', `${userId}/avatar.webp`, blob);
+}
 
 export const removeAvatar = (userId: string) => removeFile('avatars', `${userId}/avatar.webp`);
 
-export const uploadOrgImage = (orgId: string, file: File) =>
-  uploadSquare('org-images', `${orgId}/icon.webp`, file, ICON_SIZE);
+/** 조직 아이콘은 가운데를 자른다 */
+export async function uploadOrgImage(orgId: string, file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) throw new Error('IMAGE_ONLY');
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const square = { x: (bitmap.width - side) / 2, y: (bitmap.height - side) / 2, side };
+  const blob = await toSquareWebp(bitmap, square, ICON_SIZE);
+  bitmap.close();
+  return uploadSquare('org-images', `${orgId}/icon.webp`, blob);
+}
 
 export const removeOrgImage = (orgId: string) => removeFile('org-images', `${orgId}/icon.webp`);
 

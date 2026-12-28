@@ -393,7 +393,11 @@
     "view": "查看大图",
     "viewOf": "查看 {name} 的头像大图",
     "close": "关闭",
-    "changeOrg": "更换团队图片"
+    "changeOrg": "更换团队图片",
+    "cropTitle": "调整照片",
+    "cropHint": "拖动照片调整位置和大小",
+    "cropZoom": "照片大小",
+    "cropDone": "完成"
   },
   "search": {
     "title": "搜索",

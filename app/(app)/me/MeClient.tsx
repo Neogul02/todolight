@@ -19,6 +19,7 @@ import { LOCALES, type Locale } from '@/lib/locales';
 import { removeAvatar, uploadAvatar, uploadErrorMessage } from '@/lib/image-upload';
 import { Avatar } from '@/components/Avatar';
 import { EditablePhoto } from '@/components/EditablePhoto';
+import { PhotoCropper, type PhotoSquare } from '@/components/PhotoCropper';
 import { Button, Card, Input } from '@/components/ui';
 import { HandleInput } from '@/components/HandleInput';
 import { normalizeHandle } from '@/lib/handle';
@@ -89,6 +90,8 @@ function MeForm({ profile }: { profile: Profile }) {
   const [notifyTeam, setNotifyTeam] = useState(profile.notify_team_todos ?? false);
   const [photo, setPhoto] = useState<string | null>(profile.avatar_url ?? null);
   const [uploading, setUploading] = useState(false);
+  /** 동그라미에 맞추는 중인 사진의 blob 주소 */
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
 
   /*
     계정 삭제. 되돌릴 수 없는 유일한 동작이라 빨간 버튼 하나로 끝내지 않고, 무슨 일이
@@ -220,15 +223,29 @@ function MeForm({ profile }: { profile: Profile }) {
     save({ [key]: next }, () => set(!next));
   }
 
-  // 사진은 고르는 즉시 올린다 — 업로드가 끝났는데 저장을 또 눌러야 하면 올라간 건지 모른다.
-  async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  // 고르면 동그라미에 맞추는 창이 뜨고, 거기서 「완료」를 누르는 순간 올라간다. 저장 버튼은 따로 없다.
+  function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || uploading) return;
+    if (!file.type.startsWith('image/')) {
+      showMsg(tToast('imageOnly'), 'error');
+      return;
+    }
+    setCropSrc(URL.createObjectURL(file));
+  }
 
+  function closeCropper() {
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
+  }
+
+  async function savePhoto(image: HTMLImageElement, square: PhotoSquare) {
+    if (uploading) return;
     setUploading(true);
+    closeCropper();
     try {
-      const url = await uploadAvatar(userId, file);
+      const url = await uploadAvatar(userId, image, square);
       const res = await updateMyProfile({ avatarUrl: url });
       if (!res.success) throw new Error(res.error);
       setPhoto(url);
@@ -305,6 +322,15 @@ function MeForm({ profile }: { profile: Profile }) {
               className="size-16 text-[22px]"
             />
           </EditablePhoto>
+          <PhotoCropper
+            src={cropSrc}
+            onCancel={closeCropper}
+            onError={() => {
+              closeCropper();
+              showMsg(tToast('imageProcessFailed'), 'error');
+            }}
+            onDone={savePhoto}
+          />
           <p className="min-w-0 truncate text-caption text-ink-faint">{email}</p>
         </div>
 

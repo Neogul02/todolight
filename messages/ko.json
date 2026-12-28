@@ -393,7 +393,11 @@
     "view": "사진 크게 보기",
     "viewOf": "{name}님의 사진 크게 보기",
     "close": "닫기",
-    "changeOrg": "조직 이미지 바꾸기"
+    "changeOrg": "조직 이미지 바꾸기",
+    "cropTitle": "사진 맞추기",
+    "cropHint": "사진을 끌어서 옮기고 크기를 맞춰 주세요",
+    "cropZoom": "사진 크기",
+    "cropDone": "완료"
   },
   "search": {
     "title": "검색",
