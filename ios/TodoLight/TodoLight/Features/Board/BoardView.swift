@@ -97,6 +97,14 @@ struct BoardView: View {
         // 조직을 바꾸며 새로 그려졌으면 onChange가 안 불리므로 나타날 때도 본다
         .onChange(of: Push.shared.pending) { _, route in openFromPush(route) }
         .onAppear { openFromPush(Push.shared.pending) }
+        // 초대 링크로 열렸다 — 참여 화면은 이 화면 위에 밀려 오므로 떠 있는 시트를 걷는다
+        .onChange(of: JoinRequest.shared.code) { _, code in
+            guard code != nil else { return }
+            menuOpen = false
+            searchOpen = false
+            handoffTodo = nil
+            givingTodo = nil
+        }
         .onChange(of: QuickAdd.shared.pending) { _, now in
             guard now else { return }
             page = store.userId

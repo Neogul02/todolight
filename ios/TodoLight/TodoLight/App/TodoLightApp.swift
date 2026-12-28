@@ -19,8 +19,14 @@ struct TodoLightApp: App {
                 .environment(session)
                 .environment(theme)
                 .environment(lang)
-                // 잠금화면 "할 일 추가" 버튼(위젯 확장의 QuickAddControl)
-                .onOpenURL { url in if url.host() == "add" { QuickAdd.shared.request() } }
+                // 초대 링크(유니버설 링크 `/join/<code>`) 또는 잠금화면 "할 일 추가" 버튼(위젯 확장의 QuickAddControl)
+                .onOpenURL { url in
+                    if url.path().hasPrefix("/join/") {
+                        JoinRequest.shared.open(url)
+                    } else if url.host() == "add" {
+                        QuickAdd.shared.request()
+                    }
+                }
         }
     }
 }
