@@ -23,6 +23,9 @@ function toKSTDateString(iso: string | Date): string {
   return kst.toISOString().slice(0, 10);
 }
 
+/** 시각 → KST 날짜 YYYY-MM-DD */
+export const kstDate = toKSTDateString;
+
 /** 오늘(KST) YYYY-MM-DD */
 export function todayKST(): string {
   return toKSTDateString(new Date());

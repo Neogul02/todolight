@@ -73,7 +73,8 @@
     "manageTitle": "Manage",
     "teamLabel": "Org",
     "meLabel": "Settings",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "enterInviteCode": "Enter invite code"
   },
   "auth": {
     "login": {
@@ -130,7 +131,6 @@
     "teammate": "Teammate",
     "noOrgTitle": "No orgs yet",
     "createOrg": "Create an org",
-    "checkInvites": "Check invites",
     "orgLoadErrorTitle": "Couldn't load your orgs",
     "orgLoadErrorDescription": "Check your connection and try again.",
     "retry": "Try again",
@@ -176,7 +176,8 @@
       "frequentCount": "{count, plural, one {# time} other {# times}}"
     },
     "invitedTitle": "You've been invited",
-    "openInvites": "See invites ({count})"
+    "openInvites": "See invites ({count})",
+    "enterInviteCode": "Enter invite code"
   },
   "team": {
     "noOrgTitle": "No org yet",
@@ -214,7 +215,15 @@
     "seatsFullOwner": "Orgs can have up to {limit} people.",
     "seatsFull": "Orgs can have up to {limit} people.",
     "inviteShareMessage": "You are invited to {org}.\nSign up with {email} and the invitation will be waiting.\n{url}",
-    "invitePlaceholder": "@ID or email"
+    "invitePlaceholder": "@ID or email",
+    "inviteLinkNotice": "Anyone with the link or code joins right away.",
+    "inviteLinkCreate": "Create invite link",
+    "inviteLinkShare": "Send",
+    "inviteLinkCopy": "Copy link",
+    "inviteLinkRenew": "New link",
+    "inviteLinkRevoke": "Turn off",
+    "inviteLinkExpires": "Until {when}",
+    "inviteLinkMessage": "Join {org} so we can share our to-dos.\n{url}\nInvite code {code}"
   },
   "landing": {
     "login": "Sign in",
@@ -275,7 +284,10 @@
     "imageProcessFailed": "Couldn't process that image.",
     "alreadyRegistered": "That email already has an account. Please sign in.",
     "authInvalidEmail": "Please check the email address. It needs to be one that can receive mail.",
-    "authRateLimited": "Too many attempts. Please try again in a little while."
+    "authRateLimited": "Too many attempts. Please try again in a little while.",
+    "inviteLinkCopied": "Invite link copied.",
+    "inviteLinkRenewed": "New link created. The old one no longer works.",
+    "inviteLinkRevoked": "Invite link turned off."
   },
   "common": {
     "save": "Save",
@@ -348,7 +360,9 @@
     "cannotEditTodo": "Only the owner, the creator, or an admin can edit this.",
     "handoffNoteRequired": "To finish someone else's to-do, handle it for them with a note.",
     "alreadyDone": "This to-do is already done.",
-    "onlyOwnerCanAcknowledge": "Only the owner can mark this as seen."
+    "onlyOwnerCanAcknowledge": "Only the owner can mark this as seen.",
+    "inviteLinkInvalid": "This invite code doesn’t work. Ask the sender for a new one.",
+    "inviteLinkSeatsFull": "This org is full. Let the person who invited you know."
   },
   "legal": {
     "backHome": "Home",
@@ -397,5 +411,20 @@
     "save": "Save",
     "later": "Later",
     "saved": "Your ID is set."
+  },
+  "join": {
+    "codeTitle": "Enter invite code",
+    "codeHint": "Type the code or paste the link you received.",
+    "next": "Next",
+    "metaTitle": "You’re invited to {org}",
+    "invalidTitle": "This invite doesn’t work",
+    "invalidDescription": "It expired or was replaced by a new link. Ask the sender for a new one.",
+    "enterCode": "Enter a code",
+    "inviterLine": "Invited by {inviter} · {count, plural, one {# member} other {# members}}",
+    "memberCount": "{count, plural, one {# member} other {# members}}",
+    "join": "Join",
+    "openBoard": "Open board",
+    "signUpToJoin": "Sign up and join",
+    "signIn": "Sign in"
   }
 }

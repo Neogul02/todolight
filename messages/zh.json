@@ -73,7 +73,8 @@
     "manageTitle": "管理",
     "teamLabel": "团队",
     "meLabel": "设置",
-    "signOut": "退出登录"
+    "signOut": "退出登录",
+    "enterInviteCode": "输入邀请码"
   },
   "auth": {
     "login": {
@@ -130,7 +131,6 @@
     "teammate": "成员",
     "noOrgTitle": "还没有团队",
     "createOrg": "创建团队",
-    "checkInvites": "查看收到的邀请",
     "orgLoadErrorTitle": "无法加载团队信息",
     "orgLoadErrorDescription": "请检查网络后重试。",
     "retry": "重试",
@@ -176,7 +176,8 @@
       "frequentCount": "{count}次"
     },
     "invitedTitle": "你收到了邀请",
-    "openInvites": "查看收到的邀请（{count}）"
+    "openInvites": "查看收到的邀请（{count}）",
+    "enterInviteCode": "输入邀请码"
   },
   "team": {
     "noOrgTitle": "没有团队",
@@ -214,7 +215,15 @@
     "seatsFullOwner": "团队最多 {limit} 人。",
     "seatsFull": "团队最多 {limit} 人。",
     "inviteShareMessage": "我邀请你加入 {org}。\n用 {email} 注册后就能看到邀请。\n{url}",
-    "invitePlaceholder": "@ID 或邮箱"
+    "invitePlaceholder": "@ID 或邮箱",
+    "inviteLinkNotice": "收到链接或邀请码的人可以直接加入。",
+    "inviteLinkCreate": "创建邀请链接",
+    "inviteLinkShare": "发送",
+    "inviteLinkCopy": "复制链接",
+    "inviteLinkRenew": "重新生成",
+    "inviteLinkRevoke": "关闭",
+    "inviteLinkExpires": "有效至{when}",
+    "inviteLinkMessage": "来 {org} 一起看待办吧。\n{url}\n邀请码 {code}"
   },
   "landing": {
     "login": "登录",
@@ -275,7 +284,10 @@
     "imageProcessFailed": "无法处理图片。",
     "alreadyRegistered": "该邮箱已注册，请登录。",
     "authInvalidEmail": "请检查邮箱地址，需要是能收到邮件的地址。",
-    "authRateLimited": "请求过多，请稍后再试。"
+    "authRateLimited": "请求过多，请稍后再试。",
+    "inviteLinkCopied": "已复制邀请链接。",
+    "inviteLinkRenewed": "已生成新链接，旧链接不能再用了。",
+    "inviteLinkRevoked": "已关闭邀请链接。"
   },
   "common": {
     "save": "保存",
@@ -348,7 +360,9 @@
     "cannotEditTodo": "只有待办的负责人、创建者或所有者·管理员可以修改。",
     "handoffNoteRequired": "代为处理他人的待办时请附上备注。",
     "alreadyDone": "该待办已完成。",
-    "onlyOwnerCanAcknowledge": "只有待办的所有者可以确认。"
+    "onlyOwnerCanAcknowledge": "只有待办的所有者可以确认。",
+    "inviteLinkInvalid": "这个邀请码不能用。请向发送的人要一个新的。",
+    "inviteLinkSeatsFull": "这个团队人数已满。请告诉邀请你的人。"
   },
   "legal": {
     "backHome": "返回首页",
@@ -397,5 +411,20 @@
     "save": "保存",
     "later": "稍后",
     "saved": "ID 已设置。"
+  },
+  "join": {
+    "codeTitle": "输入邀请码",
+    "codeHint": "请输入收到的邀请码或链接。",
+    "next": "下一步",
+    "metaTitle": "{org} 邀请你加入",
+    "invalidTitle": "这个邀请不能用",
+    "invalidDescription": "已过期或已换成新链接。请向发送的人重新要一个。",
+    "enterCode": "输入邀请码",
+    "inviterLine": "{inviter} 邀请 · {count} 名成员",
+    "memberCount": "{count} 名成员",
+    "join": "加入",
+    "openBoard": "打开看板",
+    "signUpToJoin": "注册并加入",
+    "signIn": "登录"
   }
 }

@@ -73,7 +73,8 @@
     "manageTitle": "관리",
     "teamLabel": "조직",
     "meLabel": "설정",
-    "signOut": "로그아웃"
+    "signOut": "로그아웃",
+    "enterInviteCode": "초대 코드 입력"
   },
   "auth": {
     "login": {
@@ -130,7 +131,6 @@
     "teammate": "팀원",
     "noOrgTitle": "아직 조직이 없어요",
     "createOrg": "조직 만들기",
-    "checkInvites": "받은 초대 확인",
     "orgLoadErrorTitle": "조직 정보를 불러오지 못했어요",
     "orgLoadErrorDescription": "네트워크 상태를 확인하고 다시 시도해 주세요.",
     "retry": "다시 시도",
@@ -176,7 +176,8 @@
       "frequentCount": "{count}번"
     },
     "invitedTitle": "초대가 와 있어요",
-    "openInvites": "받은 초대 보기 ({count})"
+    "openInvites": "받은 초대 보기 ({count})",
+    "enterInviteCode": "초대 코드 입력"
   },
   "team": {
     "noOrgTitle": "조직이 없어요",
@@ -214,7 +215,15 @@
     "seatsFullOwner": "조직은 {limit}명까지예요.",
     "seatsFull": "조직은 {limit}명까지예요.",
     "inviteShareMessage": "{org}에 초대했어요.\n{email} 주소로 가입하면 초대장이 떠요.\n{url}",
-    "invitePlaceholder": "@아이디 또는 이메일"
+    "invitePlaceholder": "@아이디 또는 이메일",
+    "inviteLinkNotice": "링크나 코드를 받은 사람은 바로 들어와요.",
+    "inviteLinkCreate": "초대 링크 만들기",
+    "inviteLinkShare": "보내기",
+    "inviteLinkCopy": "링크 복사",
+    "inviteLinkRenew": "새로 만들기",
+    "inviteLinkRevoke": "끄기",
+    "inviteLinkExpires": "{when}까지",
+    "inviteLinkMessage": "{org}에서 할 일을 같이 봐요.\n{url}\n초대 코드 {code}"
   },
   "landing": {
     "login": "로그인",
@@ -275,7 +284,10 @@
     "imageProcessFailed": "이미지를 처리하지 못했어요.",
     "alreadyRegistered": "이미 가입한 이메일이에요. 로그인해 주세요.",
     "authInvalidEmail": "이메일 주소를 다시 확인해 주세요. 받을 수 있는 주소여야 해요.",
-    "authRateLimited": "요청이 너무 많았어요. 잠시 뒤에 다시 시도해 주세요."
+    "authRateLimited": "요청이 너무 많았어요. 잠시 뒤에 다시 시도해 주세요.",
+    "inviteLinkCopied": "초대 링크를 복사했어요.",
+    "inviteLinkRenewed": "새 링크를 만들었어요. 예전 링크는 이제 안 열려요.",
+    "inviteLinkRevoked": "초대 링크를 껐어요."
   },
   "common": {
     "save": "저장",
@@ -348,7 +360,9 @@
     "cannotEditTodo": "본인 할 일이거나 만든 사람, 방장·관리자만 고칠 수 있어요.",
     "handoffNoteRequired": "남의 할 일은 메모와 함께 대신 처리해 주세요.",
     "alreadyDone": "이미 끝난 할 일이에요.",
-    "onlyOwnerCanAcknowledge": "남이 끝내 준 내 할 일만 확인할 수 있어요."
+    "onlyOwnerCanAcknowledge": "남이 끝내 준 내 할 일만 확인할 수 있어요.",
+    "inviteLinkInvalid": "쓸 수 없는 초대 코드예요. 보낸 사람에게 새로 받아 주세요.",
+    "inviteLinkSeatsFull": "이 조직은 자리가 다 찼어요. 초대한 사람에게 알려 주세요."
   },
   "legal": {
     "backHome": "홈으로",
@@ -397,5 +411,20 @@
     "save": "저장",
     "later": "나중에",
     "saved": "아이디를 정했어요."
+  },
+  "join": {
+    "codeTitle": "초대 코드 입력",
+    "codeHint": "받은 코드나 링크를 넣어 주세요.",
+    "next": "다음",
+    "metaTitle": "{org}에서 초대했어요",
+    "invalidTitle": "쓸 수 없는 초대예요",
+    "invalidDescription": "기간이 지났거나 새 링크로 바뀌었어요. 보낸 사람에게 다시 받아 주세요.",
+    "enterCode": "코드 직접 입력",
+    "inviterLine": "{inviter}님이 초대 · 멤버 {count}명",
+    "memberCount": "멤버 {count}명",
+    "join": "참여하기",
+    "openBoard": "보드 열기",
+    "signUpToJoin": "가입하고 참여하기",
+    "signIn": "로그인"
   }
 }

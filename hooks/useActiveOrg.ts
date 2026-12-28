@@ -35,7 +35,8 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-function persist(id: string) {
+/** 앱 셸 밖(초대 링크 화면)에서 다음에 열 조직을 정할 때도 쓴다 */
+export function setStoredActiveOrg(id: string) {
   cached = id;
   localStorage.setItem(STORAGE_KEY, id);
   syncCookie(id);
@@ -59,5 +60,5 @@ export function useActiveOrg(orgIds: string[]): [string | null, (id: string) => 
     if (activeId) syncCookie(activeId);
   }, [activeId]);
 
-  return [activeId, persist];
+  return [activeId, setStoredActiveOrg];
 }

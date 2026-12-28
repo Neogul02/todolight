@@ -487,6 +487,15 @@ export async function removeMember(orgId: string, userId: string): Promise<ApiRe
     if (!target) throw new Error(t('memberNotFound'));
     if (target.role === 'owner') throw new Error(t('cannotRemoveOwner'));
 
+    // 내보낸 사람이 갖고 있던 초대 링크로 되돌아오지 못하게 — 멤버를 빼기 **전에** 끈다
+    if (!isSelf) {
+      const { error: linkError } = await getSupabaseAdmin()
+        .from('org_invite_links')
+        .delete()
+        .eq('org_id', orgId);
+      if (linkError) throw new Error(linkError.message);
+    }
+
     const { error } = await getSupabaseAdmin()
       .from('org_members')
       .delete()

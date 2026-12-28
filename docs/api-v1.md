@@ -150,6 +150,15 @@ type ApiResponse<T> = { success: true; data: T } | { success: false; error: stri
 | `orgs/myInvites` | `{}` | `OrgInvite[]` |
 | `orgs/respondToInvite` | `{ inviteId, accept: boolean }` | `{ orgId: string\|null }` |
 | `orgs/revokeInvite` | `{ inviteId }` | `null` |
+| `orgs/inviteLink` | `{ orgId }` | `{ code, expires_at }\|null` |
+| `orgs/createInviteLink` | `{ orgId, renew?: boolean }` | `{ code, expires_at }` |
+| `orgs/revokeInviteLink` | `{ orgId }` | `null` |
+| `orgs/previewInviteCode` | `{ code }` | `{ org_id, org_name, org_image_url: string\|null, member_count, inviter_name: string\|null, already_member }` |
+| `orgs/joinByCode` | `{ code }` | `{ orgId, joined: boolean }` |
+
+- **초대 링크**의 주소는 `{사이트}/join/<code>`이고 코드만 쳐도 같다. `code`에는 링크를 통째로 보내도 된다.
+  조직마다 하나, 7일 동안 산다. 보기·만들기·끄기는 방장·관리자만. `renew: true`면 옛 코드가 바로 죽는다.
+  `joinByCode`는 수락 대기 없이 멤버가 된다. 이미 멤버면 `joined: false`로 성공한다.
 
 - `OrgInvite.email`은 **화면에 적을 받는 사람**이다 — 아이디 초대면 `@아이디`가 실린다(DB 칸은 비어 있다).
   옛 앱이 이 칸을 문자열로 읽어서, 비우면 초대 목록 디코딩이 통째로 실패한다. `inviteeId`는 받는 사람 계정(없을 수 있다).

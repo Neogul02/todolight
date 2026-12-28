@@ -89,10 +89,16 @@ export default function BoardPane() {
         key="invites"
         type="button"
         onClick={openMenu}
-        className={invited ? primary : secondary}
+        className={primary}
       >
-        {invited ? t('openInvites', { count: pendingInvites }) : t('checkInvites')}
+        {t('openInvites', { count: pendingInvites })}
       </button>
+    );
+    // 와 있는 초대가 없으면 코드로 들어오는 길을 준다 — 링크를 받고 앱부터 연 사람이 여기 선다
+    const codeLink = (
+      <Link key="code" href="/join" className={secondary}>
+        {t('enterInviteCode')}
+      </Link>
     );
     const createLink = (
       <Link key="create" href="/orgs/new" className={invited ? secondary : primary}>
@@ -103,7 +109,7 @@ export default function BoardPane() {
       <main className="mx-auto flex max-w-[520px] flex-col items-center px-6 py-16 pb-tabbar text-center">
         <h1 className="text-heading-1 text-ink">{invited ? t('invitedTitle') : t('noOrgTitle')}</h1>
         <div className="mt-7 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          {invited ? [invitesButton, createLink] : [createLink, invitesButton]}
+          {invited ? [invitesButton, createLink] : [createLink, codeLink]}
         </div>
       </main>
     );
