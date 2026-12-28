@@ -34,6 +34,7 @@ yarn lint   # ESLint
 yarn test   # 단위 테스트
 scripts/ux-check/stack.sh up && node scripts/ux-check/run.cjs   # 로컬 복제 환경에서 UX 점검
 scripts/ios-release.sh check   # iOS 테스트·빌드 (Mac)
+node scripts/asc-submit.mjs status   # App Store 심사 상태 (Mac — API 키가 거기 있다)
 ```
 
 ## 환경 변수
