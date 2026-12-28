@@ -68,12 +68,10 @@ todolight는 팀이 서로의 할 일을 한 화면에서 보는 투두 보드�
 
 **이번 버전의 새로운 기능**
 ```
-· @아이디로 팀원 초대 — 이메일 없이 아이디만 알면 돼요
-· 할 일 검색 — 끝낸 일까지 제목·메모에서 찾아요
-· 자주 하는 일 추천 — 추가 칸에서 바로 골라 넣어요
-· 팀원이 대신 끝낸 내 할 일은 확인할 때까지 맨 위에 보여요
-· 더 밝고 가벼워진 새 디자인
-· 할 일에 집중하려고 달력과 가계부를 뺐어요
+· 잠금화면에 크게 띄우기 — 설정에서 켜면 맨 위 할 일 네 개가 잠금화면에 떠요. 눌러서 바로 끝낼 수 있어요
+· 잠금화면 위젯의 글자가 칸에 맞게 커졌어요
+· 체크와 지우기 버튼을 누르기 쉬워졌어요
+· 바꾼 프로필 사진이 일부 화면에 늦게 보이던 문제를 고쳤어요
 ```
 
 ---
@@ -109,12 +107,10 @@ todo,tasks,team,shared,checklist,collaboration,planner,search,notes,widget,famil
 
 **What's New in This Version**
 ```
-· Invite teammates by @ID, no email needed
-· Search your to-dos, finished ones included, by title or note
-· Suggestions for tasks you do often, right in the add field
-· Tasks a teammate finished for you stay on top until you check them
-· A brighter, lighter new design
-· Calendar and expenses are gone so the app can focus on to-dos
+· Show big on Lock Screen: turn it on in Settings to pin your top four to-dos to the Lock Screen, and tap one to finish it
+· Larger text in the Lock Screen widget
+· Check and delete buttons are easier to tap
+· Fixed new profile photos showing up late in some places
 ```
 
 ---
@@ -150,12 +146,10 @@ ToDo,タスク,チーム,共有,チェックリスト,共同作業,検索,ウィ
 
 **このバージョンの新機能**
 ```
-・@IDでメンバーを招待 — メールアドレスは不要です
-・タスク検索 — 完了したタスクもタイトル・メモから探せます
-・よくやるタスクのおすすめ — 追加欄からすぐに選べます
-・メンバーが代わりに完了した自分のタスクは、確認するまで一番上に表示されます
-・明るく軽やかな新しいデザイン
-・タスクに集中するため、カレンダーと支出をなくしました
+・ロック画面に大きく表示 — 設定でオンにすると、上から4つのタスクがロック画面に表示されます。タップしてすぐに完了できます
+・ロック画面ウィジェットの文字が大きくなりました
+・チェックと削除のボタンが押しやすくなりました
+・変更したプロフィール写真が一部の画面に遅れて反映される問題を修正しました
 ```
 
 ---
@@ -191,12 +185,10 @@ todolight 是一个待办看板，让团队在一个页面上看到每个人的�
 
 **此版本的新内容**
 ```
-· 用 @ID 邀请成员 — 无需邮箱
-· 待办搜索 — 已完成的也能按标题和备注找到
-· 常做待办推荐 — 在添加栏里直接选取
-· 成员代你完成的待办会置顶，直到你确认
-· 更明亮轻盈的新设计
-· 为了专注待办，移除了日历和支出
+· 在锁定屏幕上大字显示 — 在设置中开启后，最前面的四个待办会显示在锁定屏幕上，点一下即可完成
+· 锁定屏幕小组件的文字更大了
+· 勾选和删除按钮更容易点按
+· 修复了更换头像后部分页面更新较慢的问题
 ```
 
 ---
@@ -242,6 +234,7 @@ WHAT TO TRY
 - Board: swipe left/right to move between members' columns. Tap a card to open notes and actions (hand off, do it together). Checking a teammate's task asks for a short note — that is "handle it for them", the core feature.
 - Bottom bar: Search finds to-dos (finished ones too) by title or note. The avatar opens the menu with team switching and Settings.
 - Widgets: long-press the Home Screen → + → todolight → "My to-dos". It lists your top to-dos; tap a row to check it off without opening the app. Lock Screen widgets are also available.
+- Live Activity: avatar menu → Settings → turn on "Show big on Lock Screen", then lock the phone. Your top four to-dos appear; tap a row to finish it. It is off by default and goes away after 8 hours.
 
 INVITES
 Invites are not sent by email. An invited person sees the invite inside the app after signing up with the invited address (avatar menu). Team → Invite shows this to the inviter before sending.
