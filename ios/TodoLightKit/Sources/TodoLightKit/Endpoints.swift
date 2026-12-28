@@ -195,6 +195,29 @@ extension APIClient {
         let _: Empty = try await call("orgs/revokeInvite", body: ["inviteId": inviteId])
     }
 
+    /// 살아 있는 초대 링크. 없으면 nil. 방장·관리자만 읽을 수 있다
+    public func fetchInviteLink(orgId: String) async throws -> InviteLink? {
+        try await call("orgs/inviteLink", body: ["orgId": orgId], as: InviteLink?.self)
+    }
+
+    /// - Parameter renew: true면 새 코드로 바꾸고 옛 링크는 그 순간 죽는다. false면 있는 것을 그대로 준다
+    public func createInviteLink(orgId: String, renew: Bool) async throws -> InviteLink {
+        try await call("orgs/createInviteLink", body: CreateInviteLinkBody(orgId: orgId, renew: renew))
+    }
+
+    public func revokeInviteLink(orgId: String) async throws {
+        let _: Empty = try await call("orgs/revokeInviteLink", body: ["orgId": orgId])
+    }
+
+    public func previewInviteCode(_ code: String) async throws -> InvitePreview {
+        try await call("orgs/previewInviteCode", body: ["code": code])
+    }
+
+    /// 초대 코드로 바로 들어간다. 이미 멤버여도 성공이다
+    public func joinByCode(_ code: String) async throws -> JoinResult {
+        try await call("orgs/joinByCode", body: ["code": code])
+    }
+
     // MARK: - profile / account
 
     public func fetchMyProfile() async throws -> Profile {
@@ -314,6 +337,11 @@ struct MemberRoleBody: Encodable, Sendable {
 struct RespondInviteBody: Encodable, Sendable {
     let inviteId: String
     let accept: Bool
+}
+
+struct CreateInviteLinkBody: Encodable, Sendable {
+    let orgId: String
+    let renew: Bool
 }
 
 struct UpdateProfileBody: Encodable, Sendable {
