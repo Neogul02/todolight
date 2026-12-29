@@ -289,6 +289,7 @@
     "alreadyRegistered": "该邮箱已注册，请登录。",
     "authInvalidEmail": "请检查邮箱地址，需要是能收到邮件的地址。",
     "authRateLimited": "请求过多，请稍后再试。",
+    "networkError": "连接不稳定，请稍后再试。",
     "inviteLinkCopied": "已复制邀请链接。",
     "inviteLinkRenewed": "已生成新链接，旧链接不能再用了。",
     "inviteLinkRevoked": "已关闭邀请链接。"

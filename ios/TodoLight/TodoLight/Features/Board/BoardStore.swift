@@ -603,7 +603,7 @@ final class BoardStore {
         })
     }
 
-    func addNote(_ todo: Todo, content: String) {
+    func addNote(_ todo: Todo, content: String, onFail: @escaping @MainActor () -> Void = {}) {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         /*
@@ -629,6 +629,7 @@ final class BoardStore {
             } catch {
                 update(todo.id, in: &todos) { $0.notes = $0.notes?.filter { $0.id != temp.id } }
                 banner = Banner(message: Self.message(error))
+                onFail()
             }
             if let n = pending[todo.id], n > 1 { pending[todo.id] = n - 1 } else { pending[todo.id] = nil }
             resyncSoon()

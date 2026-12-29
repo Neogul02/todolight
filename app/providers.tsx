@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
 import { MotionConfig } from 'framer-motion';
+import { useTranslations } from 'next-intl';
+import { setNetworkErrorText } from '@/lib/toast';
 import { DEFAULT_THEME, isDarkTheme, isValidTheme, resolveTheme } from '@/lib/themes';
 
 export const THEME_STORAGE_KEY = 'todolight_theme';
@@ -63,6 +65,13 @@ function ThemeSync() {
   return null;
 }
 
+/** 훅 밖에서 불리는 토스트에 지금 언어의 연결 실패 문구를 넣어 둔다(lib/toast.ts) */
+function ToastText() {
+  const text = useTranslations('toast')('networkError');
+  useEffect(() => setNetworkErrorText(text), [text]);
+  return null;
+}
+
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -80,6 +89,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
+      <ToastText />
       {/*
         모션 줄이기를 켠 사람에게 framer-motion의 이동·크기 애니메이션을 끈다(투명도는 남는다).
         CSS 애니메이션은 globals.css의 미디어 쿼리가 끄지만 framer-motion은 그걸 안 따른다.
