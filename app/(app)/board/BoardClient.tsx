@@ -1,5 +1,6 @@
 'use client';
 
+import { isNetworkError } from '@/lib/network-error';
 import {
   useEffect,
   useMemo,
@@ -251,7 +252,7 @@ export default function BoardClient({
 
       {error && (
         <Card className="mx-3 p-5 text-[14px] text-danger sm:mx-4">
-          {error instanceof Error ? error.message : t('loadError')}
+          {error instanceof Error && !isNetworkError(error.message) ? error.message : t('loadError')}
         </Card>
       )}
 

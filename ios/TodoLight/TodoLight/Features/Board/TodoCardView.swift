@@ -402,7 +402,9 @@ private struct TodoCardOpenContent: View {
     }
 
     private func sendNote() {
-        store.addNote(todo, content: note)
+        let sent = note
+        // 저장에 실패하면 적은 메모를 돌려준다. 그 사이 새로 적기 시작했으면 덮지 않는다
+        store.addNote(todo, content: sent) { if note.isEmpty { note = sent } }
         note = ""
     }
 }

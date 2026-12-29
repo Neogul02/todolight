@@ -289,6 +289,7 @@
     "alreadyRegistered": "すでに登録済みのメールアドレスです。ログインしてください。",
     "authInvalidEmail": "メールアドレスをもう一度確認してください。受信できるアドレスである必要があります。",
     "authRateLimited": "リクエストが多すぎます。しばらくしてからもう一度お試しください。",
+    "networkError": "接続が不安定です。しばらくしてからもう一度お試しください。",
     "inviteLinkCopied": "招待リンクをコピーしました。",
     "inviteLinkRenewed": "新しいリンクを作りました。前のリンクはもう開けません。",
     "inviteLinkRevoked": "招待リンクをオフにしました。"

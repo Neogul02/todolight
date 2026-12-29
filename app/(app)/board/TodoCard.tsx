@@ -633,7 +633,10 @@ function TodoCardOpenContent({
     const content = note.trim();
     if (!content) return;
     setNote('');
-    addNote.mutate({ todoId: todo.id, content, authorId: currentUserId });
+    // 저장에 실패하면 적은 메모를 돌려준다. 그 사이 새로 적기 시작했으면 덮지 않는다
+    addNote
+      .mutateAsync({ todoId: todo.id, content, authorId: currentUserId })
+      .catch(() => setNote(current => current || content));
   }
 
   function startEditingNote(noteId: string, content: string) {

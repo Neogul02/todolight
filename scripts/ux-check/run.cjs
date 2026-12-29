@@ -95,6 +95,31 @@ async function ownerFlow(browser) {
     await page.getByRole('button', { name: '메모 등록' }).click();
     await page.getByText('메모 한 줄').first().waitFor({ timeout: 1000 });
   });
+  await step('연결이 끊겨 저장에 실패하면 적은 글이 남는다', async () => {
+    const cut = r => (r.request().method() === 'POST' ? r.abort() : r.continue());
+    await page.route('**/board*', cut);
+    const note = page.getByPlaceholder('메모 남기기');
+    await note.fill('사라지면 안 되는 메모');
+    await page.getByRole('button', { name: '메모 등록' }).click();
+    await page.locator('[data-sonner-toast]', { hasText: '연결이 불안정해요' }).first().waitFor();
+    await page.waitForTimeout(300);
+    const left = [await note.inputValue()];
+    await note.fill('');
+    // 추가 칸으로 옮기면 카드가 접힌다 — 메모 칸은 그 전에 본다
+    const add = page.getByPlaceholder('할 일 추가');
+    await add.fill('사라지면 안 되는 할 일');
+    await page.getByRole('button', { name: '추가', exact: true }).first().click();
+    await page.waitForTimeout(600);
+    await look(page, 'save-failed-phone');
+    left.push(await add.inputValue());
+    await page.unroute('**/board*', cut);
+    if (left[0] !== '사라지면 안 되는 메모' || left[1] !== '사라지면 안 되는 할 일') throw new Error(`남은 글: ${JSON.stringify(left)}`);
+    await add.fill('');
+    // 빨간 토스트가 사라져야 다음 단계가 자기 토스트를 본다
+    await page.locator('[data-sonner-toast]').first().waitFor({ state: 'detached', timeout: 10000 });
+    if (!(await note.isVisible())) await page.getByText('점검용 새 할 일').first().click();
+    await note.waitFor();
+  });
   await step('팀원에게 넘기는 시트가 열린다', async () => {
     await page.getByRole('button', { name: '넘기기' }).first().click();
     await page.getByRole('dialog').waitFor();
