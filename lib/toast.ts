@@ -1,8 +1,18 @@
 import { toast } from 'sonner';
+import { isNetworkError } from './network-error';
+
+// 연결 실패 문구. toast()는 훅 밖에서 불려 번역을 못 읽으니 providers가 지금 언어로 넣어 둔다
+let networkErrorText = '';
+export function setNetworkErrorText(text: string) {
+  networkErrorText = text;
+}
 
 export function showMsg(message: string, type: 'success' | 'error' | 'info' = 'info') {
   if (type === 'success') return toast.success(message);
-  if (type === 'error') return toast.error(message);
+  if (type === 'error') {
+    // "Failed to fetch" 같은 브라우저 영어 원문을 그대로 띄우지 않는다
+    return toast.error(networkErrorText && isNetworkError(message) ? networkErrorText : message);
+  }
   return toast(message);
 }
 

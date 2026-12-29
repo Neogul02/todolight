@@ -289,6 +289,7 @@
     "alreadyRegistered": "That email already has an account. Please sign in.",
     "authInvalidEmail": "Please check the email address. It needs to be one that can receive mail.",
     "authRateLimited": "Too many attempts. Please try again in a little while.",
+    "networkError": "Connection is unstable. Please try again shortly.",
     "inviteLinkCopied": "Invite link copied.",
     "inviteLinkRenewed": "New link created. The old one no longer works.",
     "inviteLinkRevoked": "Invite link turned off."

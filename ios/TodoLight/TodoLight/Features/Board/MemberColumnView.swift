@@ -13,7 +13,10 @@ struct MemberColumnView: View {
     let onGive: (Todo) -> Void
 
     @State private var draft = ""
-    @State private var due: String? = Due.today()
+    @State private var pickedDue: String?
+    /// 마감을 직접 골랐나. 안 골랐으면 오늘인데, 날짜를 박아 두지 않는다 — 켜 둔 채 자정을 넘기면 어제로 저장됐다
+    @State private var duePicked = false
+    private var due: String? { duePicked ? pickedDue : Due.today() }
     @State private var dueOpen = false
     @State private var showAllDone = false
     /// 꾹 눌러 끄는 할 일 순서 바꾸기(같은 마감일 그룹 안에서만)
@@ -175,7 +178,7 @@ struct MemberColumnView: View {
                 .padding(.trailing, 6)
                 .accessibilityLabel(tr("추가", "Add", "追加", "添加"))
             }
-            let pill = DuePillView(value: due, onChange: { due = $0 }, open: $dueOpen)
+            let pill = DuePillView(value: due, onChange: { pickedDue = $0; duePicked = true }, open: $dueOpen)
             pill
             pill.rail()
         }
@@ -259,7 +262,7 @@ struct MemberColumnView: View {
     private func add(_ title: String) {
         store.create(title: title, ownerId: member.userId, dueDate: due)
         draft = ""
-        due = Due.today()
+        duePicked = false
         dueOpen = false
         // 연달아 적을 수 있게 칸을 비우고 포커스는 남긴다
         adding = true

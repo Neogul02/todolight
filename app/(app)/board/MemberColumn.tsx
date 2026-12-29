@@ -77,7 +77,9 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
   const [title, setTitle] = useState('');
   const [showAllDone, setShowAllDone] = useState(false);
   // 마감은 오늘이 기본 — 대부분 오늘 할 일이다. 기본값이 무엇인지는 알약에 늘 적혀 있다.
-  const [due, setDue] = useState<string | null>(todayKST());
+  // 고르기 전에는 날짜를 박아 두지 않는다 — 켜 둔 채 자정을 넘기면 어제 날짜로 저장됐다.
+  const [pickedDue, setPickedDue] = useState<string | null | undefined>(undefined);
+  const due = pickedDue === undefined ? todayKST() : pickedDue;
   const [dueOpen, setDueOpen] = useState(false);
   const { create, reorder } = useTodoMutations(orgId);
   // 추가 칸 안(입력·추천·마감 알약)에 포커스가 있는 동안만 추천을 띄운다
@@ -237,15 +239,16 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
     if (!value) return;
 
     const now = new Date().toISOString();
-    create.mutate({
+    const input = {
       orgId,
       todo: {
         id: crypto.randomUUID(),
         org_id: orgId,
         owner_id: member.user_id,
         title: value,
-        status: 'todo',
-        due_date: due,
+        status: 'todo' as const,
+        // 그릴 때 값이 아니라 지금의 오늘 — 밤새 켜 둔 화면은 아직 어제를 들고 있다
+        due_date: pickedDue === undefined ? todayKST() : pickedDue,
         // 서버도 "맨 위 position - 1"을 쓴다. 정확한 값은 응답·실시간으로 곧 맞춰지고,
         // 그 전까지는 어느 카드보다 작기만 하면 맨 위에 놓인다.
         position: Math.min(0, ...todos.map(t => t.position)) - 1,
@@ -258,10 +261,16 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
         notes: [],
         participant_ids: [],
       },
+    };
+    // 저장에 실패하면 적은 글을 돌려준다. 그 사이 새로 적기 시작했으면 덮지 않는다.
+    // mutate의 onError는 연달아 부르면 마지막 것만 불려서 promise로 받는다
+    create.mutateAsync(input).catch(() => {
+      setTitle(current => current || value);
+      setPickedDue(current => (current === undefined ? pickedDue : current));
     });
 
     setTitle('');
-    setDue(todayKST());
+    setPickedDue(undefined);
     setDueOpen(false);
     if (!isMine) showMsg(tToast('addedToMemberList', { name: member.display_name }), 'success');
   }
@@ -377,7 +386,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
 
         <DuePill
           value={due}
-          onChange={setDue}
+          onChange={setPickedDue}
           open={dueOpen}
           onOpenChange={setDueOpen}
           railClassName="-mx-3 px-3"
