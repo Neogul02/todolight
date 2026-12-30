@@ -15,6 +15,8 @@ struct BoardView: View {
     let onRespond: (OrgInvite, Bool) async -> String?
     /// 설정·조직 화면에서 돌아올 때마다 바뀐다 — 그 화면들이 바꾼 값(완료 보기·멤버)을 다시 읽는 신호
     let refreshToken: Int
+    /// 잠금화면 안내를 띄워도 되는가 — 다른 화면이나 아이디 묻는 시트와 겹치지 않을 때
+    let canShowTip: Bool
     @Environment(\.scenePhase) private var scenePhase
 
     @Environment(SessionStore.self) private var session
@@ -32,10 +34,11 @@ struct BoardView: View {
     @State private var searchOpen = false
 
     init(org: OrganizationSummary, orgs: [OrganizationSummary], userId: String, invites: [OrgInvite],
-         refreshToken: Int,
+         refreshToken: Int, canShowTip: Bool,
          onSwitchOrg: @escaping (String) -> Void, onOpen: @escaping (AppRoute) -> Void,
          onRespond: @escaping (OrgInvite, Bool) async -> String?) {
         self.refreshToken = refreshToken
+        self.canShowTip = canShowTip
         self.org = org
         self.orgs = orgs
         self.invites = invites
@@ -127,6 +130,15 @@ struct BoardView: View {
                 store.give(todo, to: $0, note: $1)
             }
         }
+        // 「잠금화면에 크게 띄우기」 안내 — 이 기기에서 한 번
+        .modifier(LockScreenTipOffer(
+            ready: canShowTip && store.phase == .ready && !store.offline && scenePhase == .active,
+            isBusy: { store.openTodoId != nil || menuOpen || searchOpen || handoffTodo != nil || givingTodo != nil },
+            onStarted: {
+                store.banner = BoardStore.Banner(message: tr("띄웠어요. 화면을 잠그면 보여요.", "It's on. Lock your phone to see it.",
+                                                             "表示しました。画面をロックすると見られます。", "已显示，锁定屏幕即可看到。"))
+            }
+        ))
         // 할 일 검색 — 끝낸 일까지 제목·메모에서 찾는다. 조직을 바꾸면 BoardView가 새로 그려져 검색도 처음부터다
         .sheet(isPresented: $searchOpen) {
             SearchSheet(store: store)

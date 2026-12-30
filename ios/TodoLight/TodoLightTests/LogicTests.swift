@@ -122,3 +122,14 @@ struct LinkifyTests {
         #expect(Linkify.segments("그냥 글") == [.init(text: "그냥 글", url: nil)])
     }
 }
+
+/// 잠금화면 안내는 한 번만, 띄울 할 일이 있고 켤 수 있을 때만
+struct LockScreenTipTests {
+    @Test func showsOnceWhenUseful() {
+        #expect(LockScreenTip.shouldShow(seen: false, running: false, allowed: true, openCount: 1))
+        #expect(!LockScreenTip.shouldShow(seen: true, running: false, allowed: true, openCount: 1))
+        #expect(!LockScreenTip.shouldShow(seen: false, running: true, allowed: true, openCount: 1))
+        #expect(!LockScreenTip.shouldShow(seen: false, running: false, allowed: false, openCount: 1))
+        #expect(!LockScreenTip.shouldShow(seen: false, running: false, allowed: true, openCount: 0))
+    }
+}

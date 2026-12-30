@@ -31,6 +31,23 @@ enum MyTodosActivity {
         )
     }
 
+    /// 켜기 — 못 켰으면 그 이유를 돌려준다. 설정의 토글과 첫 화면 안내(`LockScreenTipSheet`)가 같이 쓴다
+    static func startOrMessage() -> String? {
+        guard isAllowed else {
+            return tr("설정 > todolight > 실시간 현황을 켜 주세요.", "Turn on Live Activities in Settings > todolight.",
+                      "設定 > todolight > ライブアクティビティをオンにしてください。", "请在 设置 > todolight 中打开“实时活动”。")
+        }
+        do {
+            try start()
+            // 이미 켤 줄 아는 사람에게는 안내하지 않는다
+            LockScreenTip.markSeen()
+            return nil
+        } catch {
+            return tr("잠금화면에 띄우지 못했어요. 잠시 뒤 다시 해 주세요.", "Couldn't show it on the Lock Screen. Try again shortly.",
+                      "ロック画面に表示できませんでした。しばらくしてからもう一度お試しください。", "无法在锁定屏幕上显示，请稍后再试。")
+        }
+    }
+
     static func sync(_ snapshot: WidgetSnapshot?) async {
         let content = ActivityContent(state: state(snapshot), staleDate: nil)
         for activity in current { await activity.update(content) }
