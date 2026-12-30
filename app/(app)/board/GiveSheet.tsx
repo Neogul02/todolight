@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useTodoMutations } from '@/hooks/useTodoMutations';
+import { dropUnsentNote, keepUnsentNote, unsentNote } from '@/lib/unsent-notes';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/ui';
@@ -31,17 +32,22 @@ export default function GiveSheet({
 }) {
   const t = useTranslations('give');
   const { give } = useTodoMutations(todo.org_id);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(() => unsentNote('give', todo.id));
   const candidates = members.filter(m => m.user_id !== todo.owner_id);
 
   function pick(m: MemberSummary) {
-    give.mutate({
-      todo,
-      toUserId: m.user_id,
-      toName: m.display_name,
-      actorId: currentUserId,
-      note: note.trim() || undefined,
-    });
+    const content = note.trim();
+    dropUnsentNote('give', todo.id);
+    // 시트가 먼저 닫혀 mutate의 onError는 불리지 않는다 — promise로 받는다
+    give
+      .mutateAsync({
+        todo,
+        toUserId: m.user_id,
+        toName: m.display_name,
+        actorId: currentUserId,
+        note: content || undefined,
+      })
+      .catch(() => keepUnsentNote('give', todo.id, content));
     onClose();
   }
 
