@@ -49,6 +49,10 @@ final class BoardStore {
     let presence: PresenceStore
     /// 화면 아래에 띄울 알림(에러·실행취소)
     var banner: Banner?
+    /// 저장에 실패한 대신 처리·넘기기 메모(할 일 id → 글). 시트는 먼저 닫히므로 여기 맡겨 두고,
+    /// 같은 할 일의 시트를 다시 열면 채워 준다(웹 `lib/unsent-notes.ts`)
+    @ObservationIgnored private(set) var unsentHandoffNotes: [String: String] = [:]
+    @ObservationIgnored private(set) var unsentGiveNotes: [String: String] = [:]
     /// 방금 체크한 할 일 — 잠깐(`settleDelay`) 제자리에 둔다. 바로 완료 구역으로 미끄러지면
     /// 체크가 그려지고 튀는 순간을 손끝 아래가 아니라 컬럼 저 아래에서 하게 된다.
     private(set) var settling: Set<String> = []
@@ -420,7 +424,8 @@ final class BoardStore {
         queued: PendingWrite? = nil,
         optimistic: (inout [Todo]) -> Void,
         request: @escaping @Sendable () async throws -> Void,
-        onSuccess: (@MainActor () -> Void)? = nil
+        onSuccess: (@MainActor () -> Void)? = nil,
+        onFail: (@MainActor () -> Void)? = nil
     ) {
         resyncTask?.cancel()
         writeGeneration += 1
@@ -443,6 +448,7 @@ final class BoardStore {
                 todos = snapshot
                 Haptics.shared.play(.error)
                 banner = Banner(message: Self.message(error))
+                onFail?()
             }
             if let n = pending[id], n > 1 { pending[id] = n - 1 } else { pending[id] = nil }
             resyncSoon()
@@ -559,6 +565,7 @@ final class BoardStore {
     }
 
     func handOff(_ todo: Todo, note: String) {
+        unsentHandoffNotes[todo.id] = nil
         let api = api, userId = userId
         Haptics.shared.play(.send)
         mutate(todo.id, optimistic: { list in
@@ -573,6 +580,8 @@ final class BoardStore {
             _ = try await api.handleForMember(todoId: todo.id, note: note)
         }, onSuccess: { [weak self] in
             self?.banner = Banner(message: tr("대신 처리했어요", "Handled for them", "代わりに対応しました", "已代为处理"))
+        }, onFail: { [weak self] in
+            self?.unsentHandoffNotes[todo.id] = note
         })
         CanvasGlow.shared.pulse()
     }
@@ -582,6 +591,7 @@ final class BoardStore {
         let from = todo.ownerId
         let top = todos.filter { $0.ownerId == member.userId && $0.id != todo.id }.map(\.position).min() ?? 1
         openTodoId = nil
+        unsentGiveNotes[todo.id] = nil
         Haptics.shared.play(isUndo ? .undo : .send)
         mutate(todo.id, optimistic: { list in
             update(todo.id, in: &list) {
@@ -600,6 +610,8 @@ final class BoardStore {
                 self?.banner = nil
                 self?.give(moved, to: original, note: nil, isUndo: true)
             }
+        }, onFail: { [weak self] in
+            self?.unsentGiveNotes[todo.id] = note
         })
     }
 
