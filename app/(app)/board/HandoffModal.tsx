@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useTodoMutations } from '@/hooks/useTodoMutations';
+import { dropUnsentNote, keepUnsentNote, unsentNote } from '@/lib/unsent-notes';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button, Textarea } from '@/components/ui';
 import type { Todo } from '@/types/db';
@@ -27,13 +28,17 @@ export default function HandoffModal({
 }) {
   const t = useTranslations('handoff');
   const { handOff } = useTodoMutations(todo.org_id);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(() => unsentNote('handoff', todo.id));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const content = note.trim();
     if (!content) return;
-    handOff.mutate({ todo, note: content, actorId: currentUserId });
+    dropUnsentNote('handoff', todo.id);
+    // 시트가 먼저 닫혀 mutate의 onError는 불리지 않는다 — promise로 받는다
+    handOff
+      .mutateAsync({ todo, note: content, actorId: currentUserId })
+      .catch(() => keepUnsentNote('handoff', todo.id, content));
     onClose();
   }
 
