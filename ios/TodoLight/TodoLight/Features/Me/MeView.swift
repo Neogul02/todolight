@@ -95,7 +95,7 @@ struct MeView: View {
                               onRemove: { Task { await clearPhoto() } }) {
                     AvatarView(member: profile.map(meSummary), size: 64)
                 }
-                Text(email ?? "").font(.tlCaption).foregroundStyle(tk.inkFaint).lineLimit(1)
+                Text(email ?? "").font(.tlCaption).foregroundStyle(tk.inkMuted).lineLimit(1)
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(tr("이름", "Name", "名前", "名称")).font(.tl(13, .medium)).foregroundStyle(tk.inkSecondary)
@@ -222,7 +222,7 @@ struct MeView: View {
                     "Pins your top four to-dos to the Lock Screen. Goes away after 8 hours.",
                     "自分のタスク4件をロック画面に表示します。8時間後に自動で消えます。",
                     "在锁定屏幕底部显示 4 条我的待办，8 小时后自动消失。"))
-                .font(.tlCaption).foregroundStyle(tk.inkFaint)
+                .font(.tlCaption).foregroundStyle(tk.inkMuted)
                 .padding(.top, 6)
         }
     }
@@ -281,7 +281,7 @@ struct MeView: View {
             }
             .padding(.top, 8)
             Text(tr("메일 앱이 열려요 · \(AppConfig.contactEmail)", "Opens your mail app · \(AppConfig.contactEmail)", "メールアプリが開きます · \(AppConfig.contactEmail)", "将打开邮件应用 · \(AppConfig.contactEmail)"))
-                .font(.tlCaption).foregroundStyle(tk.inkFaint)
+                .font(.tlCaption).foregroundStyle(tk.inkMuted)
                 .padding(.top, 4)
         }
     }

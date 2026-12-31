@@ -496,7 +496,7 @@ struct DuePillView: View {
         // 지난 마감도 색으로 다그치지 않는다 — 날짜만 적힌 보통 알약(웹 DuePill과 같다)
         let (bg, fg, border): (Color, Color, Color) = switch state {
         case .overdue: (tk.surface, tk.inkSecondary, tk.hairlineStrong)
-        case .none: (.clear, tk.inkFaint, tk.hairlineStrong)
+        case .none: (.clear, tk.inkMuted, tk.hairlineStrong)
         default: (tk.surface, tk.ink, tk.hairlineStrong)
         }
         Button {

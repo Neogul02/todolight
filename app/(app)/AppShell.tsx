@@ -527,7 +527,7 @@ export default function AppShell({
                 <OrgIcon name={o.name} imageUrl={o.image_url} seed={o.id} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium text-ink">{o.name}</span>
-                  <span className="block text-[12px] text-ink-faint">
+                  <span className="block text-[12px] text-ink-muted">
                     {t('memberCountRole', { count: o.member_count, role: roleLabel(o.role) })}
                   </span>
                 </span>

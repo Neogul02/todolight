@@ -471,7 +471,7 @@ export default function TeamClient() {
                     <span className="min-w-0 flex-1 truncate text-[14px] text-ink-secondary">
                       {inv.email}
                     </span>
-                    <span className="shrink-0 text-[11px] text-ink-faint">
+                    <span className="shrink-0 text-[11px] text-ink-muted">
                       {formatRelativeDay(inv.created_at, locale)}
                     </span>
                     <Button
@@ -549,10 +549,10 @@ export default function TeamClient() {
                       <span className="block truncate text-[15px] font-medium text-ink sm:text-[14px]">
                         {m.display_name}
                         {isSelf && (
-                          <span className="ml-1 text-[12px] text-ink-faint">{t('you')}</span>
+                          <span className="ml-1 text-[12px] text-ink-muted">{t('you')}</span>
                         )}
                       </span>
-                      <span className="block truncate text-[12px] text-ink-faint">{m.email}</span>
+                      <span className="block truncate text-[12px] text-ink-muted">{m.email}</span>
                     </span>
                     <Badge tone={m.role === 'owner' ? 'accent' : 'neutral'}>
                       {ROLE_LABEL[m.role]}

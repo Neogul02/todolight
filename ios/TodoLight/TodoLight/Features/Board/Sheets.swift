@@ -143,7 +143,7 @@ struct ProfileSheet: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(o.name).font(.tl(15, .medium)).foregroundStyle(tk.ink).lineLimit(1)
                                 Text(tr("멤버 \(o.memberCount)명 · \(roleLabel(o.role))", "\(plural(o.memberCount, "member")) · \(roleLabel(o.role))", "メンバー \(o.memberCount)人 · \(roleLabel(o.role))", "\(o.memberCount) 名成员 · \(roleLabel(o.role))"))
-                                    .font(.tl(12)).foregroundStyle(tk.inkFaint)
+                                    .font(.tl(12)).foregroundStyle(tk.inkMuted)
                             }
                             Spacer()
                             if o.id == org.id {

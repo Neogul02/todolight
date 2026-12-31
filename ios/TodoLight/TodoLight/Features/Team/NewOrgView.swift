@@ -111,7 +111,7 @@ struct ReceivedInvites: View {
                             Text(inv.orgName ?? tr("이름 없는 조직", "Unnamed org", "名前のないチーム", "未命名团队")).font(.tl(15, .semibold)).foregroundStyle(tk.ink)
                             Text(tr("\(inv.inviterName ?? "누군가")님이 초대 · \(Due.relative(Due.format(inv.createdAt)))",
                                     "Invited by \(inv.inviterName ?? "someone") · \(Due.relative(Due.format(inv.createdAt)))", "\(inv.inviterName ?? "誰か")さんからの招待 · \(Due.relative(Due.format(inv.createdAt)))", "\(inv.inviterName ?? "某人") 邀请 · \(Due.relative(Due.format(inv.createdAt)))"))
-                                .font(.tl(12)).foregroundStyle(tk.inkFaint)
+                                .font(.tl(12)).foregroundStyle(tk.inkMuted)
                         }
                         HStack(spacing: 8) {
                             Button(tr("거절", "Decline", "断る", "拒绝")) { respond(inv, false) }

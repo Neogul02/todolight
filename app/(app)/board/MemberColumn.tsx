@@ -307,7 +307,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
           <p className="truncate text-[17px] font-bold leading-6 text-ink sm:text-[16px]">
             {member.display_name}
             {isMine && (
-              <span className="ml-1 text-[12px] font-normal text-ink-faint">{t('me')}</span>
+              <span className="ml-1 text-[12px] font-normal text-ink-muted">{t('me')}</span>
             )}
           </p>
           <p className="text-[12px] tabular-nums text-ink-muted">
@@ -404,7 +404,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
         */}
         {showSuggestions && (
           <div className="absolute inset-x-3 top-full z-20 -mt-1 rounded-3xl glass-strong p-3">
-            <p className="px-1 pb-1.5 text-[12px] font-medium text-ink-faint no-select">
+            <p className="px-1 pb-1.5 text-[12px] font-medium text-ink-muted no-select">
               {t('frequentTitle')}
             </p>
             <ul className="flex flex-wrap gap-1.5">
@@ -418,7 +418,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
                     className="flex max-w-full items-center gap-1 rounded-full bg-accent-soft px-3.5 py-2 text-[14px] text-ink transition-[transform,background-color] duration-150 active:scale-95 pointer-fine:hover:bg-hairline sm:py-1.5 sm:text-[13px]"
                   >
                     <span className="truncate">{f.title}</span>
-                    <span className="shrink-0 text-[12px] text-ink-faint">
+                    <span className="shrink-0 text-[12px] text-ink-muted">
                       {t('frequentCount', { count: f.count })}
                     </span>
                   </button>
@@ -432,9 +432,9 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
       {/*
         컬럼은 화면 끝까지 내려가고 하단 탭바(알약)가 그 위에 뜬다 —
         마지막 카드가 알약 밑에 영영 갇히지 않도록 스크롤 영역 아래를 그만큼 비운다.
-        쌓기(대시보드)일 때는 이 ul이 스크롤 컨테이너가 아니라 격자가 대신 비운다.
+        쌓기(대시보드)일 때는 이 상자가 스크롤 컨테이너가 아니라 격자가 대신 비운다.
       */}
-      <ul className="flex flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 pb-tabbar">
+      <div className="flex flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 pb-tabbar">
         {/*
           Reorder.Group은 이 안의 Reorder.Item(드래그 가능한 카드)에게 컨텍스트만 대 준다 —
           AnimatePresence의 직접 자식은 여전히 TodoCard 하나하나라서, 할 일을 지울 때의
@@ -442,7 +442,8 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
           values에 넣지 않는다(대시보드에서는 draggable 자체를 꺼서 아예 관여하지 않는다).
         */}
         <Reorder.Group
-          as="div"
+          // 목록은 여기다 — ul과 li 사이에 div가 끼면 VoiceOver가 "목록 5개 중 1"을 못 읽는다
+          as="ul"
           axis="y"
           className="contents"
           values={order}
@@ -475,7 +476,7 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
         </Reorder.Group>
 
         {hiddenDone > 0 && (
-          <li>
+          <div>
             <button
               type="button"
               onClick={() => setShowAllDone(true)}
@@ -483,17 +484,17 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             >
               {t('showMoreDone', { count: hiddenDone })}
             </button>
-          </li>
+          </div>
         )}
 
         {showDone && showAllDone && notLoadedDone > 0 && (
-          <li className="px-1 pt-1 text-center text-caption text-ink-faint">
+          <div className="px-1 pt-1 text-center text-caption text-ink-muted">
             {t('olderDoneNotLoaded', { count: notLoadedDone })}
-          </li>
+          </div>
         )}
 
         {showDone && showAllDone && done.length > VISIBLE_DONE && (
-          <li>
+          <div>
             <button
               type="button"
               onClick={() => setShowAllDone(false)}
@@ -501,15 +502,15 @@ const MemberColumn = forwardRef<HTMLElement, Props>(function MemberColumn(
             >
               {t('collapseDone')}
             </button>
-          </li>
+          </div>
         )}
 
         {visible.length === 0 && (
-          <li className="rounded-3xl border border-dashed border-hairline-strong px-3 py-8 text-center text-caption text-ink-faint">
+          <div className="rounded-3xl border border-dashed border-hairline-strong px-3 py-8 text-center text-caption text-ink-muted">
             {isMine ? t('emptyMine') : t('emptyOther')}
-          </li>
+          </div>
         )}
-      </ul>
+      </div>
     </section>
   );
 });

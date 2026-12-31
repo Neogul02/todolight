@@ -329,7 +329,7 @@ function InviteColumn({ isManager, className }: { isManager: boolean; className?
           {t('inviteMembers')}
         </Link>
       ) : (
-        <p className="mt-2 text-caption text-ink-faint">{t('askOwnerToInvite')}</p>
+        <p className="mt-2 text-caption text-ink-muted">{t('askOwnerToInvite')}</p>
       )}
     </section>
   );
