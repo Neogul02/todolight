@@ -119,6 +119,8 @@ export default function BoardPane() {
 
   return (
     <div className="app-viewport relative overflow-hidden">
+      {/* 폰 보드에는 머리줄이 없다 — 화면 읽기로 들어온 사람에게 어느 조직인지 알려 준다 */}
+      <h1 className="sr-only">{orgs.find(o => o.id === activeOrgId)?.name}</h1>
       <section className="h-full w-full overflow-y-auto overscroll-contain">
         <BoardClient onHandoff={setHandoff} onGive={setGiving} />
       </section>

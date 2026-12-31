@@ -12,6 +12,7 @@ export default async function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10 pb-safe sm:px-6 sm:py-12">
       {/* 이름 대신 로고 하나 — 홈 화면 아이콘과 같은 그림이라 어디에 들어왔는지 바로 안다 */}
+      <h1 className="sr-only">todolight</h1>
       <LogoMark size={56} />
       <Suspense fallback={null}>
         <LoginForm />

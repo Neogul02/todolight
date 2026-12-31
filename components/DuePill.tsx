@@ -28,7 +28,7 @@ const TONE = {
   overdue: 'border-hairline-strong bg-surface text-ink-secondary',
   today: 'border-hairline-strong bg-surface text-ink',
   upcoming: 'border-hairline-strong bg-surface text-ink',
-  none: 'border-dashed border-hairline-strong bg-transparent text-ink-faint',
+  none: 'border-dashed border-hairline-strong bg-transparent text-ink-muted',
 } as const;
 
 export function DuePill({
@@ -81,7 +81,8 @@ export function DuePill({
         )}
       >
         <CalendarGlyph className="size-3.5 opacity-70" />
-        <span className="tabular-nums">{label}</span>
+        {/* 영어 "today"를 문장 밖에서는 "Today"로 */}
+        <span className="tabular-nums first-letter:uppercase">{label}</span>
         <ChevronGlyph className={cn('size-3 transition-transform', open && 'rotate-180')} />
       </button>
 

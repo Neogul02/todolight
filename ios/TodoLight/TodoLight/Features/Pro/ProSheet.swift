@@ -65,7 +65,7 @@ struct ProSheet: View {
 
                 Text(tr("기간이 끝나기 24시간 전까지 해지하지 않으면 같은 기간으로 자동 갱신돼요. App Store 계정 설정에서 언제든 해지할 수 있어요.",
                         "Renews automatically for the same period unless cancelled at least 24 hours before it ends. Cancel anytime in your App Store account settings.", "期間終了の24時間前までに解約しない限り、同じ期間で自動更新されます。App Storeのアカウント設定からいつでも解約できます。", "除非在期满前至少 24 小时取消，否则将按相同期限自动续订。可随时在 App Store 账户设置中取消。"))
-                    .font(.tlCaption).foregroundStyle(tk.inkFaint)
+                    .font(.tlCaption).foregroundStyle(tk.inkMuted)
                 HStack(spacing: 16) {
                     Link(tr("이용약관", "Terms of Use", "利用規約", "服务条款"), destination: AppConfig.legalURL("legal/terms"))
                     Link(tr("개인정보 처리방침", "Privacy Policy", "プライバシーポリシー", "隐私政策"), destination: AppConfig.legalURL("legal/privacy"))

@@ -165,7 +165,7 @@ struct SearchSheet: View {
                     ForEach(hits) { hit in row(hit) }
                     if hits.count >= Self.limit {
                         Text(tr("최근 \(Self.limit)개까지만 보여요. 검색어를 더 적어 보세요.", "Showing the latest \(Self.limit). Try a more specific search.", "最新の\(Self.limit)件まで表示しています。検索語を増やしてみてください。", "只显示最近 \(Self.limit) 项。试试更具体的关键词。"))
-                            .font(.tl(12)).foregroundStyle(tk.inkFaint).multilineTextAlignment(.center)
+                            .font(.tl(12)).foregroundStyle(tk.inkMuted).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, 4)
                     }
                 }
@@ -207,7 +207,7 @@ struct SearchSheet: View {
                             .foregroundStyle(done ? tk.inkMuted : tk.ink)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text("\(name(todo.ownerId)) · \(status)").font(.tl(12)).foregroundStyle(tk.inkFaint)
+                        Text("\(name(todo.ownerId)) · \(status)").font(.tl(12)).foregroundStyle(tk.inkMuted)
                         // 메모에서 걸린 경우 — 접혀 있어도 왜 나왔는지 보이게
                         if !open, let note = hit.matchedNote {
                             (Text(name(note.authorId) + " ").fontWeight(.medium) + Text(highlight(note.content)))
@@ -232,11 +232,11 @@ struct SearchSheet: View {
                 Rectangle().fill(tk.hairline).frame(height: 1)
                 VStack(alignment: .leading, spacing: 8) {
                     if todo.noteList.isEmpty {
-                        Text(tr("메모가 없어요", "No notes", "メモはありません", "没有备注")).font(.tl(13)).foregroundStyle(tk.inkFaint)
+                        Text(tr("메모가 없어요", "No notes", "メモはありません", "没有备注")).font(.tl(13)).foregroundStyle(tk.inkMuted)
                     } else {
                         ForEach(todo.noteList) { n in
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("\(name(n.authorId)) · \(Due.relative(Due.format(n.createdAt)))").font(.tl(13)).foregroundStyle(tk.inkFaint)
+                                Text("\(name(n.authorId)) · \(Due.relative(Due.format(n.createdAt)))").font(.tl(13)).foregroundStyle(tk.inkMuted)
                                 Text(highlight(n.content)).font(.tl(13)).foregroundStyle(tk.inkSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .textSelection(.enabled)

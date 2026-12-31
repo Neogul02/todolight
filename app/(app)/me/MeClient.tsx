@@ -331,7 +331,7 @@ function MeForm({ profile }: { profile: Profile }) {
             }}
             onDone={savePhoto}
           />
-          <p className="min-w-0 truncate text-caption text-ink-faint">{email}</p>
+          <p className="min-w-0 truncate text-caption text-ink-muted">{email}</p>
         </div>
 
         <label className="mt-4 flex flex-col gap-1.5">
@@ -477,7 +477,7 @@ function MeForm({ profile }: { profile: Profile }) {
             label={t('privacyInquiry')}
           />
         </div>
-        <p className="mt-2 text-caption text-ink-faint">
+        <p className="mt-2 text-caption text-ink-muted">
           {t('contactHint', { email: CONTACT_EMAIL })}
         </p>
       </Card>
