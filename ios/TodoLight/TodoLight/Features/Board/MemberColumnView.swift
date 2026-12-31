@@ -69,14 +69,14 @@ struct MemberColumnView: View {
                     }
                     if store.showDone && showAllDone && notLoaded > 0 {
                         Text(tr("그 전에 끝낸 \(notLoaded)개는 여기 안 실려요", "\(notLoaded) finished earlier are not loaded here", "それ以前に完了した\(notLoaded)件はここには表示されません", "更早完成的 \(notLoaded) 项未在此显示"))
-                            .font(.tlCaption).foregroundStyle(tk.inkFaint).padding(.top, 4)
+                            .font(.tlCaption).foregroundStyle(tk.inkMuted).padding(.top, 4)
                     }
                     if store.showDone && showAllDone && done.count > Self.visibleDone {
                         dashedButton(tr("완료 접기", "Collapse done", "完了をたたむ", "收起已完成")) { showAllDone = false }
                     }
                     if cards.isEmpty {
                         Text(isMe ? tr("할 일이 비어 있어요", "Nothing here", "タスクはありません", "待办是空的") : tr("남은 할 일이 없어요", "Nothing left to do", "残っているタスクはありません", "没有剩余的待办"))
-                            .font(.tlCaption).foregroundStyle(tk.inkFaint)
+                            .font(.tlCaption).foregroundStyle(tk.inkMuted)
                             .frame(maxWidth: .infinity).padding(.vertical, 32)
                             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(tk.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     }
@@ -132,7 +132,7 @@ struct MemberColumnView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(member.displayName).font(.tl(17, .bold)).foregroundStyle(tk.ink).lineLimit(1)
-                    if isMe { Text(tr("(나)", "(You)", "（自分）", "（我）")).font(.tl(12)).foregroundStyle(tk.inkFaint) }
+                    if isMe { Text(tr("(나)", "(You)", "（自分）", "（我）")).font(.tl(12)).foregroundStyle(tk.inkMuted) }
                 }
                 Text(tr("남은 일 \(openCount)개", "\(openCount) left", "残り \(openCount)件", "剩余 \(openCount) 项") + (doneTotal > 0 ? tr(" · 완료 \(doneTotal)", " · \(doneTotal) done", " · 完了 \(doneTotal)", " · 已完成 \(doneTotal)") : ""))
                     .font(.tl(12)).monospacedDigit().foregroundStyle(tk.inkMuted)
@@ -213,13 +213,13 @@ struct MemberColumnView: View {
         let items = suggestions(open: open)
         if adding && !dueOpen && !items.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text(tr("자주 하는 일", "You often do", "よくやるタスク", "常做的待办")).font(.tl(12, .medium)).foregroundStyle(tk.inkFaint)
+                Text(tr("자주 하는 일", "You often do", "よくやるタスク", "常做的待办")).font(.tl(12, .medium)).foregroundStyle(tk.inkMuted)
                 FlowLayout(spacing: 6) {
                     ForEach(items, id: \.title) { f in
                         Button { add(f.title) } label: {
                             HStack(spacing: 4) {
                                 Text(f.title).font(.tl(14)).foregroundStyle(tk.ink).lineLimit(1)
-                                Text(tr("\(f.count)번", plural(f.count, "time"), "\(f.count)回", "\(f.count)次")).font(.tl(12)).foregroundStyle(tk.inkFaint)
+                                Text(tr("\(f.count)번", plural(f.count, "time"), "\(f.count)回", "\(f.count)次")).font(.tl(12)).foregroundStyle(tk.inkMuted)
                             }
                             .padding(.horizontal, 12).padding(.vertical, 7)
                             .background(tk.surface, in: Capsule())

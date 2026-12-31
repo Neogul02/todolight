@@ -67,7 +67,7 @@ export default async function LegalPage({
       </nav>
 
       <h1 className="mt-6 text-heading-1 text-ink">{t(titleKey)}</h1>
-      <p className="mt-1.5 text-caption text-ink-faint">
+      <p className="mt-1.5 text-caption text-ink-muted">
         {t('lastUpdated', { date: LEGAL_UPDATED })}
       </p>
 

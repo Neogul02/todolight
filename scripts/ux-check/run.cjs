@@ -5,6 +5,9 @@
 const fs = require('fs');
 const { chromium } = require('playwright');
 
+// eslint-config-next가 데려오는 것 — 따로 설치하지 않았다
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
 const BASE = 'http://127.0.0.1:3000';
 const OUT = process.env.UX_OUT || '/tmp/ux-check';
 const PASSWORD = 'ux-check-1234';
@@ -236,6 +239,24 @@ async function ownerFlow(browser) {
     await guest.locator('button[type=submit]', { hasText: '로그인' }).click();
     await guest.waitForURL('**/board**');
   });
+  for (const scheme of ['light', 'dark']) {
+    await step(`작은 글씨가 읽히고 목록이 목록으로 읽힌다 (${scheme})`, async () => {
+      await page.emulateMedia({ colorScheme: scheme });
+      const bad = [];
+      for (const path of ['/board', '/team', '/me']) {
+        await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(600); // 나타나는 페이드가 끝나야 대비를 제대로 잰다
+        await page.evaluate(AXE);
+        // 끝낸 일의 줄 그은 제목은 일부러 흐리다
+        const found = await page.evaluate(() =>
+          globalThis.axe.run({ exclude: [['.line-through']] }, { runOnly: ['color-contrast', 'list', 'listitem', 'button-name', 'label', 'page-has-heading-one'] })
+            .then(r => r.violations.map(v => `${v.id}×${v.nodes.length} ${v.nodes[0].html.slice(0, 90)} ${v.nodes[0].any[0]?.message ?? ''}`)));
+        bad.push(...found.map(f => `${path} ${f}`));
+      }
+      await page.emulateMedia({ colorScheme: 'light' });
+      if (bad.length) throw new Error(bad.join(' | '));
+    });
+  }
   await step('설정을 바로 열어도 내 값이 채워져 있다', async () => {
     await page.goto(`${BASE}/me`);
     await page.locator('input[value="김하늘"]').waitFor();

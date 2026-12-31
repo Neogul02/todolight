@@ -57,7 +57,7 @@ export default async function LandingPage() {
         계정을 만들기 전에 개인정보 처리방침 URL을 열어 본다. 앱 안(설정 → 약관)에도
         같은 문서가 있지만, 거기는 이미 쓰고 있는 사람만 갈 수 있다.
       */}
-      <footer className="mt-auto flex flex-wrap items-center gap-x-4 pt-16 pb-safe text-caption text-ink-faint">
+      <footer className="mt-auto flex flex-wrap items-center gap-x-4 pt-16 pb-safe text-caption text-ink-muted">
         <span>© {new Date().getFullYear()} todolight</span>
         <Link href="/legal/terms" className="inline-flex min-h-9 min-w-9 items-center justify-center transition-colors pointer-fine:hover:text-ink-muted">
           {t('terms')}

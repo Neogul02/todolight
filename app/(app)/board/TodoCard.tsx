@@ -316,7 +316,7 @@ export default function TodoCard({
             <PersonDot member={handler ?? undefined} fallbackId={todo.handled_by!} />
             {awaitingAckText(handlerName)}
           </span>
-          <span className="text-ink-faint">{t('card.awaitingAckHint')}</span>
+          <span className="text-ink-muted">{t('card.awaitingAckHint')}</span>
         </p>
       )}
       <div className="flex items-start">
@@ -412,7 +412,10 @@ export default function TodoCard({
               {titleTypers.length > 0 && <Badge>{typingText(titleTypers)}</Badge>}
               {showDueBadge(todo.due_date) && (
                 <Badge tone={DUE_TONE[due]}>
-                  {formatRelativeDay(`${todo.due_date}T00:00:00Z`, locale)}
+                  {/* 영어 "today"를 문장 밖에서는 "Today"로 */}
+                  <span className="inline-block first-letter:uppercase">
+                    {formatRelativeDay(`${todo.due_date}T00:00:00Z`, locale)}
+                  </span>
                 </Badge>
               )}
               {askedByOther && (
@@ -779,7 +782,7 @@ function TodoCardOpenContent({
                         </button>
                       )}
                     </div>
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-faint">
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
                       <Avatar
                         name={n.author_name ?? '?'}
                         color={n.author_color}
@@ -802,7 +805,7 @@ function TodoCardOpenContent({
           )}
 
           {noteTypers.length > 0 && (
-            <p className="mb-1.5 text-caption text-ink-faint">{typingText(noteTypers)}</p>
+            <p className="mb-1.5 text-caption text-ink-muted">{typingText(noteTypers)}</p>
           )}
 
           {/*
