@@ -123,6 +123,27 @@ async function ownerFlow(browser) {
     if (!(await note.isVisible())) await page.getByText('점검용 새 할 일').first().click();
     await note.waitFor();
   });
+  await step('오프라인에서 적고 창을 닫아도 다음에 열 때 보내진다', async () => {
+    const off = await open(browser, 'owner');
+    const add = off.getByPlaceholder('할 일 추가').first();
+    await add.waitFor();
+    await off.waitForLoadState('networkidle');
+    await off.context().setOffline(true);
+    await add.fill('지하철에서 적은 일');
+    await add.press('Enter');
+    await off.getByText('오프라인 · 연결되면 1개를 보낼게요').waitFor();
+    await look(off, 'offline-phone');
+    await off.waitForTimeout(600); // 보드 캐시가 적힐 시간(useBoardCache)
+    const context = off.context();
+    await off.close();
+    await context.setOffline(false);
+    const again = await context.newPage();
+    await again.goto(`${BASE}/board`);
+    await mate.getByText('지하철에서 적은 일').first().waitFor({ state: 'attached' });
+    await again.waitForFunction(() => !localStorage.getItem('todolight_outbox'));
+    await again.getByText('지하철에서 적은 일').first().waitFor();
+    await context.close();
+  });
   await step('팀원에게 넘기는 시트가 열린다', async () => {
     await page.getByRole('button', { name: '넘기기' }).first().click();
     const sheet = page.getByRole('dialog');

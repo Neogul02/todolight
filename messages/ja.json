@@ -125,6 +125,8 @@
     "submit": "完了にする"
   },
   "board": {
+    "offline": "オフライン · 最後に受け取った画面です",
+    "offlineWaiting": "オフライン · つながったら{count}件を送ります",
     "someone": "誰か",
     "unknown": "不明",
     "you": "自分",

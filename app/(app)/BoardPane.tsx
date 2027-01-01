@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useBoardRealtime, useOrgMembers, useOrgPresence } from '@/hooks/useOrgBoard';
+import { useOutbox } from '@/hooks/useOutbox';
 import { useOrderedMembers } from '@/hooks/useMemberOrder';
 import { Button, Card } from '@/components/ui';
 import type { Todo } from '@/types/db';
@@ -31,6 +32,7 @@ export default function BoardPane() {
   */
   useBoardRealtime(activeOrgId);
   useOrgPresence(activeOrgId, userId);
+  const { online, waiting } = useOutbox(userId);
   // 시트에 "누구 대신"을 적어야 해서 여기서도 멤버가 필요하다 — 쿼리 키가 같아 요청은 한 번이다
   const members = useOrgMembers(activeOrgId);
   const orderedMembers = useOrderedMembers(members.data, activeOrgId, userId, profile);
@@ -118,10 +120,18 @@ export default function BoardPane() {
   }
 
   return (
-    <div className="app-viewport relative overflow-hidden">
+    <div className="app-viewport relative flex flex-col overflow-hidden">
       {/* 폰 보드에는 머리줄이 없다 — 화면 읽기로 들어온 사람에게 어느 조직인지 알려 준다 */}
       <h1 className="sr-only">{orgs.find(o => o.id === activeOrgId)?.name}</h1>
-      <section className="h-full w-full overflow-y-auto overscroll-contain">
+      {/* 지금 보는 게 마지막 상태라는 것, 적어 둔 것이 몇 개인지 한 줄로 — iOS 오프라인 띠와 같다 */}
+      <div role="status" className="flex shrink-0 justify-center">
+        {!online && (
+          <p className="mt-2 flex h-7 items-center rounded-full bg-warning-soft px-3 text-[12px] font-medium text-warning">
+            {waiting > 0 ? t('offlineWaiting', { count: waiting }) : t('offline')}
+          </p>
+        )}
+      </div>
+      <section className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain">
         <BoardClient onHandoff={setHandoff} onGive={setGiving} />
       </section>
 

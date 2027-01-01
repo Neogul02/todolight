@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import {
   addTodoNote,
@@ -17,6 +17,8 @@ import {
   updateTodoNote,
 } from '@/app/actions/todos';
 import { joinTodo, leaveTodo } from '@/app/actions/todo-participants';
+import { useApp } from '@/app/(app)/OrgContext';
+import { dropFromOutbox, keepInOutbox, type OutboxWrite } from '@/lib/outbox';
 import { clearTodoPending, markTodoPending } from '@/lib/pending-todos';
 import { showMsg, showUndo } from '@/lib/toast';
 import { boardKeys } from './useOrgBoard';
@@ -59,7 +61,17 @@ export function useTodoMutations(orgId: string | null) {
   const queryClient = useQueryClient();
   const t = useTranslations('toast');
   const tCommon = useTranslations('common');
+  const { userId } = useApp();
   const key = boardKeys.todos(orgId ?? '');
+
+  /**
+   * 오프라인이면 react-query가 멈춰 뒀다 연결될 때 보낸다. 그 사이 창이 닫혀도 남도록 적어 둔다.
+   * 추가·체크·고치기·지우기만이다(lib/outbox.ts). 나머지 쓰기는 `networkMode: 'always'`로 바로 실패시킨다 —
+   * 멈춰 두면 메모나 넘기기가 몇 시간 뒤 몰래 나간다.
+   */
+  function keepIfOffline(write: OutboxWrite): string | undefined {
+    return onlineManager.isOnline() ? undefined : keepInOutbox(userId, write);
+  }
 
   /**
    * 캐시를 즉시 바꾸고 되돌릴 스냅샷을 반환한다.
@@ -136,7 +148,9 @@ export function useTodoMutations(orgId: string | null) {
       // 끝낸 순간 화면 위쪽 빛이 한 번 밝아진다 — 낙관적 반영과 같은 박자여야 한다
       if (done) pulseGlow();
       markTodoPending(input.todo.id);
+      const kept = keepIfOffline({ kind: 'status', id: input.todo.id, status: input.next });
       return {
+        kept,
         snapshot: await patch(todos =>
           todos.map(t =>
             t.id === input.todo.id
@@ -155,7 +169,10 @@ export function useTodoMutations(orgId: string | null) {
       };
     },
     onError: (error: Error, _input, context) => rollback(context?.snapshot, error),
-    onSettled: (_data, _error, input) => settle(input.todo.id),
+    onSettled: (_data, _error, input, context) => {
+      dropFromOutbox(context?.kept);
+      settle(input.todo.id);
+    },
   });
 
   /**
@@ -187,13 +204,25 @@ export function useTodoMutations(orgId: string | null) {
     onMutate: async input => {
       pulseGlow();
       markTodoPending(input.todo.id);
-      return { snapshot: await patch(todos => [input.todo, ...todos]) };
+      const kept = keepIfOffline({
+        kind: 'create',
+        id: input.todo.id,
+        orgId: input.orgId,
+        title: input.todo.title,
+        ownerId: input.todo.owner_id,
+        dueDate: input.todo.due_date,
+      });
+      return { kept, snapshot: await patch(todos => [input.todo, ...todos]) };
     },
     onError: (error: Error, _input, context) => rollback(context?.snapshot, error),
-    onSettled: (_data, _error, input) => settle(input.todo.id),
+    onSettled: (_data, _error, input, context) => {
+      dropFromOutbox(context?.kept);
+      settle(input.todo.id);
+    },
   });
 
   const restore = useMutation({
+    networkMode: 'always',
     mutationFn: async (todo: Todo) => {
       const res = await restoreTodo(todo.id);
       if (!res.success) throw new Error(res.error);
@@ -212,12 +241,16 @@ export function useTodoMutations(orgId: string | null) {
     },
     onMutate: async todo => {
       markTodoPending(todo.id);
-      return { snapshot: await patch(todos => todos.filter(t => t.id !== todo.id)) };
+      const kept = keepIfOffline({ kind: 'delete', id: todo.id });
+      return { kept, snapshot: await patch(todos => todos.filter(t => t.id !== todo.id)) };
     },
     onError: (error: Error, _todo, context) => rollback(context?.snapshot, error),
     // 확인 창 없이 지우는 대신 되돌릴 기회를 준다 (소프트 삭제라 행은 남아 있다)
     onSuccess: todo => showUndo(t('todoDeleted'), tCommon('undo'), () => restore.mutate(todo)),
-    onSettled: (_data, _error, todo) => settle(todo.id),
+    onSettled: (_data, _error, todo, context) => {
+      dropFromOutbox(context?.kept);
+      settle(todo.id);
+    },
   });
 
   /**
@@ -232,7 +265,9 @@ export function useTodoMutations(orgId: string | null) {
     },
     onMutate: async input => {
       markTodoPending(input.todo.id);
+      const kept = keepIfOffline({ kind: 'edit', id: input.todo.id, title: input.title, dueDate: input.dueDate });
       return {
+        kept,
         snapshot: await patch(todos =>
           todos.map(t =>
             t.id === input.todo.id
@@ -247,7 +282,10 @@ export function useTodoMutations(orgId: string | null) {
       };
     },
     onError: (error: Error, _input, context) => rollback(context?.snapshot, error),
-    onSettled: (_data, _error, input) => settle(input.todo.id),
+    onSettled: (_data, _error, input, context) => {
+      dropFromOutbox(context?.kept);
+      settle(input.todo.id);
+    },
   });
 
   /**
@@ -256,6 +294,7 @@ export function useTodoMutations(orgId: string | null) {
    * 화면은 드래그하는 동안 이미 그 순서로 움직이고 있으니 낙관적 반영은 값만 맞추면 된다.
    */
   const reorder = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { todoId: string; position: number }) => {
       const res = await reorderTodo(input.todoId, input.position);
       if (!res.success) throw new Error(res.error);
@@ -281,6 +320,7 @@ export function useTodoMutations(orgId: string | null) {
    * 지우기처럼 실행취소 토스트를 띄운다(되돌리기 = 원래 주인에게 다시 넘기기, 메모 없이).
    */
   const give = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: {
       todo: Todo;
       toUserId: string;
@@ -338,6 +378,7 @@ export function useTodoMutations(orgId: string | null) {
    * 잠겨 있었다). 메모는 작성자 조인이 필요해서 응답 뒤 바로 맞춘다.
    */
   const handOff = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { todo: Todo; note: string; actorId: string }) => {
       const res = await handleForMember(input.todo.id, input.note);
       if (!res.success) throw new Error(res.error);
@@ -374,6 +415,7 @@ export function useTodoMutations(orgId: string | null) {
    * 체크처럼 누르는 동작이라 체크와 같이 낙관적으로 내린다.
    */
   const acknowledge = useMutation({
+    networkMode: 'always',
     mutationFn: async (todo: Todo) => {
       const res = await acknowledgeHandled(todo.id);
       if (!res.success) throw new Error(res.error);
@@ -400,6 +442,7 @@ export function useTodoMutations(orgId: string | null) {
     재조회가 먼저 끝나면 임시 행은 서버 목록에 덮여 저절로 사라진다(바꿀 대상이 없으면 그냥 둔다).
   */
   const addNote = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { todoId: string; content: string; authorId: string }) => {
       const res = await addTodoNote(input.todoId, input.content);
       if (!res.success) throw new Error(res.error);
@@ -440,6 +483,7 @@ export function useTodoMutations(orgId: string | null) {
 
   // 내용만 바뀌고 작성자·아바타는 그대로라 addNote와 달리 낙관적으로 반영할 수 있다.
   const editNote = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { todoId: string; noteId: string; content: string }) => {
       const res = await updateTodoNote(input.noteId, input.content);
       if (!res.success) throw new Error(res.error);
@@ -465,6 +509,7 @@ export function useTodoMutations(orgId: string | null) {
 
   // 하드 삭제라 되돌릴 수 없다 — 짧은 메모 한 줄이라 할 일 삭제와 달리 실행취소 토스트 없이 바로 지운다.
   const deleteNote = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { todoId: string; noteId: string }) => {
       const res = await deleteTodoNote(input.noteId);
       if (!res.success) throw new Error(res.error);
@@ -487,6 +532,7 @@ export function useTodoMutations(orgId: string | null) {
   // 보이는 건 렌더할 때 파생되는 그룹핑일 뿐이라, participant_ids 하나만 patch하면
   // 어느 컬럼에서 눌러도 즉시 반영된다.
   const join = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { todoId: string; userId: string }) => {
       const res = await joinTodo(input.todoId);
       if (!res.success) throw new Error(res.error);
@@ -505,6 +551,7 @@ export function useTodoMutations(orgId: string | null) {
   });
 
   const leave = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { todoId: string; userId: string }) => {
       const res = await leaveTodo(input.todoId);
       if (!res.success) throw new Error(res.error);

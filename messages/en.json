@@ -125,6 +125,8 @@
     "submit": "Mark done"
   },
   "board": {
+    "offline": "Offline · showing the last synced board",
+    "offlineWaiting": "Offline · {count} to send when you're back",
     "someone": "Someone",
     "unknown": "Unknown",
     "you": "You",

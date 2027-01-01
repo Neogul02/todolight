@@ -769,6 +769,9 @@ Tailwind v4 preflight는 버튼 커서를 `default`로 되돌린다. 터치에�
 - `onMutate`는 **반드시 `cancelQueries`를 먼저 await한다.** `onSettled`마다 invalidate가
   돌기 때문에 이전 refetch가 날아다니는 상황이 흔한데, 그게 낙관적 패치보다 늦게 도착하면
   방금 바꾼 값을 옛날 값으로 덮어써서 체크가 저 혼자 풀린 것처럼 보인다.
+- **오프라인이면 추가·체크·수정·삭제만 쌓아 둔다**(`lib/outbox.ts` · `useOutbox`, iOS `PendingWrite`와 같은 목록).
+  창을 닫아도 localStorage에 남아 다음에 열 때 보낸다. 나머지 쓰기는 `networkMode: 'always'`로 바로 실패시킨다 —
+  메모·넘기기·대신 처리가 몇 시간 뒤 몰래 나가면 안 된다. 새 로그아웃 경로에서는 `clearOutbox()`도 부를 것.
 - 실패하면 `onMutate`가 잡아 둔 스냅샷으로 롤백하고 이유를 토스트로 알린다.
 - `handled_by` / `completed_at`은 **서버와 같은 규칙으로 미리 채운다** — 안 그러면
   "대신 처리" 배지가 한 번 깜빡인다.
