@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { deleteMyAccount, updateMyProfile } from '@/app/actions/profile';
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser';
 import { clearBoardCache } from '@/lib/board-cache';
+import { clearOutbox } from '@/lib/outbox';
 import { BottomSheet } from '@/components/BottomSheet';
 import { applyTheme } from '@/app/providers';
 import { applyLocale } from '@/lib/locale-client';
@@ -291,6 +292,7 @@ function MeForm({ profile }: { profile: Profile }) {
       return;
     }
     clearBoardCache();
+    clearOutbox();
     await createSupabaseBrowserClient().auth.signOut();
     showMsg(tToast('accountDeleted'), 'success');
     router.replace('/');
