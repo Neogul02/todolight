@@ -125,6 +125,8 @@
     "submit": "标记完成"
   },
   "board": {
+    "offline": "离线 · 显示的是最后同步的看板",
+    "offlineWaiting": "离线 · 连接后将发送 {count} 项",
     "someone": "某人",
     "unknown": "未知",
     "you": "我",
