@@ -27,6 +27,8 @@ struct HandoffSheet: View {
     @Environment(\.tokens) private var tk
     let todo: Todo
     let ownerName: String
+    /// 지난번에 저장하지 못한 메모 — 있으면 채워 둔다
+    var unsent = ""
     let onSubmit: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var note = ""
@@ -58,7 +60,10 @@ struct HandoffSheet: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 12)
         }
-        .onAppear { focused = true }
+        .onAppear {
+            if note.isEmpty { note = unsent }
+            focused = true
+        }
         .presentationDetents([.medium, .large])
     }
 }
@@ -69,6 +74,8 @@ struct GiveSheet: View {
     @Environment(\.tokens) private var tk
     let todo: Todo
     let candidates: [MemberSummary]
+    /// 지난번에 저장하지 못한 메모 — 있으면 채워 둔다
+    var unsent = ""
     let onPick: (MemberSummary, String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var note = ""
@@ -105,6 +112,7 @@ struct GiveSheet: View {
                 .padding(.top, 12)
             }
         }
+        .onAppear { if note.isEmpty { note = unsent } }
         .presentationDetents([.medium, .large])
     }
 }
@@ -135,7 +143,7 @@ struct ProfileSheet: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(o.name).font(.tl(15, .medium)).foregroundStyle(tk.ink).lineLimit(1)
                                 Text(tr("멤버 \(o.memberCount)명 · \(roleLabel(o.role))", "\(plural(o.memberCount, "member")) · \(roleLabel(o.role))", "メンバー \(o.memberCount)人 · \(roleLabel(o.role))", "\(o.memberCount) 名成员 · \(roleLabel(o.role))"))
-                                    .font(.tl(12)).foregroundStyle(tk.inkFaint)
+                                    .font(.tl(12)).foregroundStyle(tk.inkMuted)
                             }
                             Spacer()
                             if o.id == org.id {

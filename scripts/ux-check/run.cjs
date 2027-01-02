@@ -5,6 +5,9 @@
 const fs = require('fs');
 const { chromium } = require('playwright');
 
+// eslint-config-next가 데려오는 것 — 따로 설치하지 않았다
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
 const BASE = 'http://127.0.0.1:3000';
 const OUT = process.env.UX_OUT || '/tmp/ux-check';
 const PASSWORD = 'ux-check-1234';
@@ -120,11 +123,51 @@ async function ownerFlow(browser) {
     if (!(await note.isVisible())) await page.getByText('점검용 새 할 일').first().click();
     await note.waitFor();
   });
+  await step('오프라인에서 적고 창을 닫아도 다음에 열 때 보내진다', async () => {
+    const off = await open(browser, 'owner');
+    const add = off.getByPlaceholder('할 일 추가').first();
+    await add.waitFor();
+    await off.waitForLoadState('networkidle');
+    await off.context().setOffline(true);
+    await add.fill('지하철에서 적은 일');
+    await add.press('Enter');
+    await off.getByText('오프라인 · 연결되면 1개를 보낼게요').waitFor();
+    await look(off, 'offline-phone');
+    await off.waitForTimeout(600); // 보드 캐시가 적힐 시간(useBoardCache)
+    const context = off.context();
+    await off.close();
+    await context.setOffline(false);
+    const again = await context.newPage();
+    await again.goto(`${BASE}/board`);
+    await mate.getByText('지하철에서 적은 일').first().waitFor({ state: 'attached' });
+    await again.waitForFunction(() => !localStorage.getItem('todolight_outbox'));
+    await again.getByText('지하철에서 적은 일').first().waitFor();
+    await context.close();
+  });
   await step('팀원에게 넘기는 시트가 열린다', async () => {
     await page.getByRole('button', { name: '넘기기' }).first().click();
-    await page.getByRole('dialog').waitFor();
+    const sheet = page.getByRole('dialog');
+    await sheet.waitFor();
     await look(page, 'give-phone');
-    await page.getByRole('dialog').getByText('이도윤').click();
+    // 저장에 실패하면 시트를 다시 열었을 때 적은 글이 남아 있어야 한다
+    const cut = r => (r.request().method() === 'POST' ? r.abort() : r.continue());
+    await page.route('**/board*', cut);
+    await sheet.getByRole('textbox').fill('이거 부탁해요');
+    await sheet.getByText('이도윤').click();
+    const failed = page.locator('[data-sonner-toast]', { hasText: '연결이 불안정해요' });
+    await failed.first().waitFor();
+    await sheet.waitFor({ state: 'detached' });
+    await page.unroute('**/board*', cut);
+    // 마우스가 토스트 위에 머물면 sonner가 사라지는 시계를 멈춘다 — 비켜 준다
+    await page.mouse.move(5, 5);
+    await failed.first().waitFor({ state: 'detached', timeout: 10000 });
+    const again = page.getByRole('button', { name: '넘기기' }).first();
+    if (!(await again.isVisible())) await page.getByText('점검용 새 할 일').first().click();
+    await again.click();
+    await sheet.waitFor();
+    const kept = await sheet.getByRole('textbox').inputValue();
+    if (kept !== '이거 부탁해요') throw new Error(`남은 메모: ${JSON.stringify(kept)}`);
+    await sheet.getByText('이도윤').click();
     await mate.getByText('김하늘이 넘김').first().waitFor({ state: 'attached', timeout: 5000 });
   });
   await step('토스트가 테마 색 알약으로 뜬다', async () => {
@@ -217,6 +260,24 @@ async function ownerFlow(browser) {
     await guest.locator('button[type=submit]', { hasText: '로그인' }).click();
     await guest.waitForURL('**/board**');
   });
+  for (const scheme of ['light', 'dark']) {
+    await step(`작은 글씨가 읽히고 목록이 목록으로 읽힌다 (${scheme})`, async () => {
+      await page.emulateMedia({ colorScheme: scheme });
+      const bad = [];
+      for (const path of ['/board', '/team', '/me']) {
+        await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(600); // 나타나는 페이드가 끝나야 대비를 제대로 잰다
+        await page.evaluate(AXE);
+        // 끝낸 일의 줄 그은 제목은 일부러 흐리다
+        const found = await page.evaluate(() =>
+          globalThis.axe.run({ exclude: [['.line-through']] }, { runOnly: ['color-contrast', 'list', 'listitem', 'button-name', 'label', 'page-has-heading-one'] })
+            .then(r => r.violations.map(v => `${v.id}×${v.nodes.length} ${v.nodes[0].html.slice(0, 90)} ${v.nodes[0].any[0]?.message ?? ''}`)));
+        bad.push(...found.map(f => `${path} ${f}`));
+      }
+      await page.emulateMedia({ colorScheme: 'light' });
+      if (bad.length) throw new Error(bad.join(' | '));
+    });
+  }
   await step('설정을 바로 열어도 내 값이 채워져 있다', async () => {
     await page.goto(`${BASE}/me`);
     await page.locator('input[value="김하늘"]').waitFor();
@@ -228,7 +289,18 @@ async function ownerFlow(browser) {
     const sheet = mate.getByRole('dialog');
     await sheet.waitFor();
     await look(mate, 'handoff-phone');
+    // 저장에 실패하면 시트를 다시 열었을 때 적은 글이 남아 있어야 한다
+    const cut = r => (r.request().method() === 'POST' ? r.abort() : r.continue());
+    await mate.route('**/board*', cut);
     await sheet.locator('textarea').fill('제가 만들어 뒀어요');
+    await sheet.getByRole('button', { name: '완료 처리' }).click();
+    await mate.locator('[data-sonner-toast]', { hasText: '연결이 불안정해요' }).first().waitFor();
+    await sheet.waitFor({ state: 'detached' });
+    await mate.unroute('**/board*', cut);
+    await card(mate, '주간 회의 자료 만들기').getByRole('button', { name: '완료로 표시' }).first().click();
+    await sheet.waitFor();
+    const kept = await sheet.locator('textarea').inputValue();
+    if (kept !== '제가 만들어 뒀어요') throw new Error(`남은 메모: ${JSON.stringify(kept)}`);
     await sheet.getByRole('button', { name: '완료 처리' }).click();
     await page.goto(`${BASE}/board`);
     await page.getByText('이도윤이 대신 끝냈어요').first().waitFor();

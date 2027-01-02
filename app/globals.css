@@ -103,7 +103,8 @@ html:root[data-theme='ink-dark'][data-daypart='evening'] {
 
   --ink: #17181c;
   --ink-secondary: #34363d;
-  --ink-muted: #6b7079;
+  /* 연회색 배지(canvas-soft) 위에서도 4.5:1 — 더 밝히면 작은 글씨가 안 읽힌다 */
+  --ink-muted: #676c75;
   --ink-faint: #a3a8b1;
   --ink-invert: #ffffff;
 
@@ -116,7 +117,7 @@ html:root[data-theme='ink-dark'][data-daypart='evening'] {
 
   --success: #2f7a53;
   --success-soft: #e4f1e9;
-  --warning: #a8720f;
+  --warning: #91610c;
   --warning-soft: #f8eeda;
   --danger: #b03a34;
   --danger-soft: #f7e6e4;

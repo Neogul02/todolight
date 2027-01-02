@@ -28,7 +28,7 @@ export default function Error({
 
       {/* digest는 배포본에서 로그를 찾는 유일한 실마리다 — 사용자가 알려 줄 수 있게 노출한다 */}
       {error.digest && (
-        <p className="mt-1 font-mono text-[11px] text-ink-faint">
+        <p className="mt-1 font-mono text-[11px] text-ink-muted">
           {t('errorCode', { digest: error.digest })}
         </p>
       )}

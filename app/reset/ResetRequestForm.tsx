@@ -44,7 +44,7 @@ export default function ResetRequestForm() {
         <p className="mt-2 text-body-sm text-ink-muted">
           {t('sentDescription', { email: email.trim() })}
         </p>
-        <p className="mt-3 text-caption text-ink-faint">{t('spamHint')}</p>
+        <p className="mt-3 text-caption text-ink-muted">{t('spamHint')}</p>
         <Link href="/login" className="mt-5 block">
           <Button size="lg" variant="outline" className="w-full">
             {t('backToLogin')}

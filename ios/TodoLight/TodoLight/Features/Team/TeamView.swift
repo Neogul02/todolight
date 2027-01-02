@@ -159,7 +159,7 @@ struct TeamView: View {
             HStack(spacing: 8) {
                 Text(inv.email).font(.tl(14)).foregroundStyle(tk.inkSecondary).lineLimit(1)
                 Spacer()
-                Text(Due.relative(Due.format(inv.createdAt))).font(.tl(11)).foregroundStyle(tk.inkFaint)
+                Text(Due.relative(Due.format(inv.createdAt))).font(.tl(11)).foregroundStyle(tk.inkMuted)
                 Button(tr("취소", "Cancel", "キャンセル", "取消")) { Task { await revoke(inv) } }
                     .buttonStyle(TLButtonStyle(variant: .outline, size: .sm))
             }
@@ -278,7 +278,7 @@ struct TeamView: View {
                         AvatarView(member: m, size: 32)
                         HStack(spacing: 4) {
                             Text(m.displayName).font(.tl(15, .medium)).foregroundStyle(tk.ink).lineLimit(1)
-                            if m.userId == userId { Text(tr("(나)", "(You)", "（自分）", "（我）")).font(.tl(12)).foregroundStyle(tk.inkFaint) }
+                            if m.userId == userId { Text(tr("(나)", "(You)", "（自分）", "（我）")).font(.tl(12)).foregroundStyle(tk.inkMuted) }
                         }
                         Spacer()
                         if m.role != .member { BadgeView(m.role == .owner ? tr("방장", "Owner", "オーナー", "所有者") : tr("관리자", "Admin", "管理者", "管理员")) }

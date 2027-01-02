@@ -135,7 +135,7 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="flex flex-col items-center gap-1 rounded-2xl border border-dashed border-hairline-strong px-4 py-8 text-center">
       <p className="text-[14px] text-ink-muted">{title}</p>
-      {hint && <p className="text-caption text-ink-faint">{hint}</p>}
+      {hint && <p className="text-caption text-ink-muted">{hint}</p>}
     </div>
   );
 }

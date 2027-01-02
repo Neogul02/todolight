@@ -121,12 +121,12 @@ struct BoardView: View {
             if let pref, let next = AppLang(rawValue: pref), next != lang.lang { lang.lang = next }
         }
         .sheet(item: $handoffTodo) { todo in
-            HandoffSheet(todo: todo, ownerName: store.member(todo.ownerId)?.displayName ?? tr("팀원", "Teammate", "メンバー", "成员")) {
+            HandoffSheet(todo: todo, ownerName: store.member(todo.ownerId)?.displayName ?? tr("팀원", "Teammate", "メンバー", "成员"), unsent: store.unsentHandoffNotes[todo.id] ?? "") {
                 store.handOff(todo, note: $0)
             }
         }
         .sheet(item: $givingTodo) { todo in
-            GiveSheet(todo: todo, candidates: store.members.filter { $0.userId != todo.ownerId }) {
+            GiveSheet(todo: todo, candidates: store.members.filter { $0.userId != todo.ownerId }, unsent: store.unsentGiveNotes[todo.id] ?? "") {
                 store.give(todo, to: $0, note: $1)
             }
         }

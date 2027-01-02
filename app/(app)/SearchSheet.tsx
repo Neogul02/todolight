@@ -165,7 +165,7 @@ export function SearchSheet({
                         >
                           <Highlight text={hit.title} query={query} />
                         </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-faint">
+                        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-muted">
                           <span>{nameOf(hit.owner_id)}</span>
                           <span aria-hidden>·</span>
                           <span>
@@ -195,12 +195,12 @@ export function SearchSheet({
                     {isOpen && (
                       <div className="border-t border-hairline px-3 py-2.5">
                         {notes.length === 0 ? (
-                          <p className="text-[13px] text-ink-faint">{t('noNotes')}</p>
+                          <p className="text-[13px] text-ink-muted">{t('noNotes')}</p>
                         ) : (
                           <ul className="flex flex-col gap-2">
                             {notes.map(n => (
                               <li key={n.id} className="text-[13px]">
-                                <p className="text-ink-faint">
+                                <p className="text-ink-muted">
                                   {nameOf(n.author_id)} · {formatRelativeDay(n.created_at, locale)}
                                 </p>
                                 <p className="whitespace-pre-wrap break-words text-ink-secondary">
@@ -217,7 +217,7 @@ export function SearchSheet({
               })}
             </ul>
             {hits.length >= SEARCH_LIMIT && (
-              <p className="px-1 pt-3 text-center text-[12px] text-ink-faint">
+              <p className="px-1 pt-3 text-center text-[12px] text-ink-muted">
                 {t('limitNote', { count: SEARCH_LIMIT })}
               </p>
             )}

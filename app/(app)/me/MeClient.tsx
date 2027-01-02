@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { deleteMyAccount, updateMyProfile } from '@/app/actions/profile';
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser';
 import { clearBoardCache } from '@/lib/board-cache';
+import { clearOutbox } from '@/lib/outbox';
 import { BottomSheet } from '@/components/BottomSheet';
 import { applyTheme } from '@/app/providers';
 import { applyLocale } from '@/lib/locale-client';
@@ -291,6 +292,7 @@ function MeForm({ profile }: { profile: Profile }) {
       return;
     }
     clearBoardCache();
+    clearOutbox();
     await createSupabaseBrowserClient().auth.signOut();
     showMsg(tToast('accountDeleted'), 'success');
     router.replace('/');
@@ -331,7 +333,7 @@ function MeForm({ profile }: { profile: Profile }) {
             }}
             onDone={savePhoto}
           />
-          <p className="min-w-0 truncate text-caption text-ink-faint">{email}</p>
+          <p className="min-w-0 truncate text-caption text-ink-muted">{email}</p>
         </div>
 
         <label className="mt-4 flex flex-col gap-1.5">
@@ -477,7 +479,7 @@ function MeForm({ profile }: { profile: Profile }) {
             label={t('privacyInquiry')}
           />
         </div>
-        <p className="mt-2 text-caption text-ink-faint">
+        <p className="mt-2 text-caption text-ink-muted">
           {t('contactHint', { email: CONTACT_EMAIL })}
         </p>
       </Card>

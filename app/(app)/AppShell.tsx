@@ -12,6 +12,7 @@ import { reads } from '@/lib/api-read';
 import { useActiveOrg } from '@/hooks/useActiveOrg';
 import { useBoardCache } from '@/hooks/useBoardCache';
 import { clearBoardCache } from '@/lib/board-cache';
+import { clearOutbox } from '@/lib/outbox';
 import { useDismissKeyboardOnOutsideTouch } from '@/hooks/useDismissKeyboardOnOutsideTouch';
 import { applyTheme } from '@/app/providers';
 import { applyLocale, readLocaleCookie } from '@/lib/locale-client';
@@ -267,6 +268,7 @@ export default function AppShell({
   async function signOut() {
     const supabase = createSupabaseBrowserClient();
     clearBoardCache();
+    clearOutbox();
     await supabase.auth.signOut();
     router.replace('/login');
     router.refresh();
@@ -527,7 +529,7 @@ export default function AppShell({
                 <OrgIcon name={o.name} imageUrl={o.image_url} seed={o.id} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium text-ink">{o.name}</span>
-                  <span className="block text-[12px] text-ink-faint">
+                  <span className="block text-[12px] text-ink-muted">
                     {t('memberCountRole', { count: o.member_count, role: roleLabel(o.role) })}
                   </span>
                 </span>

@@ -118,7 +118,7 @@ struct TodoCardView: View {
                 Text(text).font(.tl(12, .semibold)).foregroundStyle(tk.success)
             }
             Text(tr("체크하면 아래로 내려가요", "Check to move it down", "チェックすると下へ移ります", "勾选后移到下方"))
-                .font(.tl(12)).foregroundStyle(tk.inkFaint)
+                .font(.tl(12)).foregroundStyle(tk.inkMuted)
         }
         .padding(.top, 6)
     }
@@ -232,7 +232,7 @@ private struct TodoCardOpenContent: View {
                 ForEach(todo.noteList) { n in noteRow(n) }
                 let noteTypers = (store.presence.typers[todo.id] ?? []).filter { $0.field == .note }
                 if !noteTypers.isEmpty {
-                    Text(typingText(noteTypers)).font(.tlCaption).foregroundStyle(tk.inkFaint)
+                    Text(typingText(noteTypers)).font(.tlCaption).foregroundStyle(tk.inkMuted)
                 }
                 noteInput
                 actions
@@ -309,7 +309,7 @@ private struct TodoCardOpenContent: View {
             HStack(spacing: 6) {
                 AvatarView(member: store.member(n.authorId), size: 16)
                 Text("\(n.authorName ?? tr("알 수 없음", "Unknown", "不明", "未知")) · \(Due.relative(Due.format(n.createdAt))) \(n.createdAt.formatted(.dateTime.hour().minute().locale(AppLang.locale)))")
-                    .font(.tl(11)).foregroundStyle(tk.inkFaint)
+                    .font(.tl(11)).foregroundStyle(tk.inkMuted)
             }
         }
         .padding(.horizontal, 10)
