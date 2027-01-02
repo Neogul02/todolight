@@ -302,20 +302,12 @@ struct MeView: View {
             Task { await MyTodosActivity.endAll() }
             return
         }
-        guard MyTodosActivity.isAllowed else {
-            toast = tr("설정 > todolight > 실시간 현황을 켜 주세요.", "Turn on Live Activities in Settings > todolight.",
-                       "設定 > todolight > ライブアクティビティをオンにしてください。", "请在 设置 > todolight 中打开“实时活动”。")
-            return
-        }
-        do {
-            try MyTodosActivity.start()
+        if let message = MyTodosActivity.startOrMessage() {
+            toast = message
+        } else {
             liveOn = true
-        } catch {
-            toast = tr("잠금화면에 띄우지 못했어요. 잠시 뒤 다시 해 주세요.", "Couldn't show it on the Lock Screen. Try again shortly.",
-                       "ロック画面に表示できませんでした。しばらくしてからもう一度お試しください。", "无法在锁定屏幕上显示，请稍后再试。")
         }
     }
-
 
     private func settingToggle(_ label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {

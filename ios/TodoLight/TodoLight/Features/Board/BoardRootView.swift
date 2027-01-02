@@ -17,6 +17,8 @@ struct BoardRootView: View {
     /// 아이디가 없다 — 한 번 묻는다(가입 때 고른 아이디가 쓰이고 있었거나, 아이디가 생기기 전에 가입한 사람)
     @State private var askHandle = false
     @State private var handleChecked = false
+    /// 아이디를 물을 일이 없다고 확인됐다 — 그때만 잠금화면 안내를 띄운다(팝업 두 개를 잇따라 띄우지 않는다)
+    @State private var tipAllowed = false
     /// 언어를 바꾸면 루트가 새로 만들어진다 — 내 설정에서 바꿨으면 거기로 돌아와야 한다.
     /// `@SceneStorage`로 두면 앱을 새로 켤 때도 복원돼서 보드 대신 설정 화면으로 열렸다 — 메모리에만 둔다
     @MainActor private static var savedRoute = ""
@@ -68,6 +70,7 @@ struct BoardRootView: View {
         Group {
             if let org = activeOrg {
                 BoardView(org: org, orgs: orgs ?? [], userId: userId, invites: invites, refreshToken: refreshToken,
+                          canShowTip: tipAllowed && path.isEmpty,
                           onSwitchOrg: { storedOrgId = $0 }, onOpen: { path.append($0) }, onRespond: respond)
                     // 조직을 바꾸면 상태·채널을 통째로 새로 — 다른 조직의 행이 섞일 틈을 없앤다
                     .id(org.id)
@@ -137,7 +140,7 @@ struct BoardRootView: View {
         // 초대 링크로 들어온 참이면 참여부터 — 시트가 그 화면을 덮지 않게 다음에 목록을 읽을 때 묻는다
         guard !handleChecked, path.last != .join else { return }
         handleChecked = true
-        if p.handle == nil { askHandle = true }
+        if p.handle == nil { askHandle = true } else { tipAllowed = true }
     }
 
     /// 수락하면 그 조직으로 바로 옮긴다 — 조직을 바꾸는 곳과 초대를 받는 곳이 같아야 "어디서 하더라"가 없다.
